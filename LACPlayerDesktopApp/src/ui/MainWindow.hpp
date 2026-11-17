@@ -1,5 +1,5 @@
-#ifndef MAINWINDOW_H
-#define MAINWINDOW_H
+#ifndef MAINWINDOW_HPP
+#define MAINWINDOW_HPP
 
 #include <QMainWindow>
 
@@ -11,4 +11,4 @@ public:
     explicit MainWindow(QWidget *parent = nullptr);
 };
 
-#endif // MAINWINDOW_H
+#endif
