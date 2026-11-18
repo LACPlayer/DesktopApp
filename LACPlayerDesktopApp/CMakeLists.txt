@@ -5,15 +5,29 @@ project(LACPlayer VERSION 1.0 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-find_package(Qt6 REQUIRED COMPONENTS Widgets)
+find_package(Qt6 REQUIRED COMPONENTS Widgets Sql)
+find_package(PkgConfig REQUIRED)
+
+pkg_check_modules(SODIUM REQUIRED IMPORTED_TARGET libsodium)
 
 qt_standard_project_setup()
 
 qt_add_executable(
     LACPlayer
     src/main.cpp
-    src/ui/MainWindow.h
+
+    src/ui/MainWindow.hpp
     src/ui/MainWindow.cpp
+
+    src/core/DatabaseManager.hpp
+    src/core/DatabaseManager.cpp
+    src/core/AuthManager.cpp
+    src/core/AuthManager.hpp
+
+    src/ui/auth/LoginPage.hpp
+    src/ui/auth/LoginPage.cpp
+    src/ui/auth/RegisterPage.hpp
+    src/ui/auth/RegisterPage.cpp
 )
 
 target_include_directories(LACPlayer PRIVATE
@@ -22,4 +36,6 @@ target_include_directories(LACPlayer PRIVATE
 
 target_link_libraries(LACPlayer PRIVATE
     Qt6::Widgets
+    Qt6::Sql
+    PkgConfig::SODIUM
 )
