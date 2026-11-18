@@ -3,6 +3,7 @@
 
 #include "ui/MainWindow.hpp"
 #include "core/DatabaseManager.hpp"
+#include "core/AuthManager.hpp"
 
 int main(int argc, char *argv[])
 {
@@ -26,7 +27,9 @@ int main(int argc, char *argv[])
         return 1;
     }
 
-    MainWindow window;
+    AuthManager authManager(database);
+
+    MainWindow window(authManager);
     window.show();
 
     return app.exec();

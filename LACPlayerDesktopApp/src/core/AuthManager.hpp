@@ -11,6 +11,9 @@ public:
     explicit AuthManager(DatabaseManager& database);
 
     bool registerUser(
+        const QString& firstName,
+        const QString& lastName,
+        const QString& email,
         const QString& username,
         const QString& password,
         QString* errorMessage = nullptr

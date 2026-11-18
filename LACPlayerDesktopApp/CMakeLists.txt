@@ -21,9 +21,13 @@ qt_add_executable(
 
     src/core/DatabaseManager.hpp
     src/core/DatabaseManager.cpp
-    
     src/core/AuthManager.cpp
     src/core/AuthManager.hpp
+
+    src/ui/auth/LoginPage.hpp
+    src/ui/auth/LoginPage.cpp
+    src/ui/auth/RegisterPage.hpp
+    src/ui/auth/RegisterPage.cpp
 )
 
 target_include_directories(LACPlayer PRIVATE
