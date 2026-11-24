@@ -9,6 +9,7 @@ class LoginPage;
 class RegisterPage;
 class QStackedWidget;
 class HomePage;
+class MoviesPage;
 
 class MainWindow : public QMainWindow
 {
@@ -44,6 +45,7 @@ private:
     LoginPage *loginPage_;
     RegisterPage *registerPage_;
     HomePage *homePage_;
+    MoviesPage *moviesPage_;
 };
 
 #endif

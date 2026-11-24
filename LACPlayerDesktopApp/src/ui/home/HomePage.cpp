@@ -33,22 +33,24 @@ HomePage::HomePage(QWidget *parent)
     scrollArea->setFrameShape(QFrame::NoFrame);
     scrollArea->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
 
-    scrollArea->setStyleSheet(
-        "QScrollArea { background-color: #1D202C; border: none; }"
-        "QScrollBar:vertical {"
-        "   background: #1D202C;"
-        "   width: 8px;"
-        "   margin: 0px;"
-        "}"
-        "QScrollBar::handle:vertical {"
-        "   background: #353B4F;"
-        "   border-radius: 4px;"
-        "   min-height: 24px;"
-        "}"
-        "QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {"
-        "   height: 0px;"
-        "}"
-    );
+    scrollArea->setStyleSheet(R"(
+        QScrollArea {
+            background-color: #1D202C; border: none;
+        }
+        QScrollBar:vertical {
+           background: #1D202C;
+           width: 8px;
+           margin: 0px;
+        }
+        QScrollBar::handle:vertical {
+           background: #353B4F;
+           border-radius: 4px;
+           min-height: 24px;
+        }
+        QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
+           height: 0px;
+        }
+    )");
 
     scrollArea->setWidget(buildMainContent());
     rootLayout->addWidget(scrollArea, 1);
@@ -85,18 +87,22 @@ QWidget* HomePage::buildMainContent()
     joinRemoteBtn->setCursor(Qt::PointingHandCursor);
     joinRemoteBtn->setFixedSize(150, 38);
 
-    joinRemoteBtn->setStyleSheet(
-        "QPushButton {"
-        "   background-color: #757E93;"
-        "   color: #FFFFFF;"
-        "   border: none;"
-        "   border-radius: 10px;"
-        "   font-size: 13px;"
-        "   font-weight: 700;"
-        "}"
-        "QPushButton:hover { background-color: #898ea7; }"
-        "QPushButton:pressed { background-color: #616777; color: #FFFFFF; }"
-    );
+    joinRemoteBtn->setStyleSheet(R"(
+        QPushButton {
+           background-color: #757E93;
+           color: #FFFFFF;
+           border: none;
+           border-radius: 10px;
+           font-size: 13px;
+           font-weight: 700;
+        }
+        QPushButton:hover {
+            background-color: #898ea7;
+        }
+        QPushButton:pressed {
+            background-color: #616777; color: #FFFFFF;
+        }
+    )");
 
     connect(joinRemoteBtn, &QPushButton::clicked, this, &HomePage::joinRemoteRequested);
 
@@ -120,15 +126,17 @@ QWidget* HomePage::buildMainContent()
     auto *viewAllBtn = new QPushButton("View all activity  ->", container);
     viewAllBtn->setCursor(Qt::PointingHandCursor);
 
-    viewAllBtn->setStyleSheet(
-        "QPushButton {"
-        "   background: transparent;"
-        "   color: #757E93;"
-        "   border: none;"
-        "   font-size: 12px;"
-        "}"
-        "QPushButton:hover { color: #C7C9D3; }"
-    );
+    viewAllBtn->setStyleSheet(R"(
+        QPushButton {
+           background: transparent;
+           color: #757E93;
+           border: none;
+           font-size: 12px;
+        }
+        QPushButton:hover {
+            color: #C7C9D3;
+        }
+    )");
 
     connect(viewAllBtn, &QPushButton::clicked, this, &HomePage::viewAllActivityRequested);
 
@@ -149,13 +157,13 @@ QWidget* HomePage::buildNowPlayingBanner()
     banner->setObjectName("nowPlayingBanner");
     banner->setFixedHeight(175);
 
-    banner->setStyleSheet(
-        "#nowPlayingBanner {"
-        "   background-color: #2b2d42;"
-        "   border: 1px solid #353B4F;"
-        "   border-radius: 14px;"
-        "}"
-    );
+    banner->setStyleSheet(R"(
+        #nowPlayingBanner {
+           background-color: #2b2d42;
+           border: 1px solid #353B4F;
+           border-radius: 14px;
+        }
+    )");
 
     auto *layout = new QHBoxLayout(banner);
     layout->setContentsMargins(24, 20, 24, 20);
@@ -165,18 +173,22 @@ QWidget* HomePage::buildNowPlayingBanner()
     playBtn->setCursor(Qt::PointingHandCursor);
     playBtn->setFixedSize(46, 46);
 
-    playBtn->setStyleSheet(
-        "QPushButton {"
-        "   background-color: #C7C9D3;"
-        "   color: #1D202C;"
-        "   border: none;"
-        "   border-radius: 23px;"
-        "   font-size: 15px;"
-        "   padding-left: 2px;"
-        "}"
-        "QPushButton:hover { background-color: #FFFFFF; }"
-        "QPushButton:pressed { background-color: #757E93; }"
-    );
+    playBtn->setStyleSheet(R"(
+        QPushButton {
+           background-color: #C7C9D3;
+           color: #1D202C;
+           border: none;
+           border-radius: 23px;
+           font-size: 15px;
+           padding-left: 2px;
+        }
+        QPushButton:hover {
+            background-color: #FFFFFF;
+        }
+        QPushButton:pressed {
+            background-color: #757E93;
+        }
+    )");
 
     connect(playBtn, &QPushButton::clicked,
             this, &HomePage::playNowRequested);

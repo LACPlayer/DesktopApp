@@ -4,6 +4,7 @@
 #include "auth/LoginPage.hpp"
 #include "auth/RegisterPage.hpp"
 #include "home/HomePage.hpp"
+#include "movies/MoviesPage.hpp"
 
 #include <QStackedWidget>
 #include <QSqlDatabase>
@@ -36,6 +37,9 @@ MainWindow::MainWindow(
 
     homePage_ = new HomePage(this);
     stackedWidget_->addWidget(homePage_);
+
+    moviesPage_ = new MoviesPage(database_, this);
+    stackedWidget_->addWidget(moviesPage_);
 
     connect(
         loginPage_,
@@ -78,6 +82,55 @@ MainWindow::MainWindow(
         &MainWindow::handleLogout
     );
 
+    connect(
+        moviesPage_,
+        &MoviesPage::logoutRequested,
+        this,
+        &MainWindow::handleLogout
+    );
+
+     connect(
+        homePage_,
+        &HomePage::navigationRequested,
+        this,
+        [this](const QString& section) {
+            if (section == "Movies") {
+                homePage_->setActiveSection("Movies");
+                moviesPage_->setActiveSection("Movies");
+                moviesPage_->refreshMovies();
+
+                stackedWidget_->setCurrentWidget(moviesPage_);
+            }
+            else if (section == "Home") {
+                homePage_->setActiveSection("Home");
+                moviesPage_->setActiveSection("Home");
+
+                stackedWidget_->setCurrentWidget(homePage_);
+            }
+        }
+    );
+
+    connect(
+        moviesPage_,
+        &MoviesPage::navigationRequested,
+        this,
+        [this](const QString& section) {
+            if (section == "Home") {
+                homePage_->setActiveSection("Home");
+                moviesPage_->setActiveSection("Home");
+
+                stackedWidget_->setCurrentWidget(homePage_);
+            }
+            else if (section == "Movies") {
+                homePage_->setActiveSection("Movies");
+                moviesPage_->setActiveSection("Movies");
+                moviesPage_->refreshMovies();
+
+                stackedWidget_->setCurrentWidget(moviesPage_);
+            }
+        }
+    );
+
     stackedWidget_->setCurrentWidget(loginPage_);
 }
 
@@ -102,6 +155,8 @@ void MainWindow::handleLogin(
 
     homePage_->setUsername(username);
     homePage_->setActiveSection("Home");
+
+    moviesPage_->setActiveSection("Home");
 
     stackedWidget_->setCurrentWidget(homePage_);
 }
@@ -154,6 +209,7 @@ void MainWindow::handleLogout()
 
     homePage_->setUsername("User");
     homePage_->setActiveSection("Home");
+    moviesPage_->setActiveSection("Home");
 
     stackedWidget_->setCurrentWidget(loginPage_);
 }

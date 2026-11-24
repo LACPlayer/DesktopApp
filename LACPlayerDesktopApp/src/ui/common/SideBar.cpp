@@ -101,38 +101,38 @@ void Sidebar::setupUI()
     auto *profileBtn = new QPushButton("Profile", this);
 
     profileBtn->setCursor(Qt::PointingHandCursor);
-    profileBtn->setStyleSheet(
-        "QPushButton {"
-        "   text-align: left;"
-        "   background: transparent;"
-        "   color: #C7C9D3;"
-        "   border: none;"
-        "   padding: 6px 10px;"
-        "   font-size: 13px;"
-        "}"
-        "QPushButton:hover {"
-        "   color: #FFFFFF;"
-        "}"
-    );
+    profileBtn->setStyleSheet(R"(
+        QPushButton {
+           text-align: left;
+           background: transparent;
+           color: #C7C9D3;
+           border: none;
+           padding: 6px 10px;
+           font-size: 13px;
+        }
+        QPushButton:hover {
+           color: #FFFFFF;
+        }
+    )");
 
     connect(profileBtn, &QPushButton::clicked, this, &Sidebar::profileRequested);
 
     auto *logoutBtn = new QPushButton("Logout", this);
 
     logoutBtn->setCursor(Qt::PointingHandCursor);
-    logoutBtn->setStyleSheet(
-        "QPushButton {"
-        "   text-align: left;"
-        "   background: transparent;"
-        "   color: #757E93;"
-        "   border: none;"
-        "   padding: 6px 10px;"
-        "   font-size: 13px;"
-        "}"
-        "QPushButton:hover {"
-        "   color: #FFFFFF;"
-        "}"
-    );
+    logoutBtn->setStyleSheet(R"(
+        QPushButton {
+           text-align: left;
+           background: transparent;
+           color: #757E93;
+           border: none;
+           padding: 6px 10px;
+           font-size: 13px;
+        }
+        QPushButton:hover {
+           color: #FFFFFF;
+        }
+    )");
 
     connect(logoutBtn, &QPushButton::clicked, this, &Sidebar::logoutRequested);
 
@@ -148,36 +148,36 @@ void Sidebar::setActiveNav(const QString &section)
         const bool active = btn->property("navName").toString() == section;
 
         if (active) {
-            btn->setStyleSheet(
-                "QPushButton {"
-                "   text-align: left;"
-                "   background-color: #353B4F;"
-                "   color: #FFFFFF;"
-                "   border: none;"
-                "   border-left: 3px solid #C7C9D3;"
-                "   border-radius: 8px;"
-                "   padding: 8px 12px;"
-                "   font-size: 13px;"
-                "   font-weight: 600;"
-                "}"
-            );
+            btn->setStyleSheet(R"(
+                QPushButton {
+                   text-align: left;
+                   background-color: #353B4F;
+                   color: #FFFFFF;
+                   border: none;
+                   border-left: 3px solid #C7C9D3;
+                   border-radius: 8px;
+                   padding: 8px 12px;
+                   font-size: 13px;
+                   font-weight: 600;
+                }
+            )");
 
         } else {
-            btn->setStyleSheet(
-                "QPushButton {"
-                "   text-align: left;"
-                "   background: transparent;"
-                "   color: #C7C9D3;"
-                "   border: none;"
-                "   border-radius: 8px;"
-                "   padding: 8px 12px;"
-                "   font-size: 13px;"
-                "}"
-                "QPushButton:hover {"
-                "   background-color: #272B3A;"
-                "   color: #FFFFFF;"
-                "}"
-            );
+            btn->setStyleSheet(R"(
+                QPushButton {
+                   text-align: left;
+                   background: transparent;
+                   color: #C7C9D3;
+                   border: none;
+                   border-radius: 8px;
+                   padding: 8px 12px;
+                   font-size: 13px;
+                }
+                QPushButton:hover {
+                   background-color: #272B3A;
+                   color: #FFFFFF;
+                }
+            )");
         }
     }
 }

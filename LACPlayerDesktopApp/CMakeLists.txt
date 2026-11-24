@@ -36,6 +36,9 @@ qt_add_executable(
     
     src/core/MovieManager.hpp
     src/core/MovieManager.cpp
+    src/ui/movies/MoviesPage.hpp
+    src/ui/movies/MoviesPage.cpp  
+
 )
 
 target_include_directories(LACPlayer PRIVATE
