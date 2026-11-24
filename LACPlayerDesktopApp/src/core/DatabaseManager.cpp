@@ -100,6 +100,57 @@ bool DatabaseManager::initialize(QString *errorMessage)
         }
         return false;
     }
+
+    bool hasAvailabilityColumn = false;
+    bool hasLastScannedColumn = false;
+
+    QSqlQuery columnsQuery(database_);
+
+    if (!columnsQuery.exec("PRAGMA table_info(movies)")) {
+        if (errorMessage) {
+            *errorMessage = columnsQuery.lastError().text();
+        }
+        return false;
+    }
+
+    while (columnsQuery.next()) {
+        const QString columnName = columnsQuery.value("name").toString();
+
+        if (columnName == "is_available") {
+            hasAvailabilityColumn = true;
+        }
+        if (columnName == "last_scanned") {
+            hasLastScannedColumn = true;
+        }
+    }
+
+    if (!hasAvailabilityColumn) {
+        QSqlQuery migrationQuery(database_);
+
+        if (!migrationQuery.exec(R"(
+            ALTER TABLE movies
+            ADD COLUMN is_available INTEGER NOT NULL DEFAULT 1
+        )")) {
+            if (errorMessage) {
+                *errorMessage = migrationQuery.lastError().text();
+            }
+            return false;
+        }
+    }
+
+    if (!hasLastScannedColumn) {
+        QSqlQuery migrationQuery(database_);
+        if (!migrationQuery.exec(R"(
+            ALTER TABLE movies
+            ADD COLUMN last_scanned TEXT
+        )")) {
+            if (errorMessage) {
+                *errorMessage = migrationQuery.lastError().text();
+            }
+            return false;
+        }
+    }
+
     return true;
 }
 
