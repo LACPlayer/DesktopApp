@@ -9,6 +9,7 @@ find_package(Qt6 REQUIRED COMPONENTS Widgets Sql)
 find_package(PkgConfig REQUIRED)
 
 pkg_check_modules(SODIUM REQUIRED IMPORTED_TARGET libsodium)
+pkg_check_modules(GIO REQUIRED IMPORTED_TARGET gio-2.0)
 
 qt_standard_project_setup()
 
@@ -37,7 +38,9 @@ qt_add_executable(
     src/core/MovieManager.hpp
     src/core/MovieManager.cpp
     src/ui/movies/MoviesPage.hpp
-    src/ui/movies/MoviesPage.cpp  
+    src/ui/movies/MoviesPage.cpp
+    src/core/NetworkSourceManager.hpp
+    src/core/NetworkSourceManager.cpp
 
 )
 
@@ -49,4 +52,5 @@ target_link_libraries(LACPlayer PRIVATE
     Qt6::Widgets
     Qt6::Sql
     PkgConfig::SODIUM
+    PkgConfig::GIO
 )
