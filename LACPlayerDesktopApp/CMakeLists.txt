@@ -44,6 +44,9 @@ qt_add_executable(
     src/ui/movies/SmbConnectionDialog.hpp
     src/ui/movies/SmbConnectionDialog.cpp
 
+    src/core/PairingManager.hpp
+    src/core/PairingManager.cpp
+
 )
 
 target_include_directories(LACPlayer PRIVATE
