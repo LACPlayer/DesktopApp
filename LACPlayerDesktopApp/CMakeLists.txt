@@ -41,6 +41,8 @@ qt_add_executable(
     src/ui/movies/MoviesPage.cpp
     src/core/NetworkSourceManager.hpp
     src/core/NetworkSourceManager.cpp
+    src/ui/movies/SmbConnectionDialog.hpp
+    src/ui/movies/SmbConnectionDialog.cpp
 
 )
 

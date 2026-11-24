@@ -2,6 +2,7 @@
 
 #include "../common/SideBar.hpp"
 #include "../../core/MovieManager.hpp"
+#include "SmbConnectionDialog.hpp"
 
 #include <QPushButton>
 #include <QGridLayout>
@@ -21,6 +22,7 @@ MoviesPage::MoviesPage(QSqlDatabase &database, QWidget *parent)
     : QWidget(parent)
 {
     movieManager_ = new MovieManager(database);
+    networkSourceManager_ = new NetworkSourceManager(this);
 
     setupUI();
     refreshMovies();
@@ -154,6 +156,13 @@ void MoviesPage::setupUI()
     headerLayout->addStretch(1);
     headerLayout->addWidget(addMoviesButton_);
 
+    addNetworkButton_ = new QPushButton("Add Network Folder", contentWidget);
+    addNetworkButton_->setCursor(Qt::PointingHandCursor);
+    addNetworkButton_->setFixedSize(170, 38);
+
+    connect(addNetworkButton_, &QPushButton::clicked, this, &MoviesPage::addNetworkFolder);
+
+    headerLayout->addWidget(addNetworkButton_);
     mainLayout->addLayout(headerLayout);
 
     auto *sectionTitle = new QLabel(
@@ -228,6 +237,57 @@ void MoviesPage::addMovieFolder()
     );
 }
 
+void MoviesPage::addNetworkFolder()
+{
+    SmbConnectionDialog dialog(this);
+
+    if (dialog.exec() != QDialog::Accepted) {
+        return;
+    }
+
+    const QString server = dialog.serverAddress();
+    const QString share = dialog.shareName();
+    const QString username = dialog.username();
+    QString mountPath;
+    QString errorMessage;
+
+    const bool connectionSuccessful =
+        networkSourceManager_->connectSMB(
+            server,
+            share,
+            username,
+            &mountPath,
+            &errorMessage
+        );
+
+    if (!connectionSuccessful) {
+        QMessageBox::warning(
+            this,
+            "SMB Connection Failed",
+            errorMessage
+        );
+        return;
+    }
+
+    const bool scanSuccessful = movieManager_->addMovieSource(mountPath, &errorMessage);
+
+    if (!scanSuccessful) {
+        QMessageBox::warning(
+            this,
+            "Network Scan Failed",
+            errorMessage
+        );
+        return;
+    }
+
+    refreshMovies();
+
+    QMessageBox::information(
+        this,
+        "Connection Successful",
+        "The SMB share has been connected and scanned successfully."
+    );
+}
 
 void MoviesPage::refreshMovies()
 {
@@ -266,7 +326,7 @@ void MoviesPage::displayMovies()
     if (movies.isEmpty()) {
         auto *emptyLabel = new QLabel(
             "Your movie library is empty.\n"
-            "Add a local folder to get started.",
+            "Add a local folder or a network folder to get started.",
             movieContainer_
         );
 
@@ -329,7 +389,6 @@ void MoviesPage::displayMovies()
         );
 
         extensionLabel->setAlignment(Qt::AlignCenter);
-
         extensionLabel->setStyleSheet(R"(
             QLabel {
                 font-size: 11px;
