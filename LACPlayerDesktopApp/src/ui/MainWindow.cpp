@@ -1,27 +1,32 @@
 #include "MainWindow.hpp"
 
+#include "../core/AuthManager.hpp"
 #include "auth/LoginPage.hpp"
 #include "auth/RegisterPage.hpp"
-#include "../core/AuthManager.hpp"
+#include "home/HomePage.hpp"
 
 #include <QStackedWidget>
+#include <QSqlDatabase>
 #include <QLabel>
 #include <QVBoxLayout>
 #include <QWidget>
 
 MainWindow::MainWindow(
     AuthManager& authManager,
+    QSqlDatabase& database,
     QWidget *parent
-    )
+)
     : QMainWindow(parent),
-    authManager_(authManager)
+      authManager_(authManager),
+      database_(database)
 {
     setWindowTitle("LACPlayer");
-    resize(1000, 650);
+    resize(1120, 720);
+    setMinimumSize(900, 600);
 
     stackedWidget_ = new QStackedWidget(this);
     setCentralWidget(stackedWidget_);
-    stackedWidget_->setStyleSheet("background-color: #FFFFFF;");
+    stackedWidget_->setStyleSheet("background-color: #1D202C;");
 
     loginPage_ = new LoginPage(this);
     stackedWidget_->addWidget(loginPage_);
@@ -29,23 +34,8 @@ MainWindow::MainWindow(
     registerPage_ = new RegisterPage(this);
     stackedWidget_->addWidget(registerPage_);
 
-    auto *homePage = new QWidget(this);
-    auto *homeLayout = new QVBoxLayout(homePage);
-
-    auto *welcomeLabel = new QLabel(
-        "Welcome to LACPlayer!",
-        homePage
-        );
-
-    welcomeLabel->setAlignment(Qt::AlignCenter);
-    welcomeLabel->setStyleSheet(
-        "font-size: 28px;"
-        "font-weight: bold;"
-        );
-
-    homeLayout->addWidget(welcomeLabel);
-
-    stackedWidget_->addWidget(homePage);
+    homePage_ = new HomePage(this);
+    stackedWidget_->addWidget(homePage_);
 
     connect(
         loginPage_,
@@ -81,13 +71,21 @@ MainWindow::MainWindow(
         }
     );
 
+    connect(
+        homePage_,
+        &HomePage::logoutRequested,
+        this,
+        &MainWindow::handleLogout
+    );
+
     stackedWidget_->setCurrentWidget(loginPage_);
 }
+
 
 void MainWindow::handleLogin(
     const QString& username,
     const QString& password
-    )
+)
 {
     loginPage_->clearError();
 
@@ -97,13 +95,17 @@ void MainWindow::handleLogin(
             username,
             password,
             &errorMessage
-            )) {
+        )) {
         loginPage_->showError(errorMessage);
         return;
     }
 
-    stackedWidget_->setCurrentIndex(2);
+    homePage_->setUsername(username);
+    homePage_->setActiveSection("Home");
+
+    stackedWidget_->setCurrentWidget(homePage_);
 }
+
 
 void MainWindow::handleRegister(
     const QString& firstName,
@@ -112,14 +114,14 @@ void MainWindow::handleRegister(
     const QString& username,
     const QString& password,
     const QString& confirmPassword
-    )
+)
 {
     registerPage_->clearError();
 
     if (password != confirmPassword) {
         registerPage_->showError(
             "Passwords do not match."
-            );
+        );
         return;
     }
 
@@ -132,7 +134,7 @@ void MainWindow::handleRegister(
         username,
         password,
         &errorMessage
-        );
+    );
 
     if (!success) {
         registerPage_->showError(errorMessage);
@@ -143,5 +145,15 @@ void MainWindow::handleRegister(
 
     loginPage_->showError(
         "Account created successfully! You can now sign in."
-        );
+    );
+}
+
+void MainWindow::handleLogout()
+{
+    loginPage_->clearError();
+
+    homePage_->setUsername("User");
+    homePage_->setActiveSection("Home");
+
+    stackedWidget_->setCurrentWidget(loginPage_);
 }
