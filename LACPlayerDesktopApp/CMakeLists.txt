@@ -32,7 +32,10 @@ qt_add_executable(
     src/ui/auth/RegisterPage.hpp
     src/ui/auth/RegisterPage.cpp
     src/ui/home/HomePage.hpp
-    src/ui/home/HomePage.cpp    
+    src/ui/home/HomePage.cpp
+    
+    src/core/MovieManager.hpp
+    src/core/MovieManager.cpp
 )
 
 target_include_directories(LACPlayer PRIVATE
