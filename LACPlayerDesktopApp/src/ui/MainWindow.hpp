@@ -10,6 +10,7 @@ class RegisterPage;
 class QStackedWidget;
 class HomePage;
 class MoviesPage;
+class PairingManager;
 
 class MainWindow : public QMainWindow
 {
@@ -46,6 +47,7 @@ private:
     RegisterPage *registerPage_;
     HomePage *homePage_;
     MoviesPage *moviesPage_;
+    PairingManager *pairingManager_ = nullptr;
 };
 
 #endif

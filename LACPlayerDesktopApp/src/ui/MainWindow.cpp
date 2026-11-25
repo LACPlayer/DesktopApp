@@ -5,6 +5,8 @@
 #include "auth/RegisterPage.hpp"
 #include "home/HomePage.hpp"
 #include "movies/MoviesPage.hpp"
+#include "../core/PairingManager.hpp"
+#include "home/PairingPage.hpp"
 
 #include <QStackedWidget>
 #include <QSqlDatabase>
@@ -28,6 +30,8 @@ MainWindow::MainWindow(
     stackedWidget_ = new QStackedWidget(this);
     setCentralWidget(stackedWidget_);
     stackedWidget_->setStyleSheet("background-color: #1D202C;");
+
+    pairingManager_ = new PairingManager();
 
     loginPage_ = new LoginPage(this);
     stackedWidget_->addWidget(loginPage_);
@@ -81,6 +85,14 @@ MainWindow::MainWindow(
         this,
         &MainWindow::handleLogout
     );
+
+   connect(homePage_, &HomePage::joinRemoteRequested, this, [this]() {
+
+        auto *pairingPage = new PairingPage(*pairingManager_, this);
+
+        pairingPage->setAttribute(Qt::WA_DeleteOnClose);
+        pairingPage->exec();
+    });
 
     connect(
         moviesPage_,

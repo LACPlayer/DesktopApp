@@ -46,6 +46,8 @@ qt_add_executable(
 
     src/core/PairingManager.hpp
     src/core/PairingManager.cpp
+    src/ui/home/PairingPage.hpp
+    src/ui/home/PairingPage.cpp
 
 )
 
