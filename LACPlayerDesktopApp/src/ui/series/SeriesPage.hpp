@@ -15,7 +15,6 @@ class SeriesPage : public QWidget
 
 public:
     explicit SeriesPage(QWidget *parent = nullptr);
-
     void setActiveSection(const QString &section);
 
 signals:

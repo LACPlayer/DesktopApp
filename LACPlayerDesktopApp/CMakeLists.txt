@@ -54,6 +54,11 @@ qt_add_executable(
 
     src/ui/series/SeriesPage.hpp
     src/ui/series/SeriesPage.cpp
+    src/ui/movies/MoviesPage.hpp
+    src/ui/movies/MoviesPage.cpp
+    src/ui/music/MusicPage.hpp
+    src/ui/music/MusicPage.cpp
+
 
 )
 

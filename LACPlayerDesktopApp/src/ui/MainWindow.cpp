@@ -9,6 +9,7 @@
 #include "home/PairingPage.hpp"
 #include "../core/ZeroConfManager.hpp"
 #include "series/SeriesPage.hpp"
+#include "music/MusicPage.hpp"
 
 #include <QStackedWidget>
 #include <QSqlDatabase>
@@ -49,8 +50,11 @@ MainWindow::MainWindow(
     moviesPage_ = new MoviesPage(database_, this);
     stackedWidget_->addWidget(moviesPage_);
 
-    seriesPage_ = new SeriesPage(this); //
+    seriesPage_ = new SeriesPage(this);
     stackedWidget_->addWidget(seriesPage_);
+
+    musicPage_ = new MusicPage(this);
+    stackedWidget_->addWidget(musicPage_);
 
     connect(
         loginPage_,
@@ -132,9 +136,16 @@ MainWindow::MainWindow(
         &MainWindow::handleLogout
     );
 
-     connect(
+    connect(
         seriesPage_,
         &SeriesPage::logoutRequested,
+        this,
+        &MainWindow::handleLogout
+    );
+
+    connect(
+        musicPage_,
+        &MusicPage::logoutRequested,
         this,
         &MainWindow::handleLogout
     );
@@ -144,7 +155,7 @@ MainWindow::MainWindow(
         homePage_->setActiveSection(section);
         moviesPage_->setActiveSection(section);
         seriesPage_->setActiveSection(section);
-        
+        musicPage_->setActiveSection(section);
 
         if (section == "Home") {
             stackedWidget_->setCurrentWidget(homePage_);
@@ -155,6 +166,9 @@ MainWindow::MainWindow(
         }
         else if (section == "Series") {
             stackedWidget_->setCurrentWidget(seriesPage_);
+        }
+        else if (section == "Music") {
+            stackedWidget_->setCurrentWidget(musicPage_);
         }
     };
 
@@ -179,9 +193,15 @@ MainWindow::MainWindow(
         navigateToSection
     );
 
+    connect(
+        musicPage_,
+        &MusicPage::navigationRequested,
+        this,
+        navigateToSection
+    );
+
     stackedWidget_->setCurrentWidget(loginPage_);
 }
-
 
 void MainWindow::handleLogin(
     const QString& username,
@@ -206,10 +226,10 @@ void MainWindow::handleLogin(
     homePage_->setActiveSection("Home");
     moviesPage_->setActiveSection("Home");
     seriesPage_->setActiveSection("Home");
+    musicPage_->setActiveSection("Home");
 
     stackedWidget_->setCurrentWidget(homePage_);
 }
-
 
 void MainWindow::handleRegister(
     const QString& firstName,
@@ -261,6 +281,7 @@ void MainWindow::handleLogout()
     homePage_->setActiveSection("Home");
     moviesPage_->setActiveSection("Home");
     seriesPage_->setActiveSection("Home");
+    musicPage_->setActiveSection("Home");
 
     stackedWidget_->setCurrentWidget(loginPage_);
 }
