@@ -8,6 +8,7 @@
 #include "../core/PairingManager.hpp"
 #include "home/PairingPage.hpp"
 #include "../core/ZeroConfManager.hpp"
+#include "series/SeriesPage.hpp"
 
 #include <QStackedWidget>
 #include <QSqlDatabase>
@@ -47,6 +48,9 @@ MainWindow::MainWindow(
 
     moviesPage_ = new MoviesPage(database_, this);
     stackedWidget_->addWidget(moviesPage_);
+
+    seriesPage_ = new SeriesPage(this); //
+    stackedWidget_->addWidget(seriesPage_);
 
     connect(
         loginPage_,
@@ -129,45 +133,50 @@ MainWindow::MainWindow(
     );
 
      connect(
+        seriesPage_,
+        &SeriesPage::logoutRequested,
+        this,
+        &MainWindow::handleLogout
+    );
+
+    auto navigateToSection = [this](const QString& section) {
+
+        homePage_->setActiveSection(section);
+        moviesPage_->setActiveSection(section);
+        seriesPage_->setActiveSection(section);
+        
+
+        if (section == "Home") {
+            stackedWidget_->setCurrentWidget(homePage_);
+        }
+        else if (section == "Movies") {
+            moviesPage_->refreshMovies();
+            stackedWidget_->setCurrentWidget(moviesPage_);
+        }
+        else if (section == "Series") {
+            stackedWidget_->setCurrentWidget(seriesPage_);
+        }
+    };
+
+    connect(
         homePage_,
         &HomePage::navigationRequested,
         this,
-        [this](const QString& section) {
-            if (section == "Movies") {
-                homePage_->setActiveSection("Movies");
-                moviesPage_->setActiveSection("Movies");
-                moviesPage_->refreshMovies();
-
-                stackedWidget_->setCurrentWidget(moviesPage_);
-            }
-            else if (section == "Home") {
-                homePage_->setActiveSection("Home");
-                moviesPage_->setActiveSection("Home");
-
-                stackedWidget_->setCurrentWidget(homePage_);
-            }
-        }
+        navigateToSection
     );
 
     connect(
         moviesPage_,
         &MoviesPage::navigationRequested,
         this,
-        [this](const QString& section) {
-            if (section == "Home") {
-                homePage_->setActiveSection("Home");
-                moviesPage_->setActiveSection("Home");
+        navigateToSection
+    );
 
-                stackedWidget_->setCurrentWidget(homePage_);
-            }
-            else if (section == "Movies") {
-                homePage_->setActiveSection("Movies");
-                moviesPage_->setActiveSection("Movies");
-                moviesPage_->refreshMovies();
-
-                stackedWidget_->setCurrentWidget(moviesPage_);
-            }
-        }
+    connect(
+        seriesPage_,
+        &SeriesPage::navigationRequested,
+        this,
+        navigateToSection
     );
 
     stackedWidget_->setCurrentWidget(loginPage_);
@@ -193,9 +202,10 @@ void MainWindow::handleLogin(
     }
 
     homePage_->setUsername(username);
-    homePage_->setActiveSection("Home");
 
+    homePage_->setActiveSection("Home");
     moviesPage_->setActiveSection("Home");
+    seriesPage_->setActiveSection("Home");
 
     stackedWidget_->setCurrentWidget(homePage_);
 }
@@ -247,8 +257,10 @@ void MainWindow::handleLogout()
     loginPage_->clearError();
 
     homePage_->setUsername("User");
+
     homePage_->setActiveSection("Home");
     moviesPage_->setActiveSection("Home");
+    seriesPage_->setActiveSection("Home");
 
     stackedWidget_->setCurrentWidget(loginPage_);
 }

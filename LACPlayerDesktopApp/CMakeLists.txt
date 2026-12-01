@@ -52,6 +52,9 @@ qt_add_executable(
     src/core/ZeroConfManager.hpp
     src/core/ZeroConfManager.cpp
 
+    src/ui/series/SeriesPage.hpp
+    src/ui/series/SeriesPage.cpp
+
 )
 
 target_include_directories(LACPlayer PRIVATE

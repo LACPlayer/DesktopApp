@@ -12,6 +12,7 @@ class HomePage;
 class MoviesPage;
 class PairingManager;
 class ZeroConfManager;
+class SeriesPage;
 
 class MainWindow : public QMainWindow
 {
@@ -50,6 +51,7 @@ private:
     MoviesPage *moviesPage_;
     PairingManager *pairingManager_ = nullptr;
     ZeroConfManager *zeroConfManager_ = nullptr;
+    SeriesPage *seriesPage_;
 };
 
 #endif
