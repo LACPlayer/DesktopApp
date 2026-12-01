@@ -29,7 +29,7 @@ int main(int argc, char *argv[])
 
     AuthManager authManager(database);
 
-    MainWindow window(authManager);
+    MainWindow window(authManager, database.database());
     window.show();
 
     return app.exec();

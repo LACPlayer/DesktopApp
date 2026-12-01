@@ -2,11 +2,14 @@
 #define MAINWINDOW_HPP
 
 #include <QMainWindow>
+#include <QSqlDatabase>
 
 class AuthManager;
 class LoginPage;
 class RegisterPage;
 class QStackedWidget;
+class HomePage;
+class MoviesPage;
 
 class MainWindow : public QMainWindow
 {
@@ -15,6 +18,7 @@ class MainWindow : public QMainWindow
 public:
     explicit MainWindow(
         AuthManager& authManager,
+        QSqlDatabase& database,
         QWidget *parent = nullptr
         );
 
@@ -33,10 +37,15 @@ private:
         const QString& confirmPassword
         );
 
+    void handleLogout();
+
     AuthManager& authManager_;
+    QSqlDatabase database_;
     QStackedWidget *stackedWidget_;
     LoginPage *loginPage_;
     RegisterPage *registerPage_;
+    HomePage *homePage_;
+    MoviesPage *moviesPage_;
 };
 
 #endif

@@ -18,26 +18,26 @@ RegisterPage::RegisterPage(QWidget *parent)
     auto *cardFrame = new QFrame(this);
     cardFrame->setObjectName("registerCard");
     cardFrame->setFixedWidth(480);
-    cardFrame->setStyleSheet(
-        "#registerCard {"
-        "   background-color: #C7C9D3;"
-        "   border-radius: 12px;"
-        "}"
-        "QLineEdit {"
-        "   background-color: #FFFFFF;"
-        "   color: #1D202C;"
-        "   border: 1px solid #000000;"
-        "   border-radius: 12px;"
-        "   padding: 13px 18px;"
-        "   font-size: 15px;"
-        "}"
-        "QLineEdit::placeholder {"
-        "   color: #757E93;"
-        "}"
-        "QLineEdit:focus {"
-        "   border: 1.5px solid #2b2d42;"
-        "}"
-        );
+    cardFrame->setStyleSheet(R"(
+        #registerCard {
+           background-color: #C7C9D3;
+           border-radius: 12px;
+        }
+        QLineEdit {
+           background-color: #FFFFFF;
+           color: #1D202C;
+           border: 1px solid #000000;
+           border-radius: 12px;
+           padding: 13px 18px;
+           font-size: 15px;
+        }
+        QLineEdit::placeholder {
+           color: #757E93;
+        }
+        QLineEdit:focus {
+           border: 1.5px solid #2b2d42;
+        }
+    )");
 
     auto *cardLayout = new QVBoxLayout(cardFrame);
     cardLayout->setContentsMargins(42, 42, 42, 28);
@@ -78,38 +78,38 @@ RegisterPage::RegisterPage(QWidget *parent)
     registerButton_ = new QPushButton("Submit", cardFrame);
     registerButton_->setCursor(Qt::PointingHandCursor);
     registerButton_->setFixedWidth(145);
-    registerButton_->setStyleSheet(
-        "QPushButton {"
-        "   background-color: #2b2d42;"
-        "   color: #FFFFFF;"
-        "   border: none;"
-        "   border-radius: 10px;"
-        "   padding: 11px 24px;"
-        "   font-size: 16px;"
-        "}"
-        "QPushButton:hover {"
-        "   background-color: #353B4F;"
-        "}"
-        "QPushButton:pressed {"
-        "   background-color: #1D202C;"
-        "}"
-        );
+    registerButton_->setStyleSheet(R"(
+        QPushButton {
+           background-color: #2b2d42;
+           color: #FFFFFF;
+           border: none;
+           border-radius: 10px;
+           padding: 11px 24px;
+           font-size: 16px;
+        }
+        QPushButton:hover {
+           background-color: #353B4F;
+        }
+        QPushButton:pressed {
+           background-color: #1D202C;
+        }
+    )");
 
     loginButton_ = new QPushButton("Already have an account? Sign In", cardFrame);
     loginButton_->setCursor(Qt::PointingHandCursor);
-    loginButton_->setStyleSheet(
-        "QPushButton {"
-        "   background: transparent;"
-        "   color: #272B3A;"
-        "   border: none;"
-        "   font-size: 13px;"
-        "   margin-top: 4px;"
-        "}"
-        "QPushButton:hover {"
-        "   text-decoration: underline;"
-        "   color: #11131A;"
-        "}"
-        );
+    loginButton_->setStyleSheet(R"(
+        QPushButton {
+           background: transparent;
+           color: #272B3A;
+           border: none;
+           font-size: 13px;
+           margin-top: 4px;
+        }
+        QPushButton:hover {
+           text-decoration: underline;
+           color: #11131A;
+        }
+    )");
 
     cardLayout->addLayout(nameRowLayout);
     cardLayout->addWidget(email_);

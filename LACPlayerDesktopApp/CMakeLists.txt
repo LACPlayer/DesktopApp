@@ -9,6 +9,7 @@ find_package(Qt6 REQUIRED COMPONENTS Widgets Sql)
 find_package(PkgConfig REQUIRED)
 
 pkg_check_modules(SODIUM REQUIRED IMPORTED_TARGET libsodium)
+pkg_check_modules(GIO REQUIRED IMPORTED_TARGET gio-2.0)
 
 qt_standard_project_setup()
 
@@ -19,15 +20,33 @@ qt_add_executable(
     src/ui/MainWindow.hpp
     src/ui/MainWindow.cpp
 
+    src/ui/common/SideBar.hpp
+    src/ui/common/SideBar.cpp
+
     src/core/DatabaseManager.hpp
     src/core/DatabaseManager.cpp
-    src/core/AuthManager.cpp
     src/core/AuthManager.hpp
+    src/core/AuthManager.cpp
 
     src/ui/auth/LoginPage.hpp
     src/ui/auth/LoginPage.cpp
     src/ui/auth/RegisterPage.hpp
     src/ui/auth/RegisterPage.cpp
+    src/ui/home/HomePage.hpp
+    src/ui/home/HomePage.cpp
+    
+    src/core/MovieManager.hpp
+    src/core/MovieManager.cpp
+    src/ui/movies/MoviesPage.hpp
+    src/ui/movies/MoviesPage.cpp
+    src/core/NetworkSourceManager.hpp
+    src/core/NetworkSourceManager.cpp
+    src/ui/movies/SmbConnectionDialog.hpp
+    src/ui/movies/SmbConnectionDialog.cpp
+
+    src/core/PairingManager.hpp
+    src/core/PairingManager.cpp
+
 )
 
 target_include_directories(LACPlayer PRIVATE
@@ -38,4 +57,5 @@ target_link_libraries(LACPlayer PRIVATE
     Qt6::Widgets
     Qt6::Sql
     PkgConfig::SODIUM
+    PkgConfig::GIO
 )

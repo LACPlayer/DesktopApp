@@ -57,6 +57,100 @@ bool DatabaseManager::initialize(QString *errorMessage)
         }
         return false;
     }
+
+    QString createMovieSourcesTable = R"(
+        CREATE TABLE IF NOT EXISTS movie_sources (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            folder_path TEXT NOT NULL UNIQUE,
+            date_added TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )
+    )";
+
+    if (!query.exec(createMovieSourcesTable)) {
+        if (errorMessage) {
+            *errorMessage = query.lastError().text();
+        }
+        return false;
+    }
+
+    QString createMoviesTable = R"(
+        CREATE TABLE IF NOT EXISTS movies (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            source_id INTEGER NOT NULL,
+            file_path TEXT NOT NULL UNIQUE,
+            file_name TEXT NOT NULL,
+            file_extension TEXT NOT NULL,
+            file_size INTEGER NOT NULL DEFAULT 0,
+            last_modified TEXT,
+            title TEXT NOT NULL DEFAULT '',
+            year INTEGER,
+            is_favorite INTEGER NOT NULL DEFAULT 0,
+            is_watched INTEGER NOT NULL DEFAULT 0,
+            date_added TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+            FOREIGN KEY (source_id)
+                REFERENCES movie_sources(id)
+                ON DELETE CASCADE
+        )
+    )";
+
+    if (!query.exec(createMoviesTable)) {
+        if (errorMessage) {
+            *errorMessage = query.lastError().text();
+        }
+        return false;
+    }
+
+    bool hasAvailabilityColumn = false;
+    bool hasLastScannedColumn = false;
+
+    QSqlQuery columnsQuery(database_);
+
+    if (!columnsQuery.exec("PRAGMA table_info(movies)")) {
+        if (errorMessage) {
+            *errorMessage = columnsQuery.lastError().text();
+        }
+        return false;
+    }
+
+    while (columnsQuery.next()) {
+        const QString columnName = columnsQuery.value("name").toString();
+
+        if (columnName == "is_available") {
+            hasAvailabilityColumn = true;
+        }
+        if (columnName == "last_scanned") {
+            hasLastScannedColumn = true;
+        }
+    }
+
+    if (!hasAvailabilityColumn) {
+        QSqlQuery migrationQuery(database_);
+
+        if (!migrationQuery.exec(R"(
+            ALTER TABLE movies
+            ADD COLUMN is_available INTEGER NOT NULL DEFAULT 1
+        )")) {
+            if (errorMessage) {
+                *errorMessage = migrationQuery.lastError().text();
+            }
+            return false;
+        }
+    }
+
+    if (!hasLastScannedColumn) {
+        QSqlQuery migrationQuery(database_);
+        if (!migrationQuery.exec(R"(
+            ALTER TABLE movies
+            ADD COLUMN last_scanned TEXT
+        )")) {
+            if (errorMessage) {
+                *errorMessage = migrationQuery.lastError().text();
+            }
+            return false;
+        }
+    }
+
     return true;
 }
 
