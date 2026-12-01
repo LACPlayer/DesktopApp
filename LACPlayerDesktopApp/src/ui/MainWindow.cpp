@@ -5,12 +5,16 @@
 #include "auth/RegisterPage.hpp"
 #include "home/HomePage.hpp"
 #include "movies/MoviesPage.hpp"
+#include "../core/PairingManager.hpp"
+#include "home/PairingPage.hpp"
+#include "../core/ZeroConfManager.hpp"
 
 #include <QStackedWidget>
 #include <QSqlDatabase>
 #include <QLabel>
 #include <QVBoxLayout>
 #include <QWidget>
+#include <QMessageBox>
 
 MainWindow::MainWindow(
     AuthManager& authManager,
@@ -28,6 +32,9 @@ MainWindow::MainWindow(
     stackedWidget_ = new QStackedWidget(this);
     setCentralWidget(stackedWidget_);
     stackedWidget_->setStyleSheet("background-color: #1D202C;");
+
+    zeroConfManager_ = new ZeroConfManager(this);
+    pairingManager_ = new PairingManager();
 
     loginPage_ = new LoginPage(this);
     stackedWidget_->addWidget(loginPage_);
@@ -80,6 +87,38 @@ MainWindow::MainWindow(
         &HomePage::logoutRequested,
         this,
         &MainWindow::handleLogout
+    );
+    
+    connect(
+        homePage_,
+        &HomePage::joinRemoteRequested,
+        this,
+        [this]() {
+            if (!zeroConfManager_->start(8090)) {
+                QMessageBox::warning(
+                    this,
+                    "ZeroConf",
+                    "Unable to publish the LACPlayer service.\n"
+                    "Check that Avahi is installed and running."
+                );
+                return;
+            }
+
+            auto *pairingPage = new PairingPage(*pairingManager_, this);
+
+            pairingPage->setAttribute(Qt::WA_DeleteOnClose);
+
+            connect(
+                pairingPage,
+                &QDialog::finished,
+                this,
+                [this]() {
+                    zeroConfManager_->stop();
+                }
+            );
+
+            pairingPage->exec();
+        }
     );
 
     connect(

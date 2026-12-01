@@ -5,7 +5,7 @@ project(LACPlayer VERSION 1.0 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-find_package(Qt6 REQUIRED COMPONENTS Widgets Sql)
+find_package(Qt6 REQUIRED COMPONENTS Widgets Sql Network)
 find_package(PkgConfig REQUIRED)
 
 pkg_check_modules(SODIUM REQUIRED IMPORTED_TARGET libsodium)
@@ -46,6 +46,11 @@ qt_add_executable(
 
     src/core/PairingManager.hpp
     src/core/PairingManager.cpp
+    src/ui/home/PairingPage.hpp
+    src/ui/home/PairingPage.cpp
+
+    src/core/ZeroConfManager.hpp
+    src/core/ZeroConfManager.cpp
 
 )
 
@@ -56,6 +61,7 @@ target_include_directories(LACPlayer PRIVATE
 target_link_libraries(LACPlayer PRIVATE
     Qt6::Widgets
     Qt6::Sql
+    Qt6::Network
     PkgConfig::SODIUM
     PkgConfig::GIO
 )
