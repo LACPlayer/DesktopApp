@@ -10,6 +10,7 @@
 #include "../core/ZeroConfManager.hpp"
 #include "series/SeriesPage.hpp"
 #include "music/MusicPage.hpp"
+#include "podcasts/PodcastsPage.hpp"
 
 #include <QStackedWidget>
 #include <QSqlDatabase>
@@ -55,6 +56,9 @@ MainWindow::MainWindow(
 
     musicPage_ = new MusicPage(this);
     stackedWidget_->addWidget(musicPage_);
+
+    podcastsPage_ = new PodcastsPage(this);
+    stackedWidget_->addWidget(podcastsPage_);
 
     connect(
         loginPage_,
@@ -150,12 +154,21 @@ MainWindow::MainWindow(
         &MainWindow::handleLogout
     );
 
+    connect(
+        podcastsPage_,
+        &PodcastsPage::logoutRequested,
+        this,
+        &MainWindow::handleLogout
+    );
+
     auto navigateToSection = [this](const QString& section) {
 
         homePage_->setActiveSection(section);
         moviesPage_->setActiveSection(section);
         seriesPage_->setActiveSection(section);
         musicPage_->setActiveSection(section);
+        podcastsPage_->setActiveSection(section);
+
 
         if (section == "Home") {
             stackedWidget_->setCurrentWidget(homePage_);
@@ -169,6 +182,9 @@ MainWindow::MainWindow(
         }
         else if (section == "Music") {
             stackedWidget_->setCurrentWidget(musicPage_);
+        }
+        else if (section == "Podcasts") {
+            stackedWidget_->setCurrentWidget(podcastsPage_);
         }
     };
 
@@ -200,6 +216,14 @@ MainWindow::MainWindow(
         navigateToSection
     );
 
+    connect(
+        podcastsPage_,
+        &PodcastsPage::navigationRequested,
+        this,
+        navigateToSection
+    );
+
+
     stackedWidget_->setCurrentWidget(loginPage_);
 }
 
@@ -227,6 +251,7 @@ void MainWindow::handleLogin(
     moviesPage_->setActiveSection("Home");
     seriesPage_->setActiveSection("Home");
     musicPage_->setActiveSection("Home");
+    podcastsPage_->setActiveSection("Home");
 
     stackedWidget_->setCurrentWidget(homePage_);
 }
@@ -282,6 +307,7 @@ void MainWindow::handleLogout()
     moviesPage_->setActiveSection("Home");
     seriesPage_->setActiveSection("Home");
     musicPage_->setActiveSection("Home");
+    podcastsPage_->setActiveSection("Home");
 
     stackedWidget_->setCurrentWidget(loginPage_);
 }

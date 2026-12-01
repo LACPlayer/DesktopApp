@@ -58,8 +58,8 @@ qt_add_executable(
     src/ui/movies/MoviesPage.cpp
     src/ui/music/MusicPage.hpp
     src/ui/music/MusicPage.cpp
-
-
+    src/ui/podcasts/PodcastsPage.hpp
+    src/ui/podcasts/PodcastsPage.cpp
 )
 
 target_include_directories(LACPlayer PRIVATE
