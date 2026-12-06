@@ -32,7 +32,8 @@ jobs:
             qt6-base-dev \
             libqt6sql6-sqlite \
             libsodium-dev \
-            libglib2.0-dev
+            libglib2.0-dev \
+            avahi-utils
 
       - name: Configure and build
         run: |
