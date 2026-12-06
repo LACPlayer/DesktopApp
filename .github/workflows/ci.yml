@@ -36,11 +36,12 @@ jobs:
 
       - name: Configure and build
         run: |
-          chmod +x build.sh
+          cd LACPlayerDesktop
           ./build.sh all
 
-      - name: Run application smoke test
+      - name: Run application
         run: |
+          cd LACPlayerDesktop
           timeout 10s env QT_QPA_PLATFORM=offscreen ./build.sh run || status=$?
 
           if [ "${status:-0}" -eq 124 ]; then
