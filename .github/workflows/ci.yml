@@ -34,6 +34,12 @@ jobs:
             libsodium-dev \
             libglib2.0-dev
 
+      - name: Debug repository structure
+        run: |
+          pwd
+          ls -la
+          find . -name "build.sh"
+
       - name: Configure and build
         run: |
           cd LACPlayerDesktop
