@@ -16,49 +16,42 @@ qt_standard_project_setup()
 qt_add_executable(
     LACPlayer
     src/main.cpp
-
-    src/ui/MainWindow.hpp
+    includes/ui/MainWindow.hpp
     src/ui/MainWindow.cpp
 
-    src/ui/common/SideBar.hpp
-    src/ui/common/SideBar.cpp
+    includes/core/DatabaseManager.hpp
+    includes/core/AuthManager.hpp
+    includes/core/MovieManager.hpp
+    includes/core/NetworkSourceManager.hpp
+    includes/core/PairingManager.hpp
+    includes/core/ZeroConfManager.hpp
+    includes/ui/common/SideBar.hpp
+    includes/ui/auth/LoginPage.hpp
+    includes/ui/auth/RegisterPage.hpp
+    includes/ui/home/HomePage.hpp
+    includes/ui/home/PairingPage.hpp
+    includes/ui/movies/MoviesPage.hpp
+    includes/ui/movies/SmbConnectionDialog.hpp
+    includes/ui/series/SeriesPage.hpp
+    includes/ui/music/MusicPage.hpp
+    includes/ui/podcasts/PodcastsPage.hpp
 
-    src/core/DatabaseManager.hpp
+
     src/core/DatabaseManager.cpp
-    src/core/AuthManager.hpp
     src/core/AuthManager.cpp
-
-    src/ui/auth/LoginPage.hpp
-    src/ui/auth/LoginPage.cpp
-    src/ui/auth/RegisterPage.hpp
-    src/ui/auth/RegisterPage.cpp
-    src/ui/home/HomePage.hpp
-    src/ui/home/HomePage.cpp
-    
-    src/core/MovieManager.hpp
     src/core/MovieManager.cpp
-    src/ui/movies/MoviesPage.hpp
-    src/ui/movies/MoviesPage.cpp
-    src/core/NetworkSourceManager.hpp
     src/core/NetworkSourceManager.cpp
-    src/ui/movies/SmbConnectionDialog.hpp
-    src/ui/movies/SmbConnectionDialog.cpp
-
-    src/core/PairingManager.hpp
-    src/core/PairingManager.cpp
-    src/ui/home/PairingPage.hpp
-    src/ui/home/PairingPage.cpp
-
-    src/core/ZeroConfManager.hpp
     src/core/ZeroConfManager.cpp
-
-    src/ui/series/SeriesPage.hpp
-    src/ui/series/SeriesPage.cpp
-    src/ui/movies/MoviesPage.hpp
+    src/core/PairingManager.cpp
+    src/ui/common/SideBar.cpp
+    src/ui/auth/LoginPage.cpp
+    src/ui/auth/RegisterPage.cpp
+    src/ui/home/HomePage.cpp
+    src/ui/home/PairingPage.cpp
     src/ui/movies/MoviesPage.cpp
-    src/ui/music/MusicPage.hpp
+    src/ui/movies/SmbConnectionDialog.cpp
+    src/ui/series/SeriesPage.cpp
     src/ui/music/MusicPage.cpp
-    src/ui/podcasts/PodcastsPage.hpp
     src/ui/podcasts/PodcastsPage.cpp
 )
 

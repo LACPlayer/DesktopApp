@@ -1,6 +1,6 @@
-#include "PodcastsPage.hpp"
+#include "../../../includes/ui/podcasts/PodcastsPage.hpp"
 
-#include "../common/SideBar.hpp"
+#include "../../../includes/ui/common/SideBar.hpp"
 
 #include <QWidget>
 #include <QFrame>
@@ -57,7 +57,7 @@ void PodcastsPage::setupUI()
         "font-weight: bold;"
     );
 
-    auto *addButton = new QPushButton("+ Add Podcast");
+    auto *addButton = new QPushButton("Subscribe to Podcast");
     addButton->setCursor(Qt::PointingHandCursor);
     addButton->setStyleSheet(R"(
         QPushButton {
@@ -77,8 +77,8 @@ void PodcastsPage::setupUI()
     connect(addButton, &QPushButton::clicked, this, [this]() {
         QMessageBox::information(
             this,
-            "Add Podcast",
-            "Podcast subscription will be implemented later."
+            "Subscribe to Podcast",
+            "RSS podcast subscription will be implemented later."
         );
     });
 

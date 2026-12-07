@@ -1,4 +1,4 @@
-#include "DatabaseManager.hpp"
+#include "../../includes/core/DatabaseManager.hpp"
 
 #include <QDir>
 #include <QStandardPaths>

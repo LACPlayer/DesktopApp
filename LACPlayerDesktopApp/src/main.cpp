@@ -1,9 +1,9 @@
 #include <QApplication>
 #include <QMessageBox>
 
-#include "ui/MainWindow.hpp"
-#include "core/DatabaseManager.hpp"
-#include "core/AuthManager.hpp"
+#include "../includes/ui/MainWindow.hpp"
+#include "../includes/core/DatabaseManager.hpp"
+#include "../includes/core/AuthManager.hpp"
 
 int main(int argc, char *argv[])
 {

@@ -5,7 +5,7 @@
 #include <QSqlDatabase>
 #include <QString>
 
-#include "../../core/NetworkSourceManager.hpp"
+#include "../../../includes/core/NetworkSourceManager.hpp"
 
 class QPushButton;
 class QGridLayout;

@@ -1,5 +1,5 @@
-#include "HomePage.hpp"
-#include "../common/SideBar.hpp"
+#include "../../../includes/ui/home/HomePage.hpp"
+#include "../../../includes/ui/common/SideBar.hpp"
 
 #include <QVBoxLayout>
 #include <QScrollArea>

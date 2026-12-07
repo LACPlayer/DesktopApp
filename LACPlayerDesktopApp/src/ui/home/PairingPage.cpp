@@ -1,5 +1,5 @@
-#include "PairingPage.hpp"
-#include "../../core/PairingManager.hpp"
+#include "../../../includes/ui/home/PairingPage.hpp"
+#include "../../../includes/core/PairingManager.hpp"
 
 #include <QVBoxLayout>
 #include <QLabel>

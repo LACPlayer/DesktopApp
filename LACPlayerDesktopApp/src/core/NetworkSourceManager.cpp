@@ -1,6 +1,6 @@
 #include <gio/gio.h>
 #include <QThread>
-#include "NetworkSourceManager.hpp"
+#include "../../includes/core/NetworkSourceManager.hpp"
 
 #include <QDir>
 #include <QFileInfo>

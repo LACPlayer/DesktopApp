@@ -1,4 +1,4 @@
-#include "PairingManager.hpp"
+#include "../../includes/core/PairingManager.hpp"
 
 #include <QRandomGenerator>
 

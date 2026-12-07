@@ -1,16 +1,16 @@
-#include "MainWindow.hpp"
+#include "../../../includes/ui/MainWindow.hpp"
 
-#include "../core/AuthManager.hpp"
-#include "auth/LoginPage.hpp"
-#include "auth/RegisterPage.hpp"
-#include "home/HomePage.hpp"
-#include "movies/MoviesPage.hpp"
-#include "../core/PairingManager.hpp"
-#include "home/PairingPage.hpp"
-#include "../core/ZeroConfManager.hpp"
-#include "series/SeriesPage.hpp"
-#include "music/MusicPage.hpp"
-#include "podcasts/PodcastsPage.hpp"
+#include "../../includes/core/AuthManager.hpp"
+#include "../../includes/core/PairingManager.hpp"
+#include "../../includes/core/ZeroConfManager.hpp"
+#include "../../includes/ui/auth/LoginPage.hpp"
+#include "../../includes/ui/auth/RegisterPage.hpp"
+#include "../../includes/ui/home/HomePage.hpp"
+#include "../../includes/ui/home/PairingPage.hpp"
+#include "../../includes/ui/movies/MoviesPage.hpp"
+#include "../../includes/ui/series/SeriesPage.hpp"
+#include "../../includes/ui/music/MusicPage.hpp"
+#include "../../includes/ui/podcasts/PodcastsPage.hpp"
 
 #include <QStackedWidget>
 #include <QSqlDatabase>

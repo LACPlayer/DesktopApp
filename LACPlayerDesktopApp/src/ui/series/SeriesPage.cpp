@@ -1,6 +1,6 @@
-#include "SeriesPage.hpp"
+#include "../../../includes/ui/series/SeriesPage.hpp"
 
-#include "../common/SideBar.hpp"
+#include "../../../includes/ui/common/SideBar.hpp"
 
 #include <QPushButton>
 #include <QGridLayout>

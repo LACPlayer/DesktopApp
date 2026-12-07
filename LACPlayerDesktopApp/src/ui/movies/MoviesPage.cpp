@@ -1,8 +1,8 @@
-#include "MoviesPage.hpp"
+#include "../../../includes/ui/movies/MoviesPage.hpp"
 
-#include "../common/SideBar.hpp"
-#include "../../core/MovieManager.hpp"
-#include "SmbConnectionDialog.hpp"
+#include "../../../includes/ui/common/SideBar.hpp"
+#include "../../../includes/core/MovieManager.hpp"
+#include "../../../includes/ui/movies/SmbConnectionDialog.hpp"
 
 #include <QPushButton>
 #include <QGridLayout>

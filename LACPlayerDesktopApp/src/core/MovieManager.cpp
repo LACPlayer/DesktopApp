@@ -1,4 +1,4 @@
-#include "MovieManager.hpp"
+#include "../../includes/core/MovieManager.hpp"
 
 #include <QDir>
 #include <QDirIterator>

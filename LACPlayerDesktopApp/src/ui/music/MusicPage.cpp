@@ -1,6 +1,6 @@
-#include "MusicPage.hpp"
+#include "../../../includes/ui/music/MusicPage.hpp"
 
-#include "../common/SideBar.hpp"
+#include "../../../includes/ui/common/SideBar.hpp"
 
 #include <QPushButton>
 #include <QGridLayout>

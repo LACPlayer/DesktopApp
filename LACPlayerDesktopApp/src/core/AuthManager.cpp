@@ -1,4 +1,4 @@
-#include "AuthManager.hpp"
+#include "../../includes/core/AuthManager.hpp"
 
 #include <QSqlQuery>
 #include <QSqlError>
