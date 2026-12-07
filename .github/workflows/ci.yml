@@ -1,20 +1,17 @@
 name: LACPlayer CI
 
-# on:
-#   pull_request:
-#     branches:
-#       - main
-#     types:
-#       - opened
-#       - synchronize
-#       - reopened
 on:
-  push:
+  pull_request:
     branches:
-     - ci-implementation
+      - main
+    types:
+      - opened
+      - synchronize
+      - reopened
+
 jobs:
-  build:
-    name: Build and Run
+  desktop-build:
+    name: Desktop - Build and Run
     runs-on: ubuntu-24.04
 
     steps:
