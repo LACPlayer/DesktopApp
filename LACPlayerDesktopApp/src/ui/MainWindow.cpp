@@ -57,7 +57,7 @@ MainWindow::MainWindow(
     musicPage_ = new MusicPage(this);
     stackedWidget_->addWidget(musicPage_);
 
-    podcastsPage_ = new PodcastsPage(this);
+    podcastsPage_ = new PodcastsPage(database_, this);
     stackedWidget_->addWidget(podcastsPage_);
 
     connect(

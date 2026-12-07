@@ -101,6 +101,57 @@ bool DatabaseManager::initialize(QString *errorMessage)
         return false;
     }
 
+    QString createPodcastsTable = R"(
+        CREATE TABLE IF NOT EXISTS podcasts (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            feed_url TEXT NOT NULL UNIQUE,
+            title TEXT NOT NULL,
+            description TEXT,
+            author TEXT,
+            image_url TEXT,
+            date_subscribed TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            last_checked TEXT
+        )
+    )";
+
+    if (!query.exec(createPodcastsTable)) {
+        if (errorMessage) {
+            *errorMessage = query.lastError().text();
+        }
+        return false;
+    }
+
+    QString createPodcastEpisodesTable = R"(
+        CREATE TABLE IF NOT EXISTS podcast_episodes (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            podcast_id INTEGER NOT NULL,
+            guid TEXT NOT NULL,
+            title TEXT NOT NULL,
+            description TEXT,
+            audio_url TEXT,
+            image_url TEXT,
+            publication_date TEXT,
+            duration TEXT,
+            is_downloaded INTEGER NOT NULL DEFAULT 0,
+            local_file_path TEXT,
+            is_played INTEGER NOT NULL DEFAULT 0,
+            date_added TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+            FOREIGN KEY (podcast_id)
+                REFERENCES podcasts(id)
+                ON DELETE CASCADE,
+
+            UNIQUE (podcast_id, guid)
+        )
+    )";
+
+    if (!query.exec(createPodcastEpisodesTable)) {
+        if (errorMessage) {
+            *errorMessage = query.lastError().text();
+        }
+        return false;
+    }
+    
     bool hasAvailabilityColumn = false;
     bool hasLastScannedColumn = false;
 

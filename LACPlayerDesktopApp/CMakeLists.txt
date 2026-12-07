@@ -25,6 +25,9 @@ qt_add_executable(
     includes/core/NetworkSourceManager.hpp
     includes/core/PairingManager.hpp
     includes/core/ZeroConfManager.hpp
+    includes/core/PodcastManager.hpp
+    includes/core/PodcastFeedParser.hpp
+
     includes/ui/common/SideBar.hpp
     includes/ui/auth/LoginPage.hpp
     includes/ui/auth/RegisterPage.hpp
@@ -35,6 +38,7 @@ qt_add_executable(
     includes/ui/series/SeriesPage.hpp
     includes/ui/music/MusicPage.hpp
     includes/ui/podcasts/PodcastsPage.hpp
+    includes/ui/podcasts/SubscribePodcastDialog.hpp
 
 
     src/core/DatabaseManager.cpp
@@ -43,6 +47,9 @@ qt_add_executable(
     src/core/NetworkSourceManager.cpp
     src/core/ZeroConfManager.cpp
     src/core/PairingManager.cpp
+    src/core/PodcastManager.cpp
+    src/core/PodcastFeedParser.cpp
+
     src/ui/common/SideBar.cpp
     src/ui/auth/LoginPage.cpp
     src/ui/auth/RegisterPage.cpp
@@ -53,6 +60,7 @@ qt_add_executable(
     src/ui/series/SeriesPage.cpp
     src/ui/music/MusicPage.cpp
     src/ui/podcasts/PodcastsPage.cpp
+    src/ui/podcasts/SubscribePodcastDialog.cpp
 )
 
 target_include_directories(LACPlayer PRIVATE

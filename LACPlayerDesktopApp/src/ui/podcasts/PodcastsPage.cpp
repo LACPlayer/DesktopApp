@@ -1,247 +1,349 @@
 #include "../../../includes/ui/podcasts/PodcastsPage.hpp"
-
 #include "../../../includes/ui/common/SideBar.hpp"
+#include "../../../includes/ui/podcasts/SubscribePodcastDialog.hpp"
 
-#include <QWidget>
-#include <QFrame>
-#include <QLabel>
 #include <QPushButton>
+#include <QGridLayout>
 #include <QVBoxLayout>
 #include <QHBoxLayout>
-#include <QGridLayout>
+#include <QLabel>
 #include <QScrollArea>
 #include <QMessageBox>
+#include <QFrame>
+#include <QLayoutItem>
+#include <QCursor>
+#include <QSizePolicy>
 
-struct Podcast {
-    QString title;
-    QString category;
-    QString description;
-    QString episodes;
-};
-
-PodcastsPage::PodcastsPage(QWidget *parent)
+PodcastsPage::PodcastsPage(QSqlDatabase &database, QWidget *parent)
     : QWidget(parent),
-      sidebar_(new Sidebar(this)),
-      podcastsGrid_(nullptr)
+      podcastManager_(database)
 {
     setupUI();
-
-    connect(sidebar_, &Sidebar::navigationRequested, this, &PodcastsPage::navigationRequested);
-    connect(sidebar_, &Sidebar::profileRequested, this, &PodcastsPage::profileRequested);
-    connect(sidebar_, &Sidebar::logoutRequested,this, &PodcastsPage::logoutRequested);
+    loadPodcasts();
 }
 
 void PodcastsPage::setupUI()
 {
-    auto *mainLayout = new QHBoxLayout(this);
-    mainLayout->setContentsMargins(0, 0, 0, 0);
-    mainLayout->setSpacing(0);
+    auto *rootLayout = new QHBoxLayout(this);
+    rootLayout->setContentsMargins(0, 0, 0, 0);
+    rootLayout->setSpacing(0);
 
-    mainLayout->addWidget(sidebar_);
+    sidebar_ = new Sidebar(this);
 
-    auto *contentWidget = new QWidget(this);
-    contentWidget->setStyleSheet(
-        "background-color: #1D202C;"
-    );
+    connect(sidebar_, &Sidebar::navigationRequested, this, &PodcastsPage::navigationRequested);
+    connect(sidebar_, &Sidebar::profileRequested, this, &PodcastsPage::profileRequested);
+    connect(sidebar_, &Sidebar::logoutRequested, this, &PodcastsPage::logoutRequested);
 
-    auto *contentLayout = new QVBoxLayout(contentWidget);
-    contentLayout->setContentsMargins(35, 30, 35, 30);
-    contentLayout->setSpacing(22);
+    sidebar_->setActiveSection("Podcasts");
 
-    auto *headerLayout = new QHBoxLayout();
+    rootLayout->addWidget(sidebar_);
 
-    auto *title = new QLabel("Podcasts");
-    title->setStyleSheet(
-        "color: white;"
-        "font-size: 30px;"
-        "font-weight: bold;"
-    );
+    auto *pageScrollArea = new QScrollArea(this);
 
-    auto *addButton = new QPushButton("Subscribe to Podcast");
-    addButton->setCursor(Qt::PointingHandCursor);
-    addButton->setStyleSheet(R"(
-        QPushButton {
-            background-color: #757E93;
-            color: white;
-            border: none;
-            border-radius: 8px;
-            padding: 10px 18px;
-            font-size: 14px;
-            font-weight: bold;
-        }
-        QPushButton:hover {
-            background-color: #8992A8;
-        }
-    )");
-
-    connect(addButton, &QPushButton::clicked, this, [this]() {
-        QMessageBox::information(
-            this,
-            "Subscribe to Podcast",
-            "RSS podcast subscription will be implemented later."
-        );
-    });
-
-    headerLayout->addWidget(title);
-    headerLayout->addStretch();
-    headerLayout->addWidget(addButton);
-
-    contentLayout->addLayout(headerLayout);
-
-    auto *subtitle = new QLabel("Discover and listen to your favorite podcasts.");
-
-    subtitle->setStyleSheet(
-        "color: #A0A7B8;"
-        "font-size: 14px;"
-    );
-
-    contentLayout->addWidget(subtitle);
-
-    auto *sectionTitle = new QLabel("Your Podcasts");
-    sectionTitle->setStyleSheet(
-        "color: white;"
-        "font-size: 20px;"
-        "font-weight: bold;"
-    );
-
-    contentLayout->addWidget(sectionTitle);
-
-    auto *scrollArea = new QScrollArea(this);
-    scrollArea->setWidgetResizable(true);
-    scrollArea->setFrameShape(QFrame::NoFrame);
-    scrollArea->setStyleSheet(R"(
+    pageScrollArea->setWidgetResizable(true);
+    pageScrollArea->setFrameShape(QFrame::NoFrame);
+    pageScrollArea->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    pageScrollArea->setStyleSheet(R"(
         QScrollArea {
-            background: transparent;
+            background-color: #1D202C;
             border: none;
         }
         QScrollBar:vertical {
             background: #1D202C;
             width: 8px;
+            margin: 0px;
         }
         QScrollBar::handle:vertical {
             background: #353B4F;
             border-radius: 4px;
+            min-height: 24px;
+        }
+        QScrollBar::handle:vertical:hover {
+            background: #757E93;
+        }
+        QScrollBar::add-line:vertical,
+        QScrollBar::sub-line:vertical {
+            height: 0px;
         }
     )");
 
-    auto *gridWidget = new QWidget();
-    podcastsGrid_ = new QGridLayout(gridWidget);
-    podcastsGrid_->setContentsMargins(0, 5, 10, 10);
-    podcastsGrid_->setHorizontalSpacing(20);
-    podcastsGrid_->setVerticalSpacing(20);
+    auto *contentWidget = new QWidget();
+    contentWidget->setObjectName("podcastsContent");
+    contentWidget->setStyleSheet(R"(
+        QWidget#podcastsContent {
+            background-color: #1D202C;
+            color: #C7C9D3;
+            font-family: Arial;
+        }
+        QLabel#pageTitle {
+            font-size: 28px;
+            font-weight: 700;
+            color: #FFFFFF;
+            background: transparent;
+        }
+        QLabel#pageSubtitle {
+            font-size: 13px;
+            color: #757E93;
+            background: transparent;
+        }
+        QLabel#sectionTitle {
+            font-size: 18px;
+            font-weight: 600;
+            color: #FFFFFF;
+            background: transparent;
+        }
+        QLabel#podcastCount {
+            font-size: 12px;
+            color: #757E93;
+            background: transparent;
+        }
+        QPushButton {
+            background-color: #757E93;
+            color: #FFFFFF;
+            border: none;
+            border-radius: 10px;
+            padding: 10px 18px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+        QPushButton:hover {
+            background-color: #898ea7;
+        }
+        QPushButton:pressed {
+            background-color: #616777;
+            color: #FFFFFF;
+        }
+        QFrame#podcastCard {
+            background-color: #2b2d42;
+            border: 1px solid #353B4F;
+            border-radius: 10px;
+        }
+        QFrame#podcastCard:hover {
+            background-color: #353B4F;
+            border: 1px solid #757E93;
+        }
+    )");
 
-    scrollArea->setWidget(gridWidget);
-    contentLayout->addWidget(scrollArea);
+    auto *mainLayout = new QVBoxLayout(contentWidget);
+    mainLayout->setContentsMargins(36, 32, 36, 36);
+    mainLayout->setSpacing(24);
 
-    mainLayout->addWidget(contentWidget, 1);
+    auto *headerLayout = new QHBoxLayout();
+    headerLayout->setSpacing(12);
 
+    auto *titleBox = new QVBoxLayout();
+    titleBox->setSpacing(5);
+
+    auto *titleLabel = new QLabel("Podcasts", contentWidget);
+    titleLabel->setObjectName("pageTitle");
+
+    titleBox->addWidget(titleLabel);
+
+    subscribeButton_ = new QPushButton(
+        "Subscribe to Podcast",
+        contentWidget
+    );
+    subscribeButton_->setCursor(Qt::PointingHandCursor);
+    subscribeButton_->setFixedSize(190, 38);
+
+    connect(subscribeButton_, &QPushButton::clicked, this, &PodcastsPage::subscribeToPodcast);
+
+    headerLayout->addLayout(titleBox);
+    headerLayout->addStretch(1);
+    headerLayout->addWidget(subscribeButton_);
+
+    mainLayout->addLayout(headerLayout);
+
+    auto *sectionTitle = new QLabel("Your Library", contentWidget);
+
+    sectionTitle->setObjectName("sectionTitle");
+
+    mainLayout->addWidget(sectionTitle);
+    podcastCountLabel_ = new QLabel("0 podcasts", contentWidget);
+    podcastCountLabel_->setObjectName("podcastCount");
+    mainLayout->addWidget(podcastCountLabel_);
+
+    podcastContainer_ = new QWidget(contentWidget);
+    podcastContainer_->setStyleSheet(
+        "background-color: #1D202C;"
+    );
+
+    podcastContainer_->setSizePolicy(
+        QSizePolicy::Preferred,
+        QSizePolicy::Minimum
+    );
+
+    podcastGrid_ = new QGridLayout(podcastContainer_);
+    podcastGrid_->setContentsMargins(0, 5, 0, 5);
+    podcastGrid_->setAlignment(Qt::AlignTop | Qt::AlignLeft);
+    podcastGrid_->setHorizontalSpacing(18);
+    podcastGrid_->setVerticalSpacing(22);
+
+    mainLayout->addWidget(podcastContainer_);
+    mainLayout->addStretch(1);
+
+    pageScrollArea->setWidget(contentWidget);
+    rootLayout->addWidget(pageScrollArea, 1);
+}
+
+void PodcastsPage::subscribeToPodcast()
+{
+    SubscribePodcastDialog dialog(this);
+
+    if (dialog.exec() != QDialog::Accepted) {
+        return;
+    }
+
+    const PodcastFeed feed = dialog.podcastFeed();
+    QString errorMessage;
+
+    if (!podcastManager_.subscribePodcast(feed, &errorMessage)) {
+        QMessageBox::warning(
+            this,
+            "Subscription failed",
+            errorMessage
+        );
+        return;
+    }
+
+    QMessageBox::information(
+        this,
+        "Subscription successful",
+        "You are now subscribed to " + feed.title + "."
+    );
+
+    loadPodcasts();
+}
+
+void PodcastsPage::loadPodcasts()
+{
     displayPodcasts();
 }
 
 void PodcastsPage::displayPodcasts()
 {
-    const QList<Podcast> podcasts = {
-        {
-            "The Daily",
-            "News",
-            "A daily briefing on the biggest stories.",
-            "245 episodes"
-        },
-        {
-            "TED Talks Daily",
-            "Education",
-            "Ideas and conversations worth sharing.",
-            "180 episodes"
-        },
-        {
-            "Science Vs",
-            "Science",
-            "Separating facts from fiction.",
-            "96 episodes"
-        },
-        {
-            "The Tech Podcast",
-            "Technology",
-            "The latest news from the world of technology.",
-            "72 episodes"
-        },
-        {
-            "History Extra",
-            "History",
-            "Stories and conversations from the past.",
-            "130 episodes"
+    while (QLayoutItem *item = podcastGrid_->takeAt(0)) {
+        if (item->widget()) {
+            item->widget()->deleteLater();
         }
-    };
+        delete item;
+    }
 
-    int columns = 3;
+    QString errorMessage;
+
+    const QList<PodcastFeed> podcasts = podcastManager_.getPodcasts(&errorMessage);
+
+    if (!errorMessage.isEmpty()) {
+        QMessageBox::warning(
+            this,
+            "Database error",
+            errorMessage
+        );
+        return;
+    }
+
+    podcastCountLabel_->setText(
+        QString("%1 podcasts").arg(podcasts.size())
+    );
+
+    if (podcasts.isEmpty()) {
+        auto *emptyLabel = new QLabel(
+            "Your podcast library is empty.\n"
+            "Subscribe to a podcast to get started.",
+            podcastContainer_
+        );
+
+        emptyLabel->setAlignment(Qt::AlignCenter);
+        emptyLabel->setMinimumHeight(200);
+        emptyLabel->setStyleSheet(R"(
+            QLabel {
+                color: #757E93;
+                font-size: 14px;
+                background: transparent;
+            }
+        )");
+
+        podcastGrid_->addWidget(emptyLabel, 0, 0, 1, 4);
+        return;
+    }
+
+    const int columns = 4;
 
     for (int i = 0; i < podcasts.size(); ++i) {
-        const Podcast &podcast = podcasts[i];
+        const PodcastFeed &podcast = podcasts.at(i);
 
-        auto *card = new QFrame();
-        card->setMinimumSize(220, 245);
-        card->setStyleSheet(
-            "QFrame {"
-            "background-color: #2b2d42;"
-            "border: 1px solid #353B4F;"
-            "border-radius: 12px;"
-            "}"
-        );
+        auto *card = new QFrame(podcastContainer_);
+        card->setObjectName("podcastCard");
+        card->setFixedSize(190, 150);
 
         auto *cardLayout = new QVBoxLayout(card);
-        cardLayout->setContentsMargins(18, 18, 18, 18);
-        cardLayout->setSpacing(10);
+        cardLayout->setContentsMargins(12, 12, 12, 12);
+        cardLayout->setSpacing(8);
 
-        auto *podcastTitle = new QLabel(podcast.title);
-        podcastTitle->setWordWrap(true);
-        podcastTitle->setStyleSheet(
-            "color: white;"
-            "font-size: 16px;"
-            "font-weight: bold;"
-            "border: none;"
-            "background: transparent;"
+        auto *iconLabel = new QLabel("🎙", card);
+        iconLabel->setAlignment(Qt::AlignCenter);
+        iconLabel->setStyleSheet(R"(
+            QLabel {
+                font-size: 42px;
+                background: transparent;
+            }
+        )");
+
+        auto *nameLabel = new QLabel(podcast.title, card);
+        nameLabel->setAlignment(Qt::AlignCenter);
+        nameLabel->setWordWrap(true);
+        nameLabel->setStyleSheet(R"(
+            QLabel {
+                font-size: 13px;
+                font-weight: 700;
+                color: #FFFFFF;
+                background: transparent;
+            }
+        )");
+
+        auto *authorLabel = new QLabel(
+            podcast.author.isEmpty() ? "Unknown author" : podcast.author,
+            card
         );
+        authorLabel->setAlignment(Qt::AlignCenter);
+        authorLabel->setStyleSheet(R"(
+            QLabel {
+                font-size: 11px;
+                color: #757E93;
+                background: transparent;
+            }
+        )");
 
-        auto *category = new QLabel(podcast.category);
-        category->setStyleSheet(
-            "color: #9BA4B8;"
-            "font-size: 12px;"
-            "border: none;"
-            "background: transparent;"
+        auto *episodesLabel = new QLabel(
+            QString("%1 episodes").arg(podcast.episodes.size()),
+            card
         );
+        episodesLabel->setAlignment(Qt::AlignCenter);
+        episodesLabel->setStyleSheet(R"(
+            QLabel {
+                font-size: 11px;
+                color: #757E93;
+                background: transparent;
+            }
+        )");
 
-        auto *description = new QLabel(podcast.description);
-        description->setWordWrap(true);
-        description->setStyleSheet(
-            "color: #C0C5D0;"
-            "font-size: 12px;"
-            "border: none;"
-            "background: transparent;"
-        );
+        cardLayout->addStretch(1);
+        cardLayout->addWidget(iconLabel);
+        cardLayout->addWidget(nameLabel);
+        cardLayout->addWidget(authorLabel);
+        cardLayout->addWidget(episodesLabel);
+        cardLayout->addStretch(1);
 
-        auto *episodes = new QLabel(podcast.episodes);
-        episodes->setStyleSheet(
-            "color: #8992A8;"
-            "font-size: 11px;"
-            "border: none;"
-            "background: transparent;"
-        );
+        const int row = i / columns;
+        const int column = i % columns;
 
-        cardLayout->addWidget(podcastTitle);
-        cardLayout->addWidget(category);
-        cardLayout->addWidget(description);
-        cardLayout->addStretch();
-        cardLayout->addWidget(episodes);
-
-        podcastsGrid_->addWidget(
-            card,
-            i / columns,
-            i % columns
-        );
+        podcastGrid_->addWidget(card, row, column);
     }
 }
 
 void PodcastsPage::setActiveSection(const QString &section)
 {
-    sidebar_->setActiveSection(section);
+    if (sidebar_) {
+        sidebar_->setActiveSection(section);
+    }
 }
