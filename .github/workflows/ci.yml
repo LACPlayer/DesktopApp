@@ -1,0 +1,51 @@
+name: LACPlayer CI
+
+on:
+  pull_request:
+    branches:
+      - main
+    types:
+      - opened
+      - synchronize
+      - reopened
+
+jobs:
+  desktop-build:
+    name: Desktop - Build and Run
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            cmake \
+            ninja-build \
+            pkg-config \
+            qt6-base-dev \
+            libqt6sql6-sqlite \
+            libsodium-dev \
+            libglib2.0-dev \
+            avahi-utils
+
+      - name: Configure and build
+        run: |
+          cd LACPlayerDesktopApp
+          ./build.sh all
+
+      - name: Run application
+        run: |
+          cd LACPlayerDesktopApp
+          timeout 10s env QT_QPA_PLATFORM=offscreen ./build.sh run || status=$?
+
+          if [ "${status:-0}" -eq 124 ]; then
+            echo "Application started successfully."
+            exit 0
+          elif [ "${status:-0}" -ne 0 ]; then
+            echo "Application failed to start."
+            exit "${status}"
+          fi
