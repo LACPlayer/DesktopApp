@@ -101,6 +101,71 @@ bool DatabaseManager::initialize(QString *errorMessage)
         return false;
     }
 
+    QString createSeriesSourcesTable = R"(
+    CREATE TABLE IF NOT EXISTS series_sources (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        folder_path TEXT NOT NULL UNIQUE,
+        date_added TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )
+)";
+
+if (!query.exec(createSeriesSourcesTable)) {
+    if (errorMessage) {
+        *errorMessage = query.lastError().text();
+    }
+    return false;
+}
+
+    QString createSeriesTable = R"(
+        CREATE TABLE IF NOT EXISTS series (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            source_id INTEGER NOT NULL,
+            folder_path TEXT NOT NULL UNIQUE,
+            title TEXT NOT NULL,
+            year INTEGER,
+            date_added TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+            FOREIGN KEY (source_id)
+                REFERENCES series_sources(id)
+                ON DELETE CASCADE
+        )
+    )";
+
+    if (!query.exec(createSeriesTable)) {
+        if (errorMessage) {
+            *errorMessage = query.lastError().text();
+        }
+        return false;
+    }
+
+    QString createEpisodesTable = R"(
+        CREATE TABLE IF NOT EXISTS episodes (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            series_id INTEGER NOT NULL,
+            file_path TEXT NOT NULL UNIQUE,
+            file_name TEXT NOT NULL,
+            file_extension TEXT NOT NULL,
+            file_size INTEGER NOT NULL DEFAULT 0,
+            last_modified TEXT,
+            title TEXT NOT NULL DEFAULT '',
+            season_number INTEGER NOT NULL DEFAULT 1,
+            episode_number INTEGER,
+            is_watched INTEGER NOT NULL DEFAULT 0,
+            date_added TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+            FOREIGN KEY (series_id)
+                REFERENCES series(id)
+                ON DELETE CASCADE
+        )
+    )";
+
+    if (!query.exec(createEpisodesTable)) {
+        if (errorMessage) {
+            *errorMessage = query.lastError().text();
+        }
+        return false;
+    }
+
     QString createPodcastsTable = R"(
         CREATE TABLE IF NOT EXISTS podcasts (
             id INTEGER PRIMARY KEY AUTOINCREMENT,

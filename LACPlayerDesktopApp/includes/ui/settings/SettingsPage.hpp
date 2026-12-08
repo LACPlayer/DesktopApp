@@ -4,12 +4,14 @@
 #include <QWidget>
 #include <QSqlDatabase>
 #include <QString>
+#include <functional>
 
 class QPushButton;
 class QVBoxLayout;
 class QLabel;
 class Sidebar;
 class MovieManager;
+class SerieManager;
 class NetworkSourceManager;
 
 class SettingsPage : public QWidget
@@ -31,20 +33,47 @@ signals:
 private:
     void setupUI();
     QWidget *createAccordionSection(const QString &title, QWidget *content, bool expanded);
-    void addLocalFolder();
-    void addNetworkFolder();
-    void removeSource(int sourceId, const QString &folderPath);
+    QWidget *createSourceGroup(
+        const QString &title,
+        const QString &description,
+        QPushButton *&addLocalButton,
+        QPushButton *&addNetworkButton,
+        QLabel *&sourceCountLabel,
+        QWidget *&sourcesContainer,
+        QVBoxLayout *&sourcesLayout,
+        const std::function<void()> &addLocalAction,
+        const std::function<void()> &addNetworkAction
+    );
+
+    void addLocalFolder(bool seriesSource);
+    void addNetworkFolder(bool seriesSource);
     void displaySources();
+    void displaySourceList(
+        const QString &tableName,
+        const QString &sourceType,
+        QWidget *sourcesContainer,
+        QVBoxLayout *sourcesLayout,
+        QLabel *sourceCountLabel
+    );
+    void removeSource(const QString &sourceType, int sourceId, const QString &folderPath);
 
     Sidebar *sidebar_ = nullptr;
     MovieManager *movieManager_ = nullptr;
-    QSqlDatabase database_;
+    SerieManager *serieManager_ = nullptr;
     NetworkSourceManager *networkSourceManager_ = nullptr;
-    QPushButton *addLocalButton_ = nullptr;
-    QPushButton *addNetworkButton_ = nullptr;
-    QWidget *sourcesContainer_ = nullptr;
-    QVBoxLayout *sourcesLayout_ = nullptr;
-    QLabel *sourceCountLabel_ = nullptr;
+    QSqlDatabase database_;
+
+    QPushButton *addMovieLocalButton_ = nullptr;
+    QPushButton *addMovieNetworkButton_ = nullptr;
+    QWidget *movieSourcesContainer_ = nullptr;
+    QVBoxLayout *movieSourcesLayout_ = nullptr;
+    QLabel *movieSourceCountLabel_ = nullptr;
+
+    QPushButton *addSeriesLocalButton_ = nullptr;
+    QPushButton *addSeriesNetworkButton_ = nullptr;
+    QWidget *seriesSourcesContainer_ = nullptr;
+    QVBoxLayout *seriesSourcesLayout_ = nullptr;
+    QLabel *seriesSourceCountLabel_ = nullptr;
 };
 
 #endif

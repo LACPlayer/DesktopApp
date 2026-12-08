@@ -27,6 +27,7 @@ qt_add_executable(
     includes/core/ZeroConfManager.hpp
     includes/core/PodcastManager.hpp
     includes/core/PodcastFeedParser.hpp
+    includes/core/SerieManager.hpp
 
     includes/ui/common/SideBar.hpp
     includes/ui/auth/LoginPage.hpp
@@ -50,6 +51,7 @@ qt_add_executable(
     src/core/PairingManager.cpp
     src/core/PodcastManager.cpp
     src/core/PodcastFeedParser.cpp
+    src/core/SerieManager.cpp
 
     src/ui/common/SideBar.cpp
     src/ui/auth/LoginPage.cpp

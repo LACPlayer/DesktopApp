@@ -35,7 +35,7 @@ MainWindow::MainWindow(AuthManager &authManager, QSqlDatabase &database, QWidget
     registerPage_ = new RegisterPage(this);
     homePage_ = new HomePage(this);
     moviesPage_ = new MoviesPage(database_, this);
-    seriesPage_ = new SeriesPage(this);
+    seriesPage_ = new SeriesPage(database_, this);
     musicPage_ = new MusicPage(this);
     podcastsPage_ = new PodcastsPage(database_, this);
     settingsPage_ = new SettingsPage(database_, this);

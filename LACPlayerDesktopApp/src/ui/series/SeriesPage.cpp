@@ -1,5 +1,5 @@
+#include "../../../includes/core/SerieManager.hpp"
 #include "../../../includes/ui/series/SeriesPage.hpp"
-
 #include "../../../includes/ui/common/SideBar.hpp"
 
 #include <QPushButton>
@@ -8,14 +8,18 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QScrollArea>
+#include <QMessageBox>
 #include <QFrame>
+#include <QLayoutItem>
 #include <QSizePolicy>
 
-SeriesPage::SeriesPage(QWidget *parent)
+SeriesPage::SeriesPage(QSqlDatabase &database, QWidget *parent)
     : QWidget(parent)
 {
+    serieManager_ = new SerieManager(database);
+
     setupUI();
-    displaySeries();
+    refreshSeries();
 }
 
 void SeriesPage::setupUI()
@@ -34,6 +38,7 @@ void SeriesPage::setupUI()
     rootLayout->addWidget(sidebar_);
 
     auto *pageScrollArea = new QScrollArea(this);
+
     pageScrollArea->setWidgetResizable(true);
     pageScrollArea->setFrameShape(QFrame::NoFrame);
     pageScrollArea->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
@@ -43,22 +48,19 @@ void SeriesPage::setupUI()
             background-color: #1D202C;
             border: none;
         }
-
         QScrollBar:vertical {
             background: #1D202C;
             width: 8px;
+            margin: 0px;
         }
-
         QScrollBar::handle:vertical {
             background: #353B4F;
             border-radius: 4px;
             min-height: 24px;
         }
-
         QScrollBar::handle:vertical:hover {
             background: #757E93;
         }
-
         QScrollBar::add-line:vertical,
         QScrollBar::sub-line:vertical {
             height: 0px;
@@ -74,27 +76,23 @@ void SeriesPage::setupUI()
             color: #C7C9D3;
             font-family: Arial;
         }
-
         QLabel#pageTitle {
             font-size: 28px;
             font-weight: 700;
             color: #FFFFFF;
             background: transparent;
         }
-
         QLabel#sectionTitle {
             font-size: 18px;
             font-weight: 600;
             color: #FFFFFF;
             background: transparent;
         }
-
         QLabel#seriesCount {
             font-size: 12px;
             color: #757E93;
             background: transparent;
         }
-
         QPushButton {
             background-color: #757E93;
             color: #FFFFFF;
@@ -104,17 +102,18 @@ void SeriesPage::setupUI()
             font-size: 12px;
             font-weight: 700;
         }
-
         QPushButton:hover {
             background-color: #898ea7;
         }
-
+        QPushButton:pressed {
+            background-color: #616777;
+            color: #FFFFFF;
+        }
         QFrame#seriesCard {
             background-color: #2b2d42;
             border: 1px solid #353B4F;
             border-radius: 10px;
         }
-
         QFrame#seriesCard:hover {
             background-color: #353B4F;
             border: 1px solid #757E93;
@@ -126,17 +125,25 @@ void SeriesPage::setupUI()
     mainLayout->setSpacing(24);
 
     auto *headerLayout = new QHBoxLayout();
+    headerLayout->setSpacing(12);
+
+    auto *titleBox = new QVBoxLayout();
+    titleBox->setSpacing(5);
 
     auto *titleLabel = new QLabel("Series", contentWidget);
     titleLabel->setObjectName("pageTitle");
 
-    addSeriesButton_ = new QPushButton("Add Series", contentWidget);
-    addSeriesButton_->setCursor(Qt::PointingHandCursor);
-    addSeriesButton_->setFixedSize(130, 38);
+    titleBox->addWidget(titleLabel);
 
-    headerLayout->addWidget(titleLabel);
+    scanSeriesButton_ = new QPushButton("Scan Series", contentWidget);
+    scanSeriesButton_->setCursor(Qt::PointingHandCursor);
+    scanSeriesButton_->setFixedSize(130, 38);
+
+    connect(scanSeriesButton_, &QPushButton::clicked, this, &SeriesPage::scanSeries);
+
+    headerLayout->addLayout(titleBox);
     headerLayout->addStretch(1);
-    headerLayout->addWidget(addSeriesButton_);
+    headerLayout->addWidget(scanSeriesButton_);
 
     mainLayout->addLayout(headerLayout);
 
@@ -151,9 +158,7 @@ void SeriesPage::setupUI()
     mainLayout->addWidget(seriesCountLabel_);
 
     seriesContainer_ = new QWidget(contentWidget);
-    seriesContainer_->setStyleSheet(
-        "background-color: #1D202C;"
-    );
+    seriesContainer_->setStyleSheet("background-color: #1D202C;");
 
     seriesContainer_->setSizePolicy(
         QSizePolicy::Preferred,
@@ -170,28 +175,96 @@ void SeriesPage::setupUI()
     mainLayout->addStretch(1);
 
     pageScrollArea->setWidget(contentWidget);
+
     rootLayout->addWidget(pageScrollArea, 1);
+}
+
+void SeriesPage::scanSeries()
+{
+    QString errorMessage;
+
+    scanSeriesButton_->setEnabled(false);
+    scanSeriesButton_->setText("Scanning...");
+
+    if (!serieManager_->scanAllSources(&errorMessage)) {
+        QMessageBox::warning(
+            this,
+            "Scan Failed",
+            errorMessage
+        );
+
+        scanSeriesButton_->setEnabled(true);
+        scanSeriesButton_->setText("Scan Series");
+
+        refreshSeries();
+        return;
+    }
+
+    refreshSeries();
+
+    scanSeriesButton_->setEnabled(true);
+    scanSeriesButton_->setText("Scan Series");
+
+    QMessageBox::information(
+        this,
+        "Scan Completed",
+        "Your series library has been successfully updated."
+    );
+}
+
+void SeriesPage::refreshSeries()
+{
+    displaySeries();
 }
 
 void SeriesPage::displaySeries()
 {
-    struct Series {
-        QString title;
-        QString seasons;
-    };
+    while (QLayoutItem *item = seriesGrid_->takeAt(0)) {
+        if (item->widget()) {
+            item->widget()->deleteLater();
+        }
 
-    const QList<Series> seriesList = {
-        {"Breaking Bad", "5 Seasons"},
-        {"Stranger Things", "4 Seasons"},
-        {"The Last of Us", "1 Season"},
-        {"Dark", "3 Seasons"},
-        {"Game of Thrones", "8 Seasons"},
-        {"The Walking Dead", "11 Seasons"}
-    };
+        delete item;
+    }
+
+    QString errorMessage;
+
+    const QList<Series> seriesList = serieManager_->getAllSeries(&errorMessage);
+
+    if (!errorMessage.isEmpty()) {
+        QMessageBox::warning(
+            this,
+            "Database Error",
+            errorMessage
+        );
+        return;
+    }
 
     seriesCountLabel_->setText(
         QString("%1 series").arg(seriesList.size())
     );
+
+    if (seriesList.isEmpty()) {
+        auto *emptyLabel = new QLabel(
+            "Your series library is empty.\n"
+            "Go to Settings to add your series folders.",
+            seriesContainer_
+        );
+
+        emptyLabel->setAlignment(Qt::AlignCenter);
+        emptyLabel->setMinimumHeight(200);
+        emptyLabel->setStyleSheet(R"(
+            QLabel {
+                color: #757E93;
+                font-size: 14px;
+                background: transparent;
+            }
+        )");
+
+        seriesGrid_->addWidget(emptyLabel, 0, 0, 1, 4);
+
+        return;
+    }
 
     const int columns = 4;
 
@@ -208,9 +281,12 @@ void SeriesPage::displaySeries()
 
         auto *iconLabel = new QLabel("📺", card);
         iconLabel->setAlignment(Qt::AlignCenter);
-        iconLabel->setStyleSheet(
-            "font-size: 42px; background: transparent;"
-        );
+        iconLabel->setStyleSheet(R"(
+            QLabel {
+                font-size: 42px;
+                background: transparent;
+            }
+        )");
 
         auto *nameLabel = new QLabel(series.title, card);
         nameLabel->setAlignment(Qt::AlignCenter);
@@ -224,9 +300,21 @@ void SeriesPage::displaySeries()
             }
         )");
 
-        auto *seasonLabel = new QLabel(series.seasons, card);
-        seasonLabel->setAlignment(Qt::AlignCenter);
-        seasonLabel->setStyleSheet(R"(
+        const QString seasonText = series.seasonCount > 1
+            ? QString("%1 Seasons").arg(series.seasonCount)
+            : QString("%1 Season").arg(series.seasonCount);
+
+        const QString episodeText = series.episodeCount > 1
+            ? QString("%1 Episodes").arg(series.episodeCount)
+            : QString("%1 Episode").arg(series.episodeCount);
+
+        auto *detailsLabel = new QLabel(
+            seasonText + " · " + episodeText,
+            card
+        );
+
+        detailsLabel->setAlignment(Qt::AlignCenter);
+        detailsLabel->setStyleSheet(R"(
             QLabel {
                 font-size: 11px;
                 color: #757E93;
@@ -237,7 +325,7 @@ void SeriesPage::displaySeries()
         cardLayout->addStretch(1);
         cardLayout->addWidget(iconLabel);
         cardLayout->addWidget(nameLabel);
-        cardLayout->addWidget(seasonLabel);
+        cardLayout->addWidget(detailsLabel);
         cardLayout->addStretch(1);
 
         const int row = i / columns;

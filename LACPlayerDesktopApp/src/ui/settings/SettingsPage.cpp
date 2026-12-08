@@ -1,6 +1,7 @@
 #include "../../../includes/ui/settings/SettingsPage.hpp"
 #include "../../../includes/ui/common/SideBar.hpp"
 #include "../../../includes/core/MovieManager.hpp"
+#include "../../../includes/core/SerieManager.hpp"
 #include "../../../includes/core/NetworkSourceManager.hpp"
 #include "../../../includes/ui/movies/SmbConnectionDialog.hpp"
 
@@ -22,12 +23,16 @@
 #include <QFileInfo>
 #include <QDialog>
 #include <QIcon>
+#include <QLayoutItem>
+#include <QSize>
 
 SettingsPage::SettingsPage(QSqlDatabase &database, QWidget *parent)
     : QWidget(parent), database_(database)
 {
     movieManager_ = new MovieManager(database_);
+    serieManager_ = new SerieManager(database_);
     networkSourceManager_ = new NetworkSourceManager(this);
+
     setupUI();
     refreshSources();
 }
@@ -96,6 +101,77 @@ QWidget *SettingsPage::createAccordionSection(const QString &title, QWidget *con
     sectionLayout->addWidget(contentContainer);
 
     return section;
+}
+
+QWidget *SettingsPage::createSourceGroup(
+    const QString &title,
+    const QString &description,
+    QPushButton *&addLocalButton,
+    QPushButton *&addNetworkButton,
+    QLabel *&sourceCountLabel,
+    QWidget *&sourcesContainer,
+    QVBoxLayout *&sourcesLayout,
+    const std::function<void()> &addLocalAction,
+    const std::function<void()> &addNetworkAction
+)
+{
+    auto *group = new QWidget();
+    auto *groupLayout = new QVBoxLayout(group);
+    groupLayout->setContentsMargins(0, 0, 0, 0);
+    groupLayout->setSpacing(12);
+
+    auto *titleLabel = new QLabel(title, group);
+    titleLabel->setObjectName("sectionTitle");
+    groupLayout->addWidget(titleLabel);
+
+    auto *descriptionLabel = new QLabel(description, group);
+    descriptionLabel->setObjectName("pageSubtitle");
+    descriptionLabel->setWordWrap(true);
+    groupLayout->addWidget(descriptionLabel);
+
+    auto *buttonsLayout = new QHBoxLayout();
+    buttonsLayout->setSpacing(12);
+
+    addLocalButton = new QPushButton("Add Local Folder", group);
+    addLocalButton->setObjectName("addSourceButton");
+    addLocalButton->setCursor(Qt::PointingHandCursor);
+    addLocalButton->setFixedHeight(42);
+
+    addNetworkButton = new QPushButton("Add Network Folder", group);
+    addNetworkButton->setObjectName("addSourceButton");
+    addNetworkButton->setCursor(Qt::PointingHandCursor);
+    addNetworkButton->setFixedHeight(42);
+
+    connect(addLocalButton, &QPushButton::clicked, this, addLocalAction);
+    connect(addNetworkButton, &QPushButton::clicked, this, addNetworkAction);
+
+    buttonsLayout->addWidget(addLocalButton);
+    buttonsLayout->addWidget(addNetworkButton);
+    buttonsLayout->addStretch(1);
+    groupLayout->addLayout(buttonsLayout);
+
+    auto *sourcesTitleLayout = new QHBoxLayout();
+    auto *sourcesTitle = new QLabel("Registered Sources", group);
+    sourcesTitle->setObjectName("sectionTitle");
+
+    sourceCountLabel = new QLabel("0 sources", group);
+    sourceCountLabel->setObjectName("sourceCount");
+
+    sourcesTitleLayout->addWidget(sourcesTitle);
+    sourcesTitleLayout->addStretch(1);
+    sourcesTitleLayout->addWidget(sourceCountLabel);
+    groupLayout->addLayout(sourcesTitleLayout);
+
+    sourcesContainer = new QWidget(group);
+    sourcesContainer->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Minimum);
+
+    sourcesLayout = new QVBoxLayout(sourcesContainer);
+    sourcesLayout->setContentsMargins(0, 0, 0, 0);
+    sourcesLayout->setSpacing(12);
+
+    groupLayout->addWidget(sourcesContainer);
+
+    return group;
 }
 
 void SettingsPage::setupUI()
@@ -238,56 +314,43 @@ void SettingsPage::setupUI()
     auto *mediaSourcesContent = new QWidget();
     auto *mediaLayout = new QVBoxLayout(mediaSourcesContent);
     mediaLayout->setContentsMargins(0, 0, 0, 0);
-    mediaLayout->setSpacing(16);
+    mediaLayout->setSpacing(24);
 
-    auto *descriptionLabel = new QLabel("Manage the folders used by LACPlayer to find your movies.", mediaSourcesContent);
-    descriptionLabel->setObjectName("pageSubtitle");
-    mediaLayout->addWidget(descriptionLabel);
+    auto *movieGroup = createSourceGroup(
+        "Movie Sources",
+        "Manage the folders used by LACPlayer to find your movies.",
+        addMovieLocalButton_,
+        addMovieNetworkButton_,
+        movieSourceCountLabel_,
+        movieSourcesContainer_,
+        movieSourcesLayout_,
+        [this]() { addLocalFolder(false); },
+        [this]() { addNetworkFolder(false); }
+    );
 
-    auto *buttonsLayout = new QHBoxLayout();
-    buttonsLayout->setSpacing(12);
+    auto *seriesGroup = createSourceGroup(
+        "Series Sources",
+        "Manage the folders used by LACPlayer to find your series and episodes.",
+        addSeriesLocalButton_,
+        addSeriesNetworkButton_,
+        seriesSourceCountLabel_,
+        seriesSourcesContainer_,
+        seriesSourcesLayout_,
+        [this]() { addLocalFolder(true); },
+        [this]() { addNetworkFolder(true); }
+    );
 
-    addLocalButton_ = new QPushButton("Add Local Folder", mediaSourcesContent);
-    addLocalButton_->setObjectName("addSourceButton");
-    addLocalButton_->setCursor(Qt::PointingHandCursor);
-    addLocalButton_->setFixedHeight(42);
-    connect(addLocalButton_, &QPushButton::clicked, this, &SettingsPage::addLocalFolder);
-
-    addNetworkButton_ = new QPushButton("Add Network Folder", mediaSourcesContent);
-    addNetworkButton_->setObjectName("addSourceButton");
-    addNetworkButton_->setCursor(Qt::PointingHandCursor);
-    addNetworkButton_->setFixedHeight(42);
-    connect(addNetworkButton_, &QPushButton::clicked, this, &SettingsPage::addNetworkFolder);
-
-    buttonsLayout->addWidget(addLocalButton_);
-    buttonsLayout->addWidget(addNetworkButton_);
-    buttonsLayout->addStretch(1);
-    mediaLayout->addLayout(buttonsLayout);
-
-    auto *sourcesTitleLayout = new QHBoxLayout();
-    auto *sourcesTitle = new QLabel("Registered Sources", mediaSourcesContent);
-    sourcesTitle->setObjectName("sectionTitle");
-
-    sourceCountLabel_ = new QLabel("0 sources", mediaSourcesContent);
-    sourceCountLabel_->setObjectName("sourceCount");
-
-    sourcesTitleLayout->addWidget(sourcesTitle);
-    sourcesTitleLayout->addStretch(1);
-    sourcesTitleLayout->addWidget(sourceCountLabel_);
-    mediaLayout->addLayout(sourcesTitleLayout);
-
-    sourcesContainer_ = new QWidget(mediaSourcesContent);
-    sourcesContainer_->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Minimum);
-    sourcesLayout_ = new QVBoxLayout(sourcesContainer_);
-    sourcesLayout_->setContentsMargins(0, 0, 0, 0);
-    sourcesLayout_->setSpacing(12);
-    mediaLayout->addWidget(sourcesContainer_);
+    mediaLayout->addWidget(movieGroup);
+    mediaLayout->addWidget(seriesGroup);
 
     auto *appearanceContent = new QWidget();
     auto *appearanceLayout = new QVBoxLayout(appearanceContent);
     appearanceLayout->setContentsMargins(0, 0, 0, 0);
 
-    auto *appearanceLabel = new QLabel("Appearance customization options will be available here.", appearanceContent);
+    auto *appearanceLabel = new QLabel(
+        "Appearance customization options will be available here.",
+        appearanceContent
+    );
     appearanceLabel->setWordWrap(true);
     appearanceLabel->setStyleSheet("color: #9BA3B8; font-size: 13px; background: transparent;");
     appearanceLayout->addWidget(appearanceLabel);
@@ -300,27 +363,40 @@ void SettingsPage::setupUI()
     rootLayout->addWidget(pageScrollArea, 1);
 }
 
-void SettingsPage::addLocalFolder()
+void SettingsPage::addLocalFolder(bool seriesSource)
 {
     const QString folderPath = QFileDialog::getExistingDirectory(
-        this, "Select a folder containing movies", QDir::homePath(), QFileDialog::ShowDirsOnly
+        this,
+        seriesSource ? "Select a folder containing series" : "Select a folder containing movies",
+        QDir::homePath(),
+        QFileDialog::ShowDirsOnly
     );
 
     if (folderPath.isEmpty())
         return;
 
     QString errorMessage;
+    const bool success = seriesSource
+        ? serieManager_->addSeriesSource(folderPath, &errorMessage)
+        : movieManager_->addMovieSource(folderPath, &errorMessage);
 
-    if (!movieManager_->addMovieSource(folderPath, &errorMessage)) {
+    if (!success) {
         QMessageBox::warning(this, "Folder Registration Failed", errorMessage);
         return;
     }
 
     refreshSources();
-    QMessageBox::information(this, "Folder Added", "The local folder has been registered and scanned successfully.");
+
+    QMessageBox::information(
+        this,
+        "Folder Added",
+        seriesSource
+            ? "The local folder has been registered and scanned for series."
+            : "The local folder has been registered and scanned for movies."
+    );
 }
 
-void SettingsPage::addNetworkFolder()
+void SettingsPage::addNetworkFolder(bool seriesSource)
 {
     SmbConnectionDialog dialog(this);
 
@@ -331,18 +407,34 @@ void SettingsPage::addNetworkFolder()
     QString errorMessage;
 
     if (!networkSourceManager_->connectSMB(
-            dialog.serverAddress(), dialog.shareName(), dialog.username(), &mountPath, &errorMessage)) {
+            dialog.serverAddress(),
+            dialog.shareName(),
+            dialog.username(),
+            &mountPath,
+            &errorMessage
+        )) {
         QMessageBox::warning(this, "SMB Connection Failed", errorMessage);
         return;
     }
 
-    if (!movieManager_->addMovieSource(mountPath, &errorMessage)) {
+    const bool success = seriesSource
+        ? serieManager_->addSeriesSource(mountPath, &errorMessage)
+        : movieManager_->addMovieSource(mountPath, &errorMessage);
+
+    if (!success) {
         QMessageBox::warning(this, "Network Folder Registration Failed", errorMessage);
         return;
     }
 
     refreshSources();
-    QMessageBox::information(this, "Network Folder Added", "The network folder has been connected and scanned successfully.");
+
+    QMessageBox::information(
+        this,
+        "Network Folder Added",
+        seriesSource
+            ? "The network folder has been connected and scanned for series."
+            : "The network folder has been connected and scanned for movies."
+    );
 }
 
 void SettingsPage::refreshSources()
@@ -352,15 +444,29 @@ void SettingsPage::refreshSources()
 
 void SettingsPage::displaySources()
 {
-    while (QLayoutItem *item = sourcesLayout_->takeAt(0)) {
+    displaySourceList("movie_sources", "movie", movieSourcesContainer_,
+                      movieSourcesLayout_, movieSourceCountLabel_);
+
+    displaySourceList("series_sources", "series", seriesSourcesContainer_,
+                      seriesSourcesLayout_, seriesSourceCountLabel_);
+}
+
+void SettingsPage::displaySourceList(
+    const QString &tableName,
+    const QString &sourceType,
+    QWidget *sourcesContainer,
+    QVBoxLayout *sourcesLayout,
+    QLabel *sourceCountLabel
+)
+{
+    while (QLayoutItem *item = sourcesLayout->takeAt(0)) {
         if (item->widget())
             item->widget()->deleteLater();
-
         delete item;
     }
 
     QSqlQuery query(database_);
-    query.prepare("SELECT id, folder_path FROM movie_sources ORDER BY id");
+    query.prepare(QString("SELECT id, folder_path FROM %1 ORDER BY id").arg(tableName));
 
     if (!query.exec()) {
         QMessageBox::warning(this, "Database Error", query.lastError().text());
@@ -375,7 +481,7 @@ void SettingsPage::displaySources()
         const int sourceId = query.value("id").toInt();
         const QString folderPath = query.value("folder_path").toString();
 
-        auto *card = new QFrame(sourcesContainer_);
+        auto *card = new QFrame(sourcesContainer);
         card->setObjectName("sourceCard");
 
         auto *cardLayout = new QHBoxLayout(card);
@@ -405,26 +511,26 @@ void SettingsPage::displaySources()
         removeButton->setFixedSize(40, 40);
         removeButton->setToolTip("Remove source");
 
-        connect(removeButton, &QPushButton::clicked, this, [this, sourceId, folderPath]() {
-            removeSource(sourceId, folderPath);
+        connect(removeButton, &QPushButton::clicked, this, [this, sourceType, sourceId, folderPath]() {
+            removeSource(sourceType, sourceId, folderPath);
         });
 
         cardLayout->addLayout(infoLayout, 1);
         cardLayout->addWidget(removeButton);
-        sourcesLayout_->addWidget(card);
+        sourcesLayout->addWidget(card);
     }
 
     query.finish();
-    sourceCountLabel_->setText(QString("%1 sources").arg(sourceCount));
+    sourceCountLabel->setText(QString("%1 sources").arg(sourceCount));
 
     if (sourceCount == 0) {
         auto *emptyLabel = new QLabel(
-            "No media sources registered yet.\nAdd a local or network folder to get started.",
-            sourcesContainer_
+            "No sources registered yet.\nAdd a local or network folder to get started.",
+            sourcesContainer
         );
 
         emptyLabel->setAlignment(Qt::AlignCenter);
-        emptyLabel->setMinimumHeight(140);
+        emptyLabel->setMinimumHeight(120);
         emptyLabel->setStyleSheet(R"(
             QLabel {
                 color: #9BA3B8;
@@ -433,16 +539,28 @@ void SettingsPage::displaySources()
             }
         )");
 
-        sourcesLayout_->addWidget(emptyLabel);
+        sourcesLayout->addWidget(emptyLabel);
     }
 }
 
-void SettingsPage::removeSource(int sourceId, const QString &folderPath)
+void SettingsPage::removeSource(const QString &sourceType, int sourceId, const QString &folderPath)
 {
+    const bool isSeries = sourceType == "series";
+
+    const QString confirmationText = isSeries
+        ? QString(
+            "Are you sure you want to remove this series source?\n\n%1\n\n"
+            "Its indexed series and episodes will also be removed from the library."
+        ).arg(folderPath)
+        : QString(
+            "Are you sure you want to remove this movie source?\n\n%1\n\n"
+            "Its indexed movies will also be removed from the library."
+        ).arg(folderPath);
+
     const auto confirmation = QMessageBox::question(
         this,
         "Remove Media Source",
-        QString("Are you sure you want to remove this source?\n\n%1\n\nIts indexed movies will also be removed from the library.").arg(folderPath),
+        confirmationText,
         QMessageBox::Yes | QMessageBox::No,
         QMessageBox::No
     );
@@ -455,23 +573,64 @@ void SettingsPage::removeSource(int sourceId, const QString &folderPath)
         return;
     }
 
-    QSqlQuery moviesQuery(database_);
-    moviesQuery.prepare("DELETE FROM movies WHERE source_id = :sourceId");
-    moviesQuery.bindValue(":sourceId", sourceId);
+    QSqlQuery query(database_);
+    bool success = true;
+    QString errorMessage;
 
-    if (!moviesQuery.exec()) {
-        database_.rollback();
-        QMessageBox::warning(this, "Removal Failed", moviesQuery.lastError().text());
-        return;
+    if (isSeries) {
+        query.prepare(
+            "DELETE FROM episodes WHERE series_id IN "
+            "(SELECT id FROM series WHERE source_id = :sourceId)"
+        );
+        query.bindValue(":sourceId", sourceId);
+
+        if (!query.exec()) {
+            success = false;
+            errorMessage = query.lastError().text();
+        }
+
+        if (success) {
+            query.prepare("DELETE FROM series WHERE source_id = :sourceId");
+            query.bindValue(":sourceId", sourceId);
+
+            if (!query.exec()) {
+                success = false;
+                errorMessage = query.lastError().text();
+            }
+        }
+
+        if (success) {
+            query.prepare("DELETE FROM series_sources WHERE id = :sourceId");
+            query.bindValue(":sourceId", sourceId);
+
+            if (!query.exec()) {
+                success = false;
+                errorMessage = query.lastError().text();
+            }
+        }
+    } else {
+        query.prepare("DELETE FROM movies WHERE source_id = :sourceId");
+        query.bindValue(":sourceId", sourceId);
+
+        if (!query.exec()) {
+            success = false;
+            errorMessage = query.lastError().text();
+        }
+
+        if (success) {
+            query.prepare("DELETE FROM movie_sources WHERE id = :sourceId");
+            query.bindValue(":sourceId", sourceId);
+
+            if (!query.exec()) {
+                success = false;
+                errorMessage = query.lastError().text();
+            }
+        }
     }
 
-    QSqlQuery sourceQuery(database_);
-    sourceQuery.prepare("DELETE FROM movie_sources WHERE id = :sourceId");
-    sourceQuery.bindValue(":sourceId", sourceId);
-
-    if (!sourceQuery.exec()) {
+    if (!success) {
         database_.rollback();
-        QMessageBox::warning(this, "Removal Failed", sourceQuery.lastError().text());
+        QMessageBox::warning(this, "Removal Failed", errorMessage);
         return;
     }
 
