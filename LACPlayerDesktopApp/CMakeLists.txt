@@ -39,6 +39,7 @@ qt_add_executable(
     includes/ui/music/MusicPage.hpp
     includes/ui/podcasts/PodcastsPage.hpp
     includes/ui/podcasts/SubscribePodcastDialog.hpp
+    includes/ui/settings/SettingsPage.hpp
 
 
     src/core/DatabaseManager.cpp
@@ -61,6 +62,7 @@ qt_add_executable(
     src/ui/music/MusicPage.cpp
     src/ui/podcasts/PodcastsPage.cpp
     src/ui/podcasts/SubscribePodcastDialog.cpp
+    src/ui/settings/SettingsPage.cpp
 )
 
 target_include_directories(LACPlayer PRIVATE

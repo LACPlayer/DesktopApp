@@ -63,6 +63,52 @@ bool MovieManager::addMovieSource(
     return scanSource(absolutePath, errorMessage);
 }
 
+bool MovieManager::scanAllSources(QString *errorMessage)
+{
+    QStringList sourcePaths;
+    QSqlQuery query(database_);
+
+    if (!query.exec(R"(
+        SELECT folder_path
+        FROM movie_sources
+        ORDER BY id
+    )")) {
+        if (errorMessage) {
+            *errorMessage = query.lastError().text();
+        }
+        return false;
+    }
+
+    while (query.next()) {
+        sourcePaths.append(query.value(0).toString());
+    }
+
+    query.finish();
+
+    if (sourcePaths.isEmpty()) {
+        if (errorMessage) {
+            *errorMessage = "No movie sources have been registered yet.";
+        }
+        return false;
+    }
+
+    for (const QString &folderPath : sourcePaths) {
+
+        QString scanError;
+
+        if (!scanSource(folderPath, &scanError)) {
+            if (errorMessage) {
+                *errorMessage =
+                    QString("Failed to scan source:\n%1\n\n%2")
+                        .arg(folderPath, scanError);
+            }
+            return false;
+        }
+    }
+
+    return true;
+}
+
 bool MovieManager::scanSource(
     const QString &folderPath,
     QString *errorMessage)

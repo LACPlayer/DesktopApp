@@ -15,6 +15,7 @@ class ZeroConfManager;
 class SeriesPage;
 class MusicPage;
 class PodcastsPage;
+class SettingsPage;
 
 class MainWindow : public QMainWindow
 {
@@ -56,6 +57,7 @@ private:
     SeriesPage *seriesPage_;
     MusicPage *musicPage_;
     PodcastsPage *podcastsPage_;
+    SettingsPage *settingsPage_;
 };
 
 #endif

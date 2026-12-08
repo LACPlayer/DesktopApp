@@ -27,6 +27,7 @@ public:
 
     bool addMovieSource(const QString &folderPath, QString *errorMessage = nullptr);
     bool scanSource(const QString &folderPath,QString *errorMessage = nullptr);
+    bool scanAllSources(QString *errorMessage = nullptr);
 
     QList<Movie> getAllMovies(QString *errorMessage = nullptr);
 
