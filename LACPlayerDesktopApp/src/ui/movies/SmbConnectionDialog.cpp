@@ -1,4 +1,4 @@
-#include "SmbConnectionDialog.hpp"
+#include "../../../includes/ui/movies/SmbConnectionDialog.hpp"
 
 #include <QVBoxLayout>
 #include <QHBoxLayout>

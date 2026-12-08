@@ -5,12 +5,9 @@
 #include <QSqlDatabase>
 #include <QString>
 
-#include "../../core/NetworkSourceManager.hpp"
-
 class QPushButton;
 class QGridLayout;
 class QLabel;
-class QScrollArea;
 class Sidebar;
 class MovieManager;
 
@@ -32,19 +29,15 @@ signals:
 
 private:
     void setupUI();
-    void addMovieFolder();
-    void addNetworkFolder();
+    void scanMovies();
     void displayMovies();
 
     Sidebar *sidebar_ = nullptr;
     MovieManager *movieManager_ = nullptr;
-    QPushButton *addMoviesButton_ = nullptr;
-    QPushButton *addNetworkButton_ = nullptr;
+    QPushButton *scanMoviesButton_ = nullptr;
     QLabel *movieCountLabel_ = nullptr;
     QWidget *movieContainer_ = nullptr;
     QGridLayout *movieGrid_ = nullptr;
-    NetworkSourceManager *networkSourceManager_ = nullptr;
-
 };
 
 #endif

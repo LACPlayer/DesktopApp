@@ -1,4 +1,4 @@
-#include "LoginPage.hpp"
+#include "../../../includes/ui/auth/LoginPage.hpp"
 
 #include <QVBoxLayout>
 #include <QLineEdit>

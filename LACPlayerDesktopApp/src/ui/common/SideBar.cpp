@@ -1,4 +1,4 @@
-#include "SideBar.hpp"
+#include "../../../includes/ui/common/SideBar.hpp"
 
 #include <QVBoxLayout>
 #include <QLabel>

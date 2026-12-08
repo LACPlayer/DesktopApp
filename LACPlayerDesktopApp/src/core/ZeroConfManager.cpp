@@ -1,4 +1,4 @@
-#include "ZeroConfManager.hpp"
+#include "../../includes/core/ZeroConfManager.hpp"
 
 #include <QStandardPaths>
 #include <QDebug>

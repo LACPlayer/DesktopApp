@@ -1,8 +1,7 @@
-#include "MoviesPage.hpp"
+#include "../../../includes/ui/movies/MoviesPage.hpp"
 
-#include "../common/SideBar.hpp"
-#include "../../core/MovieManager.hpp"
-#include "SmbConnectionDialog.hpp"
+#include "../../../includes/ui/common/SideBar.hpp"
+#include "../../../includes/core/MovieManager.hpp"
 
 #include <QPushButton>
 #include <QGridLayout>
@@ -10,24 +9,19 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QScrollArea>
-#include <QFileDialog>
 #include <QMessageBox>
 #include <QFrame>
 #include <QLayoutItem>
-#include <QCursor>
 #include <QSizePolicy>
-
 
 MoviesPage::MoviesPage(QSqlDatabase &database, QWidget *parent)
     : QWidget(parent)
 {
     movieManager_ = new MovieManager(database);
-    networkSourceManager_ = new NetworkSourceManager(this);
 
     setupUI();
     refreshMovies();
 }
-
 
 void MoviesPage::setupUI()
 {
@@ -88,11 +82,6 @@ void MoviesPage::setupUI()
             color: #FFFFFF;
             background: transparent;
         }
-        QLabel#pageSubtitle {
-            font-size: 13px;
-            color: #757E93;
-            background: transparent;
-        }
         QLabel#sectionTitle {
             font-size: 18px;
             font-weight: 600;
@@ -146,54 +135,34 @@ void MoviesPage::setupUI()
 
     titleBox->addWidget(titleLabel);
 
-    addMoviesButton_ = new QPushButton("Add Movies", contentWidget);
-    addMoviesButton_->setCursor(Qt::PointingHandCursor);
-    addMoviesButton_->setFixedSize(130, 38);
+    scanMoviesButton_ = new QPushButton("Scan Movies", contentWidget);
+    scanMoviesButton_->setCursor(Qt::PointingHandCursor);
+    scanMoviesButton_->setFixedSize(130, 38);
 
-    connect(addMoviesButton_, &QPushButton::clicked, this, &MoviesPage::addMovieFolder);
+    connect(scanMoviesButton_, &QPushButton::clicked, this, &MoviesPage::scanMovies);
 
     headerLayout->addLayout(titleBox);
     headerLayout->addStretch(1);
-    headerLayout->addWidget(addMoviesButton_);
+    headerLayout->addWidget(scanMoviesButton_);
 
-    addNetworkButton_ = new QPushButton("Add Network Folder", contentWidget);
-    addNetworkButton_->setCursor(Qt::PointingHandCursor);
-    addNetworkButton_->setFixedSize(170, 38);
-
-    connect(addNetworkButton_, &QPushButton::clicked, this, &MoviesPage::addNetworkFolder);
-
-    headerLayout->addWidget(addNetworkButton_);
     mainLayout->addLayout(headerLayout);
 
-    auto *sectionTitle = new QLabel(
-        "Your Library",
-        contentWidget
-    );
-
+    auto *sectionTitle = new QLabel("Your Library", contentWidget);
     sectionTitle->setObjectName("sectionTitle");
     mainLayout->addWidget(sectionTitle);
 
-    movieCountLabel_ = new QLabel(
-        "0 movies",
-        contentWidget
-    );
-
+    movieCountLabel_ = new QLabel("0 movies", contentWidget);
     movieCountLabel_->setObjectName("movieCount");
     mainLayout->addWidget(movieCountLabel_);
 
     movieContainer_ = new QWidget(contentWidget);
-
-    movieContainer_->setStyleSheet(
-        "background-color: #1D202C;"
-    );
-
+    movieContainer_->setStyleSheet("background-color: #1D202C;");
     movieContainer_->setSizePolicy(
         QSizePolicy::Preferred,
         QSizePolicy::Minimum
     );
 
     movieGrid_ = new QGridLayout(movieContainer_);
-
     movieGrid_->setContentsMargins(0, 5, 0, 5);
     movieGrid_->setAlignment(Qt::AlignTop | Qt::AlignLeft);
     movieGrid_->setHorizontalSpacing(18);
@@ -207,85 +176,36 @@ void MoviesPage::setupUI()
     rootLayout->addWidget(pageScrollArea, 1);
 }
 
-
-void MoviesPage::addMovieFolder()
+void MoviesPage::scanMovies()
 {
-    const QString folderPath = QFileDialog::getExistingDirectory(
-        this,
-        "Select a folder containing movies",
-        QString(),
-        QFileDialog::ShowDirsOnly
-    );
-
-    if (folderPath.isEmpty()) {
-        return;
-    }
-
     QString errorMessage;
 
-    if (!movieManager_->addMovieSource(folderPath, &errorMessage)) {
-        QMessageBox::warning(this, "Scan error", errorMessage);
+    scanMoviesButton_->setEnabled(false);
+    scanMoviesButton_->setText("Scanning...");
+
+    if (!movieManager_->scanAllSources(&errorMessage)) {
+        QMessageBox::warning(
+            this,
+            "Scan Failed",
+            errorMessage
+        );
+
+        scanMoviesButton_->setEnabled(true);
+        scanMoviesButton_->setText("Scan Movies");
+
+        refreshMovies();
         return;
     }
 
     refreshMovies();
 
-    QMessageBox::information(
-        this,
-        "Scan completed",
-        "The selected folder has been scanned successfully."
-    );
-}
-
-void MoviesPage::addNetworkFolder()
-{
-    SmbConnectionDialog dialog(this);
-
-    if (dialog.exec() != QDialog::Accepted) {
-        return;
-    }
-
-    const QString server = dialog.serverAddress();
-    const QString share = dialog.shareName();
-    const QString username = dialog.username();
-    QString mountPath;
-    QString errorMessage;
-
-    const bool connectionSuccessful =
-        networkSourceManager_->connectSMB(
-            server,
-            share,
-            username,
-            &mountPath,
-            &errorMessage
-        );
-
-    if (!connectionSuccessful) {
-        QMessageBox::warning(
-            this,
-            "SMB Connection Failed",
-            errorMessage
-        );
-        return;
-    }
-
-    const bool scanSuccessful = movieManager_->addMovieSource(mountPath, &errorMessage);
-
-    if (!scanSuccessful) {
-        QMessageBox::warning(
-            this,
-            "Network Scan Failed",
-            errorMessage
-        );
-        return;
-    }
-
-    refreshMovies();
+    scanMoviesButton_->setEnabled(true);
+    scanMoviesButton_->setText("Scan Movies");
 
     QMessageBox::information(
         this,
-        "Connection Successful",
-        "The SMB share has been connected and scanned successfully."
+        "Scan Completed",
+        "Your movie library has been successfully updated."
     );
 }
 
@@ -293,7 +213,6 @@ void MoviesPage::refreshMovies()
 {
     displayMovies();
 }
-
 
 void MoviesPage::displayMovies()
 {
@@ -307,13 +226,12 @@ void MoviesPage::displayMovies()
 
     QString errorMessage;
 
-    const QList<Movie> movies =
-        movieManager_->getAllMovies(&errorMessage);
+    const QList<Movie> movies = movieManager_->getAllMovies(&errorMessage);
 
     if (!errorMessage.isEmpty()) {
         QMessageBox::warning(
             this,
-            "Database error",
+            "Database Error",
             errorMessage
         );
         return;
@@ -326,13 +244,12 @@ void MoviesPage::displayMovies()
     if (movies.isEmpty()) {
         auto *emptyLabel = new QLabel(
             "Your movie library is empty.\n"
-            "Add a local folder or a network folder to get started.",
+            "Go to Settings to add your movie folders.",
             movieContainer_
         );
 
         emptyLabel->setAlignment(Qt::AlignCenter);
         emptyLabel->setMinimumHeight(200);
-
         emptyLabel->setStyleSheet(R"(
             QLabel {
                 color: #757E93;
@@ -356,13 +273,11 @@ void MoviesPage::displayMovies()
         card->setFixedSize(190, 150);
 
         auto *cardLayout = new QVBoxLayout(card);
-
         cardLayout->setContentsMargins(12, 12, 12, 12);
         cardLayout->setSpacing(8);
 
         auto *iconLabel = new QLabel("🎬", card);
         iconLabel->setAlignment(Qt::AlignCenter);
-
         iconLabel->setStyleSheet(R"(
             QLabel {
                 font-size: 42px;
@@ -373,7 +288,6 @@ void MoviesPage::displayMovies()
         auto *nameLabel = new QLabel(movie.title, card);
         nameLabel->setAlignment(Qt::AlignCenter);
         nameLabel->setWordWrap(true);
-
         nameLabel->setStyleSheet(R"(
             QLabel {
                 font-size: 13px;

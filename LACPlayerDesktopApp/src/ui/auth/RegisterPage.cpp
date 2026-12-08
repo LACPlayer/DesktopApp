@@ -1,4 +1,4 @@
-#include "RegisterPage.hpp"
+#include "../../../includes/ui/auth/RegisterPage.hpp"
 
 #include <QVBoxLayout>
 #include <QHBoxLayout>
