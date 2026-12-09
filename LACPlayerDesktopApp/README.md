@@ -19,8 +19,23 @@ Make sure the following dependencies are installed:
 ```bash
 sudo apt update
 
-sudo apt install build-essential cmake pkg-config \
-qt6-base-dev libqt6sql6-sqlite libsodium-dev libglib2.0-dev
+sudo apt install -y \
+    build-essential \
+    cmake \
+    pkg-config \
+    qt6-base-dev \
+    qt6-declarative-dev \
+    qt6-tools-dev \
+    libqt6sql6-sqlite \
+    qml6-module-qtquick \
+    qml6-module-qtquick-controls \
+    qml6-module-qtquick-templates \
+    qml6-module-qtqml \
+    libsodium-dev \
+    libglib2.0-dev \
+    avahi-daemon \
+    avahi-utils \
+    libtag1-dev
 ```
 
 ## Build

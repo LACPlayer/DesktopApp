@@ -3,20 +3,24 @@
 
 #include <QWidget>
 #include <QString>
+#include <QSqlDatabase>
+#include <QVariantList>
 
-class QPushButton;
-class QGridLayout;
-class QLabel;
-class QWidget;
 class Sidebar;
+class MusicManager;
+class QQuickWidget;
 
 class MusicPage : public QWidget
 {
     Q_OBJECT
 
 public:
-    explicit MusicPage(QWidget *parent = nullptr);
+    explicit MusicPage(QSqlDatabase &database, QWidget *parent = nullptr);
     void setActiveSection(const QString &section);
+
+public slots:
+    void scanMusic();
+    void refreshTracks();
 
 signals:
     void navigationRequested(const QString &section);
@@ -25,13 +29,13 @@ signals:
 
 private:
     void setupUI();
-    void displayMusic();
+    void loadTracks();
 
     Sidebar *sidebar_ = nullptr;
-    QPushButton *addMusicButton_ = nullptr;
-    QLabel *musicCountLabel_ = nullptr;
-    QWidget *musicContainer_ = nullptr;
-    QGridLayout *musicGrid_ = nullptr;
+    MusicManager *musicManager_ = nullptr;
+    QQuickWidget *quickWidget_ = nullptr;
+    QSqlDatabase database_;
+    QVariantList tracks_;
 };
 
 #endif

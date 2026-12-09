@@ -166,6 +166,69 @@ if (!query.exec(createSeriesSourcesTable)) {
         return false;
     }
 
+    QString createMusicSourcesTable = R"(
+        CREATE TABLE IF NOT EXISTS music_sources (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            folder_path TEXT NOT NULL UNIQUE,
+            date_added TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )
+    )";
+
+    if (!query.exec(createMusicSourcesTable)) {
+        if (errorMessage) {
+            *errorMessage = query.lastError().text();
+        }
+        return false;
+    }
+
+    QString createMusicTracksTable = R"(
+        CREATE TABLE IF NOT EXISTS music_tracks (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            source_id INTEGER NOT NULL,
+            file_path TEXT NOT NULL UNIQUE,
+            file_name TEXT NOT NULL,
+            file_extension TEXT NOT NULL,
+            file_size INTEGER NOT NULL DEFAULT 0,
+            last_modified TEXT,
+            title TEXT NOT NULL DEFAULT '',
+            artist TEXT NOT NULL DEFAULT '',
+            album TEXT NOT NULL DEFAULT '',
+            album_artist TEXT NOT NULL DEFAULT '',
+            genre TEXT NOT NULL DEFAULT '',
+            year INTEGER,
+            track_number INTEGER,
+            duration_ms INTEGER NOT NULL DEFAULT 0,
+            is_favorite INTEGER NOT NULL DEFAULT 0,
+            is_played INTEGER NOT NULL DEFAULT 0,
+            is_available INTEGER NOT NULL DEFAULT 1,
+            last_scanned TEXT,
+            date_added TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+            FOREIGN KEY (source_id)
+                REFERENCES music_sources(id)
+                ON DELETE CASCADE
+        )
+    )";
+
+    if (!query.exec(createMusicTracksTable)) {
+        if (errorMessage) {
+            *errorMessage = query.lastError().text();
+        }
+        return false;
+    }
+
+    QString createMusicTracksIndex = R"(
+        CREATE INDEX IF NOT EXISTS idx_music_tracks_source_id
+        ON music_tracks(source_id)
+    )";
+
+    if (!query.exec(createMusicTracksIndex)) {
+        if (errorMessage) {
+            *errorMessage = query.lastError().text();
+        }
+        return false;
+    }
+
     QString createPodcastsTable = R"(
         CREATE TABLE IF NOT EXISTS podcasts (
             id INTEGER PRIMARY KEY AUTOINCREMENT,

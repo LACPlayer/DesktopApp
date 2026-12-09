@@ -5,11 +5,12 @@ project(LACPlayer VERSION 1.0 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-find_package(Qt6 REQUIRED COMPONENTS Widgets Sql Network)
+find_package(Qt6 REQUIRED COMPONENTS Widgets Sql Network Quick Qml QuickWidgets)
 find_package(PkgConfig REQUIRED)
 
 pkg_check_modules(SODIUM REQUIRED IMPORTED_TARGET libsodium)
 pkg_check_modules(GIO REQUIRED IMPORTED_TARGET gio-2.0)
+pkg_check_modules(TAGLIB REQUIRED IMPORTED_TARGET taglib)
 
 qt_standard_project_setup()
 
@@ -28,6 +29,7 @@ qt_add_executable(
     includes/core/PodcastManager.hpp
     includes/core/PodcastFeedParser.hpp
     includes/core/SerieManager.hpp
+    includes/core/MusicManager.hpp
 
     includes/ui/common/SideBar.hpp
     includes/ui/auth/LoginPage.hpp
@@ -52,6 +54,7 @@ qt_add_executable(
     src/core/PodcastManager.cpp
     src/core/PodcastFeedParser.cpp
     src/core/SerieManager.cpp
+    src/core/MusicManager.cpp
 
     src/ui/common/SideBar.cpp
     src/ui/auth/LoginPage.cpp
@@ -67,6 +70,12 @@ qt_add_executable(
     src/ui/settings/SettingsPage.cpp
 )
 
+qt_add_resources(LACPlayer "lacplayer_qml"
+    PREFIX "/"
+    FILES
+        qml/pages/music/MusicPage.qml
+)
+
 target_include_directories(LACPlayer PRIVATE
     src/ui
 )
@@ -75,6 +84,10 @@ target_link_libraries(LACPlayer PRIVATE
     Qt6::Widgets
     Qt6::Sql
     Qt6::Network
+    Qt6::Quick
+    Qt6::Qml
+    Qt6::QuickWidgets
     PkgConfig::SODIUM
     PkgConfig::GIO
+    PkgConfig::TAGLIB
 )
