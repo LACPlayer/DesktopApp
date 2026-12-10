@@ -1,4 +1,4 @@
-#include "../../../includes/ui/MainWindow.hpp"
+#include "ui/MainWindow.hpp"
 
 #include "../../includes/core/AuthManager.hpp"
 #include "../../includes/core/PairingManager.hpp"
@@ -13,43 +13,43 @@
 #include "../../includes/ui/podcasts/PodcastsPage.hpp"
 #include "../../includes/ui/settings/SettingsPage.hpp"
 
-#include <QStackedWidget>
+//#include <QStackedWidget>
 #include <QSqlDatabase>
-#include <QMessageBox>
+//#include <QMessageBox>
 
 MainWindow::MainWindow(AuthManager &authManager, QSqlDatabase &database, QWidget *parent)
     : QMainWindow(parent), authManager_(authManager), database_(database)
 {
-    setWindowTitle("LACPlayer");
-    resize(1120, 720);
-    setMinimumSize(900, 600);
+    //setWindowTitle("LACPlayer");
+    //resize(1120, 720);
+    //setMinimumSize(900, 600);
 
-    stackedWidget_ = new QStackedWidget(this);
-    setCentralWidget(stackedWidget_);
-    stackedWidget_->setStyleSheet("background-color: #1D202C;");
+    //stackedWidget_ = new QStackedWidget(this);
+    //setCentralWidget(stackedWidget_);
+    //stackedWidget_->setStyleSheet("background-color: #1D202C;");
 
     zeroConfManager_ = new ZeroConfManager(this);
     pairingManager_ = new PairingManager();
 
-    loginPage_ = new LoginPage(this);
-    registerPage_ = new RegisterPage(this);
-    homePage_ = new HomePage(this);
-    moviesPage_ = new MoviesPage(database_, this);
-    seriesPage_ = new SeriesPage(database_, this);
-    musicPage_ = new MusicPage(this);
-    podcastsPage_ = new PodcastsPage(database_, this);
-    settingsPage_ = new SettingsPage(database_, this);
+    //loginPage_ = new LoginPage(this);
+    //registerPage_ = new RegisterPage(this);
+    //homePage_ = new HomePage(this);
+    //moviesPage_ = new MoviesPage(database_, this);
+    //seriesPage_ = new SeriesPage(database_, this);
+    //musicPage_ = new MusicPage(this);
+    //podcastsPage_ = new PodcastsPage(database_, this);
+    //settingsPage_ = new SettingsPage(database_, this);
 
-    stackedWidget_->addWidget(loginPage_);
-    stackedWidget_->addWidget(registerPage_);
-    stackedWidget_->addWidget(homePage_);
-    stackedWidget_->addWidget(moviesPage_);
-    stackedWidget_->addWidget(seriesPage_);
-    stackedWidget_->addWidget(musicPage_);
-    stackedWidget_->addWidget(podcastsPage_);
-    stackedWidget_->addWidget(settingsPage_);
+    //stackedWidget_->addWidget(loginPage_);
+    //stackedWidget_->addWidget(registerPage_);
+    //stackedWidget_->addWidget(homePage_);
+    //stackedWidget_->addWidget(moviesPage_);
+    //stackedWidget_->addWidget(seriesPage_);
+    //stackedWidget_->addWidget(musicPage_);
+    //stackedWidget_->addWidget(podcastsPage_);
+    //stackedWidget_->addWidget(settingsPage_);
 
-    connect(loginPage_, &LoginPage::loginRequested, this, &MainWindow::handleLogin);
+    //connect(loginPage_, &LoginPage::loginRequested, this, &MainWindow::handleLogin);
     connect(loginPage_, &LoginPage::registerRequested, this, [this]() {
         registerPage_->clearError();
         stackedWidget_->setCurrentWidget(registerPage_);
@@ -97,7 +97,7 @@ MainWindow::MainWindow(AuthManager &authManager, QSqlDatabase &database, QWidget
         podcastsPage_->setActiveSection(section);
         settingsPage_->setActiveSection(section);
 
-        if (section == "Home") {
+        if (section == "Home") { // TODO: change string to enum and if section to switch case
             stackedWidget_->setCurrentWidget(homePage_);
         } else if (section == "Movies") {
             moviesPage_->refreshMovies();

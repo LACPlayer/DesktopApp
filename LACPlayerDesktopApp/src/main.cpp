@@ -1,13 +1,16 @@
+//#include <QGuiApplication>
 #include <QApplication>
+#include <QQmlApplicationEngine>
 #include <QMessageBox>
+#include <QQmlContext>
 
-#include "../includes/ui/MainWindow.hpp"
-#include "../includes/core/DatabaseManager.hpp"
-#include "../includes/core/AuthManager.hpp"
+#include "core/DatabaseManager.hpp"
+#include "core/AuthManager.hpp"
 
 int main(int argc, char *argv[])
 {
     QApplication app(argc, argv);
+    QQmlApplicationEngine engine;
 
     QCoreApplication::setOrganizationName("LACPlayer");
     QCoreApplication::setApplicationName("LACPlayer");
@@ -29,8 +32,12 @@ int main(int argc, char *argv[])
 
     AuthManager authManager(database);
 
-    MainWindow window(authManager, database.database());
-    window.show();
+    //MainWindow window(authManager, database.database());
+    //window.show();
+
+    engine.rootContext()->setContextProperty("authManager", &authManager);
+
+    engine.loadFromModule("LACPlayerModule", "ApplicationWindow");
 
     return app.exec();
 }

@@ -168,27 +168,21 @@ bool AuthManager::registerUser(
     return true;
 }
 
-
-bool AuthManager::loginUser(
+QString AuthManager::loginUser(
     const QString& username,
-    const QString& password,
-    QString* errorMessage
+    const QString& password
     )
 {
+    QString errorMessage = "";
     QString cleanUsername = username.trimmed();
 
-    if (cleanUsername.isEmpty() || password.isEmpty()) {
-        if (errorMessage) {
-            *errorMessage = "Please fill out all fields.";
-        }
-        return false;
+    if (cleanUsername.isEmpty() || password.isEmpty())
+    {
+        return "Please fill out all fields.";
     }
 
     if (sodium_init() < 0) {
-        if (errorMessage) {
-            *errorMessage = "Fail to initialize security system";
-        }
-        return false;
+        return "Fail to initialize security system";
     }
 
     QSqlQuery query(database_.database());
@@ -200,20 +194,14 @@ bool AuthManager::loginUser(
 
     query.bindValue(":username", cleanUsername);
 
-    if (!query.exec()) {
-        if (errorMessage) {
-            *errorMessage =
-                "Erreur lors de la vérification du compte : "
-                + query.lastError().text();
-        }
-        return false;
+    if (!query.exec())
+    {
+        return "Error while logging in: " + query.lastError().text();
     }
 
-    if (!query.next()) {
-        if (errorMessage) {
-            *errorMessage = "Incorrect username or password.";
-        }
-        return false;
+    if (!query.next())
+    {
+        return "Incorrect username or password.";
     }
 
     QByteArray storedHash = query.value(0).toString().toLatin1();
@@ -228,11 +216,9 @@ bool AuthManager::loginUser(
 
     sodium_memzero(passwordBytes.data(), passwordBytes.size());
 
-    if (!valid) {
-        if (errorMessage) {
-            *errorMessage = "Incorrect username or password.";
-        }
-        return false;
+    if (!valid)
+    {
+        errorMessage = "Incorrect username or password.";
     }
-    return true;
+    return errorMessage;
 }

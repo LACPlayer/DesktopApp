@@ -5,8 +5,9 @@
 
 #include "DatabaseManager.hpp"
 
-class AuthManager
+class AuthManager : public QObject
 {
+    Q_OBJECT
 public:
     explicit AuthManager(DatabaseManager& database);
 
@@ -19,10 +20,9 @@ public:
         QString* errorMessage = nullptr
         );
 
-    bool loginUser(
+    Q_INVOKABLE QString loginUser(
         const QString& username,
-        const QString& password,
-        QString* errorMessage = nullptr
+        const QString& password
         );
 
     bool userExists(const QString& username);

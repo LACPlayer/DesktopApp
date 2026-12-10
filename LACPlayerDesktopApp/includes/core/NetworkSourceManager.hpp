@@ -2,7 +2,7 @@
 #define NETWORKSOURCEMANAGER_HPP
 
 #include <QString>
-#include <QWidget>
+//#include <QWidget>
 
 class NetworkSourceManager
 {
