@@ -7,7 +7,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(QT_QML_GENERATE_QMLLS_INI ON)
 
-find_package(Qt6 REQUIRED COMPONENTS Core Gui Quick Widgets Sql Network)
+find_package(Qt6 REQUIRED COMPONENTS Core Gui Quick Widgets Sql Network QuickDialogs2)
 find_package(PkgConfig REQUIRED)
 
 pkg_check_modules(SODIUM REQUIRED IMPORTED_TARGET libsodium)
@@ -79,6 +79,7 @@ qt_add_qml_module(
 
         qml/pages/auth/LoginPage.qml
         qml/pages/auth/RegisterPage.qml
+        qml/pages/home/HomePage.qml
 )
 
 target_include_directories(LACPlayer PRIVATE
@@ -92,7 +93,7 @@ target_link_libraries(LACPlayer PRIVATE
     Qt6::Widgets
     Qt6::Sql
     Qt6::Network
+    Qt6::QuickDialogs2
     PkgConfig::SODIUM
     PkgConfig::GIO
 )
-    

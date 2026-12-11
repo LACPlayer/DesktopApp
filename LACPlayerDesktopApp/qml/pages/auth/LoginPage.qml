@@ -6,8 +6,6 @@ import LACPlayerModule
 Page {
     id: loginPage
 
-    signal loginSucceeded(string username)
-
     property color backgroundColor
 
     background: Rectangle {
@@ -18,15 +16,18 @@ Page {
         anchors.centerIn: parent
         color: "#C7C9D3"
         width: 480
-        height: 300
+        height: columnLayout.implicitHeight + 42 + 28
         radius: 12
 
         ColumnLayout {
-            anchors.fill: parent
+            id: columnLayout
+
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
             anchors.leftMargin: 42
-            anchors.topMargin: 42
             anchors.rightMargin: 42
-            anchors.bottomMargin: 28
+            anchors.topMargin: 42
 
             spacing: 18
             
@@ -75,7 +76,7 @@ Page {
                 }
 
                 background: Rectangle {
-                    color: signInButton.hovered ? "#353B4F" : (signInButton.pressed ? "#1D202C" : "#2B2D42")
+                    color: signInButton.hovered ? "#353B4F" : (signInButton.down ? "#1D202C" : "#2B2D42")
                     radius: 10
                     border.width: 0
                 }
@@ -96,17 +97,35 @@ Page {
                         return
                     }
 
-                    loginPage.loginSucceeded(usernameField.text)
+                    mainWindow.goToPage(2)
                 }
             }
 
             Button {
+                id: createAccountBtn
                 text: "Don't have an account? Create one"
+                Layout.alignment: Qt.AlignHCenter
+
+                background: Rectangle {
+                    color: "transparent"
+                    border.width: 0
+                }
 
                 MouseArea {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
                     acceptedButtons: Qt.NoButton 
+                }
+                
+                contentItem: Text {
+                    text: createAccountBtn.text
+                    color: createAccountBtn.hovered ? "#11131A" : "#272B3A"
+                    font.pixelSize: 13
+                    font.underline: createAccountBtn.hovered
+                }
+
+                onClicked: {
+                    mainWindow.goToPage(0)
                 }
             }
         }

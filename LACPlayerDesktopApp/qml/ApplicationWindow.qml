@@ -17,37 +17,28 @@ ApplicationWindow {
         color: color
     }
 
-    function loginSucceeded(username)
+    function goToPage(index)
     {
-        console.log("LOGGING IN... SUCCESSFULLY!!!");
-
-        /*homePage_->setUsername(username);
-
-        homePage_->setActiveSection("Home");
-        moviesPage_->setActiveSection("Home");
-        seriesPage_->setActiveSection("Home");
-        musicPage_->setActiveSection("Home");
-        podcastsPage_->setActiveSection("Home");
-        settingsPage_->setActiveSection("Home");
-
-        stackedWidget_->setCurrentWidget(homePage_);*/
+        mainStack.currentIndex = index
     }
 
     StackLayout {
+        id: mainStack
         anchors.fill: parent
         currentIndex: 1
 
         RegisterPage {
             backgroundColor: mainWindow.color
         }
+
         LoginPage {
             backgroundColor: mainWindow.color
-
-            onLoginSucceeded: (username) => {
-                mainWindow.loginSucceeded(username)
-            }
         }
-        //HomePage {}
+
+        HomePage {
+            backgroundColor: mainWindow.color
+        }
+        
         //MoviesPage {}
         //SeriesPage {}
         //MusicPage {}

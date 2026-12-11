@@ -1,17 +1,17 @@
-#include "ui/MainWindow.hpp"
+//#include "ui/MainWindow.hpp"
 
-#include "../../includes/core/AuthManager.hpp"
-#include "../../includes/core/PairingManager.hpp"
-#include "../../includes/core/ZeroConfManager.hpp"
-#include "../../includes/ui/auth/LoginPage.hpp"
-#include "../../includes/ui/auth/RegisterPage.hpp"
-#include "../../includes/ui/home/HomePage.hpp"
-#include "../../includes/ui/home/PairingPage.hpp"
-#include "../../includes/ui/movies/MoviesPage.hpp"
-#include "../../includes/ui/series/SeriesPage.hpp"
-#include "../../includes/ui/music/MusicPage.hpp"
-#include "../../includes/ui/podcasts/PodcastsPage.hpp"
-#include "../../includes/ui/settings/SettingsPage.hpp"
+//#include "../../includes/core/AuthManager.hpp"
+//#include "../../includes/core/PairingManager.hpp"
+//#include "../../includes/core/ZeroConfManager.hpp"
+//#include "../../includes/ui/auth/LoginPage.hpp"
+//#include "../../includes/ui/auth/RegisterPage.hpp"
+//#include "../../includes/ui/home/HomePage.hpp"
+//#include "../../includes/ui/home/PairingPage.hpp"
+//#include "../../includes/ui/movies/MoviesPage.hpp"
+//#include "../../includes/ui/series/SeriesPage.hpp"
+//#include "../../includes/ui/music/MusicPage.hpp"
+//#include "../../includes/ui/podcasts/PodcastsPage.hpp"
+//#include "../../includes/ui/settings/SettingsPage.hpp"
 
 //#include <QStackedWidget>
 #include <QSqlDatabase>
@@ -50,16 +50,16 @@ MainWindow::MainWindow(AuthManager &authManager, QSqlDatabase &database, QWidget
     //stackedWidget_->addWidget(settingsPage_);
 
     //connect(loginPage_, &LoginPage::loginRequested, this, &MainWindow::handleLogin);
-    connect(loginPage_, &LoginPage::registerRequested, this, [this]() {
-        registerPage_->clearError();
-        stackedWidget_->setCurrentWidget(registerPage_);
-    });
+    //connect(loginPage_, &LoginPage::registerRequested, this, [this]() {
+    //    registerPage_->clearError();
+    //    stackedWidget_->setCurrentWidget(registerPage_);
+    //});
 
-    connect(registerPage_, &RegisterPage::registerRequested, this, &MainWindow::handleRegister);
-    connect(registerPage_, &RegisterPage::loginRequested, this, [this]() {
-        loginPage_->clearError();
-        stackedWidget_->setCurrentWidget(loginPage_);
-    });
+    //connect(registerPage_, &RegisterPage::registerRequested, this, &MainWindow::handleRegister);
+    //connect(registerPage_, &RegisterPage::loginRequested, this, [this]() {
+    //    loginPage_->clearError();
+    //    stackedWidget_->setCurrentWidget(loginPage_);
+    //});
 
     connect(homePage_, &HomePage::joinRemoteRequested, this, [this]() {
         if (!zeroConfManager_->start(8090)) {
@@ -120,19 +120,20 @@ MainWindow::MainWindow(AuthManager &authManager, QSqlDatabase &database, QWidget
     connect(podcastsPage_, &PodcastsPage::navigationRequested, this, navigateToSection);
     connect(settingsPage_, &SettingsPage::navigationRequested, this, navigateToSection);
 
-    stackedWidget_->setCurrentWidget(loginPage_);
+    //stackedWidget_->setCurrentWidget(loginPage_);
 }
 
+/*
 void MainWindow::handleLogin(const QString &username, const QString &password)
 {
-    loginPage_->clearError();
+    //loginPage_->clearError();
 
-    QString errorMessage;
+    //QString errorMessage;
 
-    if (!authManager_.loginUser(username, password, &errorMessage)) {
-        loginPage_->showError(errorMessage);
-        return;
-    }
+    //if (!authManager_.loginUser(username, password, &errorMessage)) {
+    //    loginPage_->showError(errorMessage);
+    //    return;
+    //}
 
     homePage_->setUsername(username);
 
@@ -145,7 +146,9 @@ void MainWindow::handleLogin(const QString &username, const QString &password)
 
     stackedWidget_->setCurrentWidget(homePage_);
 }
+*/
 
+/*
 void MainWindow::handleRegister(
     const QString &firstName,
     const QString &lastName,
@@ -155,24 +158,25 @@ void MainWindow::handleRegister(
     const QString &confirmPassword
 )
 {
-    registerPage_->clearError();
+    //registerPage_->clearError();
 
-    if (password != confirmPassword) {
-        registerPage_->showError("Passwords do not match.");
-        return;
-    }
+    //if (password != confirmPassword) {
+    //    registerPage_->showError("Passwords do not match.");
+    //    return;
+    //}
 
-    QString errorMessage;
+    //QString errorMessage;
 
-    if (!authManager_.registerUser(
-            firstName, lastName, email, username, password, &errorMessage)) {
-        registerPage_->showError(errorMessage);
-        return;
-    }
+    //if (!authManager_.registerUser(
+    //        firstName, lastName, email, username, password, &errorMessage)) {
+    //    registerPage_->showError(errorMessage);
+    //    return;
+    //}
 
-    stackedWidget_->setCurrentWidget(loginPage_);
-    loginPage_->showError("Account created successfully! You can now sign in.");
+    //stackedWidget_->setCurrentWidget(loginPage_);
+    //loginPage_->showError("Account created successfully! You can now sign in.");
 }
+*/
 
 void MainWindow::handleLogout()
 {
