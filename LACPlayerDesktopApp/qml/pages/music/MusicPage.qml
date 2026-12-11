@@ -88,8 +88,8 @@ Item {
                     model: root.tracks
 
                     delegate: Rectangle {
-                        width: 190
-                        height: 150
+                        width: 150
+                        height: 195
                         radius: 10
                         color: "#2b2d42"
                         border.color: "#353B4F"
@@ -102,13 +102,23 @@ Item {
 
                             Item {
                                 width: parent.width
-                                height: 45
+                                height: 125
+
+                                Image {
+                                    id: coverImage
+                                    anchors.fill: parent
+                                    source: modelData.coverImageUrl || ""
+                                    fillMode: Image.PreserveAspectCrop
+                                    asynchronous: true
+                                    visible: status === Image.Ready
+                                }
 
                                 Text {
                                     anchors.centerIn: parent
                                     text: "♫"
                                     color: "#FFFFFF"
                                     font.pixelSize: 42
+                                    visible: !coverImage.visible
                                 }
                             }
 

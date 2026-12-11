@@ -6,13 +6,110 @@
 #include <QSqlQuery>
 #include <QSqlError>
 #include <QVariant>
-#include <QDateTime>
-#include <QSet>
+#include <QStringList>
 
 #include <taglib/fileref.h>
 #include <taglib/tag.h>
 #include <taglib/audioproperties.h>
-#include <taglib/tstring.h>
+#include <taglib/mpegfile.h>
+#include <taglib/id3v2tag.h>
+#include <taglib/attachedpictureframe.h>
+#include <taglib/flacfile.h>
+#include <taglib/flacpicture.h>
+#include <taglib/mp4file.h>
+#include <taglib/mp4tag.h>
+#include <taglib/mp4coverart.h>
+
+namespace
+{
+AudioFormat getAudioFormat(const QString &filePath)
+{
+    const QString extension = QFileInfo(filePath).suffix().toLower();
+
+    if (extension == "mp3") return AudioFormat::MP3;
+    if (extension == "flac") return AudioFormat::FLAC;
+    if (extension == "m4a") return AudioFormat::M4A;
+    if (extension == "mp4") return AudioFormat::MP4;
+    if (extension == "wav") return AudioFormat::WAV;
+    if (extension == "ogg" || extension == "oga") return AudioFormat::OGG;
+    if (extension == "aac") return AudioFormat::AAC;
+    if (extension == "wma") return AudioFormat::WMA;
+    if (extension == "opus") return AudioFormat::OPUS;
+    if (extension == "aiff") return AudioFormat::AIFF;
+
+    return AudioFormat::UNKNOWN;
+}
+
+QByteArray extractCoverImage(const QString &filePath)
+{
+    switch (getAudioFormat(filePath)) {
+        case AudioFormat::MP3: {
+            TagLib::MPEG::File file(filePath.toUtf8().constData());
+
+            if (!file.isValid() || !file.ID3v2Tag()) {
+                return {};
+            }
+
+            const auto frames = file.ID3v2Tag()->frameListMap()["APIC"];
+
+            if (frames.isEmpty()) {
+                return {};
+            }
+
+            auto *picture = dynamic_cast<TagLib::ID3v2::AttachedPictureFrame *>(frames.front());
+
+            if (!picture) {
+                return {};
+            }
+
+            const auto data = picture->picture();
+
+            return QByteArray(data.data(), static_cast<qsizetype>(data.size()));
+        }
+
+        case AudioFormat::FLAC: {
+            TagLib::FLAC::File file(filePath.toUtf8().constData());
+
+            if (!file.isValid() || file.pictureList().isEmpty()) {
+                return {};
+            }
+
+            const auto *picture = file.pictureList().front();
+            const auto data = picture->data();
+
+            return QByteArray(data.data(), static_cast<qsizetype>(data.size()));
+        }
+
+        case AudioFormat::M4A:
+        case AudioFormat::MP4: {
+            TagLib::MP4::File file(filePath.toUtf8().constData());
+
+            if (!file.isValid() || !file.tag()) {
+                return {};
+            }
+
+            const auto item = file.tag()->item("covr");
+
+            if (!item.isValid()) {
+                return {};
+            }
+
+            const auto covers = item.toCoverArtList();
+
+            if (covers.isEmpty()) {
+                return {};
+            }
+
+            const auto data = covers.front().data();
+
+            return QByteArray(data.data(), static_cast<qsizetype>(data.size()));
+        }
+
+        default:
+            return {};
+    }
+}
+}
 
 MusicManager::MusicManager(QSqlDatabase &database)
     : database_(database)
@@ -48,6 +145,7 @@ bool MusicManager::addMusicSource(
         }
         return false;
     }
+
     return scanSource(folderInfo.canonicalFilePath(), errorMessage);
 }
 
@@ -83,6 +181,7 @@ bool MusicManager::scanAllSources(QString *errorMessage)
     if (!success && errorMessage) {
         *errorMessage = errors.join("\n");
     }
+
     return success;
 }
 
@@ -119,11 +218,6 @@ bool MusicManager::scanSource(
 
     const int sourceId = sourceQuery.value(0).toInt();
 
-    const QSet<QString> supportedExtensions = {
-        "mp3", "flac", "wav", "ogg", "oga",
-        "m4a", "aac", "wma", "opus", "aiff"
-    };
-
     QDirIterator iterator(
         folderInfo.canonicalFilePath(),
         QDir::Files | QDir::Readable,
@@ -132,9 +226,8 @@ bool MusicManager::scanSource(
 
     while (iterator.hasNext()) {
         const QString filePath = iterator.next();
-        const QFileInfo fileInfo(filePath);
 
-        if (!supportedExtensions.contains(fileInfo.suffix().toLower())) {
+        if (getAudioFormat(filePath) == AudioFormat::UNKNOWN) {
             continue;
         }
 
@@ -191,6 +284,8 @@ bool MusicManager::scanTrack(
         track.title = fileInfo.completeBaseName();
     }
 
+    track.coverImage = extractCoverImage(filePath);
+
     QSqlQuery query(database_);
 
     query.prepare(R"(
@@ -204,6 +299,7 @@ bool MusicManager::scanTrack(
             title,
             artist,
             album,
+            cover_image,
             genre,
             year,
             track_number,
@@ -221,6 +317,7 @@ bool MusicManager::scanTrack(
             :title,
             :artist,
             :album,
+            :cover_image,
             :genre,
             :year,
             :track_number,
@@ -237,6 +334,11 @@ bool MusicManager::scanTrack(
             title = excluded.title,
             artist = excluded.artist,
             album = excluded.album,
+            cover_image = CASE
+                WHEN length(excluded.cover_image) > 0
+                THEN excluded.cover_image
+                ELSE music_tracks.cover_image
+            END,
             genre = excluded.genre,
             year = excluded.year,
             track_number = excluded.track_number,
@@ -254,6 +356,7 @@ bool MusicManager::scanTrack(
     query.bindValue(":title", track.title);
     query.bindValue(":artist", track.artist);
     query.bindValue(":album", track.album);
+    query.bindValue(":cover_image", track.coverImage);
     query.bindValue(":genre", track.genre);
     query.bindValue(":year", track.year > 0 ? QVariant(track.year) : QVariant());
     query.bindValue(":track_number", track.trackNumber > 0 ? QVariant(track.trackNumber) : QVariant());
@@ -294,7 +397,8 @@ QList<MusicTrack> MusicManager::getAllTracks(QString *errorMessage)
             duration_ms,
             is_favorite,
             is_played,
-            is_available
+            is_available,
+            cover_image
         FROM music_tracks
         WHERE is_available = 1
         ORDER BY artist COLLATE NOCASE, album COLLATE NOCASE, track_number
@@ -326,9 +430,9 @@ QList<MusicTrack> MusicManager::getAllTracks(QString *errorMessage)
         track.isFavorite = query.value("is_favorite").toBool();
         track.isPlayed = query.value("is_played").toBool();
         track.isAvailable = query.value("is_available").toBool();
+        track.coverImage = query.value("cover_image").toByteArray();
 
         tracks.append(track);
     }
-
     return tracks;
 }

@@ -35,7 +35,8 @@ sudo apt install -y \
     libglib2.0-dev \
     avahi-daemon \
     avahi-utils \
-    libtag1-dev
+    libtag1-dev \
+    qt6-multimedia-dev
 ```
 
 ## Build

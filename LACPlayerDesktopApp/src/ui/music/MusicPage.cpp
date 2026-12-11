@@ -11,6 +11,7 @@
 #include <QTime>
 #include <QQuickItem>
 #include <QMessageBox>
+#include <QMimeDatabase>
 
 MusicPage::MusicPage(QSqlDatabase &database, QWidget *parent)
     : QWidget(parent),
@@ -60,6 +61,8 @@ void MusicPage::loadTracks()
 
     tracks_.clear();
 
+    QMimeDatabase mimeDatabase;
+
     for (const MusicTrack &track : tracks) {
         QVariantMap trackData;
 
@@ -71,12 +74,23 @@ void MusicPage::loadTracks()
         trackData.insert("duration", QTime(0, 0).addMSecs(track.durationMs).toString("m:ss"));
         trackData.insert("filePath", track.filePath);
 
+        QString coverImageUrl;
+
+        if (!track.coverImage.isEmpty()) {
+            const QString mimeType = mimeDatabase.mimeTypeForData(track.coverImage).name();
+            const QString base64Image = QString::fromLatin1(track.coverImage.toBase64());
+
+            coverImageUrl = QString("data:%1;base64,%2").arg(mimeType, base64Image);
+        }
+        trackData.insert("coverImageUrl", coverImageUrl);
+
         tracks_.append(trackData);
     }
 
     if (!errorMessage.isEmpty()) {
         qWarning() << "Unable to load music tracks:" << errorMessage;
     }
+
     qDebug() << "Music tracks loaded:" << tracks_.size();
 }
 

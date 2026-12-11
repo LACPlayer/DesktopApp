@@ -194,6 +194,7 @@ if (!query.exec(createSeriesSourcesTable)) {
             artist TEXT NOT NULL DEFAULT '',
             album TEXT NOT NULL DEFAULT '',
             album_artist TEXT NOT NULL DEFAULT '',
+            cover_image BLOB,
             genre TEXT NOT NULL DEFAULT '',
             year INTEGER,
             track_number INTEGER,

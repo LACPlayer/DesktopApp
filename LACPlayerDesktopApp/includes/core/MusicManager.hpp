@@ -4,6 +4,7 @@
 #include <QSqlDatabase>
 #include <QString>
 #include <QList>
+#include <QByteArray>
 
 struct MusicTrack
 {
@@ -19,12 +20,28 @@ struct MusicTrack
     QString album;
     QString albumArtist;
     QString genre;
+    QByteArray coverImage;
     int year = 0;
     int trackNumber = 0;
     int durationMs = 0;
     bool isFavorite = false;
     bool isPlayed = false;
     bool isAvailable = true;
+};
+
+enum class AudioFormat
+{
+    MP3,
+    FLAC,
+    M4A,
+    MP4,
+    WAV,
+    OGG,
+    AAC,
+    WMA,
+    OPUS,
+    AIFF,
+    UNKNOWN
 };
 
 class MusicManager
