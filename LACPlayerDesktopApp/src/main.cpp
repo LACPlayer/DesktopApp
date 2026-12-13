@@ -31,13 +31,12 @@ int main(int argc, char *argv[])
     }
 
     AuthManager authManager(database);
+    AuthManager::setInstance(&authManager);
 
     //MainWindow window(authManager, database.database());
     //window.show();
 
-    engine.rootContext()->setContextProperty("authManager", &authManager);
-
-    engine.loadFromModule("LACPlayerModule", "ApplicationWindow");
+    engine.loadFromModule("LACPlayerModule", "Main");
 
     return app.exec();
 }

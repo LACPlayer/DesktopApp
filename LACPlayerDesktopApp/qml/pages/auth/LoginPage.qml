@@ -16,7 +16,7 @@ Page {
         anchors.centerIn: parent
         color: "#C7C9D3"
         width: 480
-        height: columnLayout.implicitHeight + 42 + 28
+        height: columnLayout.implicitHeight + 70
         radius: 12
 
         ColumnLayout {
@@ -81,23 +81,21 @@ Page {
                     border.width: 0
                 }
 
-                MouseArea {
-                    anchors.fill: parent
+                HoverHandler {
                     cursorShape: Qt.PointingHandCursor
-                    acceptedButtons: Qt.NoButton 
                 }
 
                 onClicked: {
                     errorLabel.text = ""
 
-                    const error = authManager.loginUser(usernameField.text, passwordField.text)
+                    const error = AuthManager.loginUser(usernameField.text, passwordField.text)
 
                     if (error !== "") {
                         errorLabel.text = error
                         return
                     }
 
-                    mainWindow.goToPage(2)
+                    mainWindow.goToPage(Enum.PageIndex.Home)
                 }
             }
 
@@ -111,10 +109,8 @@ Page {
                     border.width: 0
                 }
 
-                MouseArea {
-                    anchors.fill: parent
+                HoverHandler {
                     cursorShape: Qt.PointingHandCursor
-                    acceptedButtons: Qt.NoButton 
                 }
                 
                 contentItem: Text {
@@ -125,7 +121,9 @@ Page {
                 }
 
                 onClicked: {
-                    mainWindow.goToPage(0)
+                    usernameField.clear()
+                    passwordField.clear()
+                    mainWindow.goToPage(Enum.PageIndex.Register)
                 }
             }
         }

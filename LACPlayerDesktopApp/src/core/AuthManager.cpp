@@ -1,4 +1,4 @@
-#include "../../includes/core/AuthManager.hpp"
+#include "core/AuthManager.hpp"
 
 #include <QSqlQuery>
 #include <QSqlError>
@@ -11,6 +11,21 @@
 AuthManager::AuthManager(DatabaseManager& database)
     : database_(database)
 {
+}
+
+void AuthManager::setInstance(AuthManager *instance)
+{
+    s_instance = instance;
+}
+
+AuthManager *AuthManager::create(QQmlEngine *qmlEngine, QJSEngine *jsEngine)
+{
+    Q_UNUSED(qmlEngine)
+    Q_UNUSED(jsEngine)
+    
+    QJSEngine::setObjectOwnership(s_instance, QJSEngine::CppOwnership);
+
+    return s_instance;
 }
 
 bool AuthManager::userExists(const QString& username)

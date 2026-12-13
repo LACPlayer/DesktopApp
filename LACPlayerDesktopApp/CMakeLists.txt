@@ -7,13 +7,17 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(QT_QML_GENERATE_QMLLS_INI ON)
 
-find_package(Qt6 REQUIRED COMPONENTS Core Gui Quick Widgets Sql Network QuickDialogs2)
+find_package(Qt6 REQUIRED COMPONENTS Core Gui Quick Qml Widgets Sql Network QuickDialogs2)
 find_package(PkgConfig REQUIRED)
 
 pkg_check_modules(SODIUM REQUIRED IMPORTED_TARGET libsodium)
 pkg_check_modules(GIO REQUIRED IMPORTED_TARGET gio-2.0)
 
 qt_standard_project_setup(REQUIRES 6.8)
+
+set_source_files_properties(qml/components/Enum.qml PROPERTIES
+    QT_QML_SINGLETON_TYPE TRUE
+)
 
 qt_add_executable(
     LACPlayer
@@ -73,23 +77,29 @@ qt_add_qml_module(
     URI LACPlayerModule
     VERSION 1.0
     QML_FILES
-        qml/ApplicationWindow.qml
+        qml/Main.qml
 
+        qml/components/Enum.qml
         qml/components/LACTextField.qml
+        qml/components/LACScrollView.qml
 
         qml/pages/auth/LoginPage.qml
         qml/pages/auth/RegisterPage.qml
+
         qml/pages/home/HomePage.qml
+        qml/pages/home/HomeContent.qml
 )
 
 target_include_directories(LACPlayer PRIVATE
     includes
+    includes/core
 )
 
 target_link_libraries(LACPlayer PRIVATE
     Qt6::Core
     Qt6::Gui
     Qt6::Quick
+    Qt6::Qml
     Qt6::Widgets
     Qt6::Sql
     Qt6::Network

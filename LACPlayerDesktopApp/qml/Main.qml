@@ -6,15 +6,17 @@ import LACPlayerModule
 ApplicationWindow {
     id: mainWindow
 
+    color: "#1D202C"
+
     title: "LACPlayer"
     visible: true
     width: 1120
     height: 720
     minimumWidth: 900
     minimumHeight: 600
-    color: "#1D202C"
+
     background: Rectangle {
-        color: color
+        color: mainWindow.color
     }
 
     function goToPage(index)
@@ -25,7 +27,7 @@ ApplicationWindow {
     StackLayout {
         id: mainStack
         anchors.fill: parent
-        currentIndex: 1
+        currentIndex: Enum.PageIndex.Home
 
         RegisterPage {
             backgroundColor: mainWindow.color
@@ -38,11 +40,5 @@ ApplicationWindow {
         HomePage {
             backgroundColor: mainWindow.color
         }
-        
-        //MoviesPage {}
-        //SeriesPage {}
-        //MusicPage {}
-        //PodcastsPage {}
-        //SettingsPage {}
     }
 }

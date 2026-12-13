@@ -20,7 +20,7 @@ Page {
         buttons: MessageDialog.Ok
 
         onAccepted: {
-            mainWindow.goToPage(1)
+            mainWindow.goToPage(Enum.PageIndex.Login)
         }
     }
 
@@ -121,10 +121,8 @@ Page {
                     verticalAlignment: Text.AlignVCenter
                 }
 
-                MouseArea {
-                    anchors.fill: parent
+                HoverHandler {
                     cursorShape: Qt.PointingHandCursor
-                    acceptedButtons: Qt.NoButton 
                 }
 
                 onClicked: {
@@ -146,8 +144,6 @@ Page {
                         return;
                     }
 
-                    // TODO: clear content of login fields 
-
                     infoDialog.title = "Account created successfully!"
                     infoDialog.text = "You can now sign in."
                     infoDialog.open()
@@ -164,10 +160,8 @@ Page {
                     border.width: 0
                 }
 
-                MouseArea {
-                    anchors.fill: parent
+                HoverHandler {
                     cursorShape: Qt.PointingHandCursor
-                    acceptedButtons: Qt.NoButton 
                 }
                 
                 contentItem: Text {
@@ -178,7 +172,13 @@ Page {
                 }
 
                 onClicked: {
-                    mainWindow.goToPage(1)
+                    lastNameField.clear()
+                    firstNameField.clear()
+                    emailField.clear()
+                    usernameField.clear()
+                    passwordField.clear()
+                    confirmPasswordField.clear()
+                    mainWindow.goToPage(Enum.PageIndex.Login)
                 }
             }
         }
