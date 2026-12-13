@@ -5,7 +5,7 @@ project(LACPlayer VERSION 1.0 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-find_package(Qt6 REQUIRED COMPONENTS Widgets Sql Network Quick Qml QuickWidgets)
+find_package(Qt6 REQUIRED COMPONENTS Widgets Sql Network Quick Qml QuickWidgets Concurrent)
 find_package(PkgConfig REQUIRED)
 
 pkg_check_modules(SODIUM REQUIRED IMPORTED_TARGET libsodium)
@@ -87,6 +87,7 @@ target_link_libraries(LACPlayer PRIVATE
     Qt6::Quick
     Qt6::Qml
     Qt6::QuickWidgets
+    Qt6::Concurrent
     PkgConfig::SODIUM
     PkgConfig::GIO
     PkgConfig::TAGLIB

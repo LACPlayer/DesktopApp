@@ -1,148 +1,221 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Layouts
 
-Item {
+Rectangle {
     id: root
-    property var tracks: musicTracks
+    color: "#1D202C"
 
-    Rectangle {
+    readonly property var tracks: musicPageBridge.tracks
+
+    ColumnLayout {
         anchors.fill: parent
-        color: "#1D202C"
-    }
+        anchors.leftMargin: 36
+        anchors.rightMargin: 36
+        anchors.topMargin: 32
+        anchors.bottomMargin: 36
+        spacing: 24
 
-    ScrollView {
-        id: scrollView
-
-        anchors.fill: parent
-        clip: true
-
-        Column {
-            width: scrollView.availableWidth
-            spacing: 24
-            topPadding: 32
-            bottomPadding: 36
-            leftPadding: 36
-            rightPadding: 36
-
-            Row {
-                width: parent.width
-                spacing: 12
-
-                Text {
-                    text: "Music"
-                    color: "#FFFFFF"
-                    font.pixelSize: 28
-                    font.bold: true
-                    anchors.verticalCenter: parent.verticalCenter
-                }
-
-                Item {
-                    width: parent.width - 280
-                    height: 1
-                }
-
-                Button {
-                    text: "Scan Music"
-                    width: 130
-                    height: 38
-
-                    onClicked: {
-                        musicPageBridge.scanMusic()
-                    }
-
-                    background: Rectangle {
-                        color: parent.down ? "#626B80" : "#757E93"
-                        radius: 10
-                    }
-
-                    contentItem: Text {
-                        text: parent.text
-                        color: "#FFFFFF"
-                        font.pixelSize: 12
-                        font.bold: true
-                        horizontalAlignment: Text.AlignHCenter
-                        verticalAlignment: Text.AlignVCenter
-                    }
-                }
-            }
-
-            Text {
-                text: "Your Library"
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 12
+            Label {
+                text: "Music"
                 color: "#FFFFFF"
-                font.pixelSize: 18
+                font.family: "Arial"
+                font.pixelSize: 28
                 font.bold: true
+                Layout.fillWidth: true
             }
+            Button {
+                id: scanButton
 
-            Text {
-                text: root.tracks.length + " tracks"
-                color: "#757E93"
-                font.pixelSize: 12
+                text: "Scan Music"
+                enabled: !musicPageBridge.scanning
+                Layout.preferredWidth: 130
+                Layout.preferredHeight: 38
+                font.bold: true
+                hoverEnabled: true
+                Accessible.name: text
+                onClicked: musicPageBridge.scanMusic()
+                Keys.onDownPressed: {
+                    if (musicGrid.count > 0) {
+                        if (musicGrid.currentIndex < 0)
+                            musicGrid.currentIndex = 0
+                        musicGrid.forceActiveFocus()
+                    }
+                }
+                background: Rectangle {
+                    radius: 10
+                    border.width: 0
+
+                    color: scanButton.down ? "#616777"
+                        : scanButton.hovered ? "#898EA7"
+                        : "#757E93"
+                }
+
+                contentItem:
+                Text {
+                    text: scanButton.text
+                    color: "#FFFFFF"
+                    font.family: "Arial"
+                    font.pixelSize: 12
+                    font.weight: Font.Bold
+                    renderType: Text.NativeRendering
+
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                }
             }
+        }
+        Label {
+            text: "Your Library"
+            color: "#FFFFFF"
+            font.family: "Arial"
+            font.pixelSize: 18
+            font.bold: true
+        }
+        Label {
+            text: root.tracks.length + (root.tracks.length === 1 ? " track" : " tracks")
+            color: "#757E93"
+            font.family: "Arial"
+            font.pixelSize: 12
+        }
+        Item {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            GridView {
+                id: musicGrid
+                anchors.fill: parent
+                clip: true
+                model: root.tracks
 
-            Grid {
-                width: parent.width
-                columns: Math.max(1, Math.floor((width + 18) / 208))
-                spacing: 18
-
-                Repeater {
-                    model: root.tracks
-
-                    delegate: Rectangle {
+                cellWidth: 168
+                cellHeight: 222
+                rightMargin: 8
+                currentIndex: -1
+                keyNavigationEnabled: true
+                keyNavigationWraps: false
+                boundsBehavior: Flickable.StopAtBounds
+                ScrollBar.vertical: ScrollBar {
+                    id: scrollBar
+                    width: 8
+                    policy: ScrollBar.AsNeeded
+                    contentItem: Rectangle {
+                        implicitWidth: 8
+                        implicitHeight: 24
+                        radius: 4
+                        color: scrollBar.hovered || scrollBar.pressed ? "#757E93" : "#353B4F"
+                    }
+                    background: Rectangle { color: "#1D202C" }
+                }
+                Keys.onUpPressed: event => {
+                    const columns = Math.max(1, Math.floor(width / cellWidth))
+                    if (currentIndex < columns && scanButton.enabled)
+                        scanButton.forceActiveFocus()
+                    else
+                        event.accepted = false
+                }
+                Keys.onEscapePressed: {
+                    if (scanButton.enabled)
+                        scanButton.forceActiveFocus()
+                }
+                delegate: Item {
+                    id: tile
+                    required property var modelData
+                    required property int index
+                    width: musicGrid.cellWidth
+                    height: musicGrid.cellHeight
+                    Accessible.role: Accessible.ListItem
+                    Accessible.name: modelData.title + ", " + modelData.artist
+                                     + ", " + modelData.duration
+                    Rectangle {
                         width: 150
-                        height: 195
+                        height: 200
                         radius: 10
-                        color: "#2b2d42"
-                        border.color: "#353B4F"
+                        color: cardMouse.containsMouse ? "#353B4F" : "#2B2D42"
                         border.width: 1
-
+                        border.color: cardMouse.containsMouse ? "#757E93" : "#353B4F"
+                        
                         Column {
                             anchors.fill: parent
                             anchors.margins: 12
                             spacing: 8
-
                             Item {
                                 width: parent.width
-                                height: 125
-
+                                height: width
                                 Image {
-                                    id: coverImage
+                                    id: cover
                                     anchors.fill: parent
-                                    source: modelData.coverImageUrl || ""
+                                    source: tile.modelData.coverImageUrl || ""
                                     fillMode: Image.PreserveAspectCrop
                                     asynchronous: true
+                                    cache: false
+                                    sourceSize.width: 256
+                                    sourceSize.height: 256
                                     visible: status === Image.Ready
+                                    onStatusChanged: {
+                                        if (status === Image.Error)
+                                            console.warn("Music cover could not be loaded:", source)
+                                    }
                                 }
-
                                 Text {
                                     anchors.centerIn: parent
                                     text: "♫"
-                                    color: "#FFFFFF"
                                     font.pixelSize: 42
-                                    visible: !coverImage.visible
+                                    color: "#FFFFFF"
+                                    visible: cover.status !== Image.Ready
                                 }
                             }
-
                             Text {
                                 width: parent.width
-                                text: modelData.title
-                                color: "#FFFFFF"
+                                text: tile.modelData.title || "Untitled"
+                                font.family: "Arial"
                                 font.pixelSize: 13
                                 font.bold: true
+                                color: "#FFFFFF"
                                 horizontalAlignment: Text.AlignHCenter
-                                wrapMode: Text.WordWrap
+                                elide: Text.ElideRight
                             }
-
                             Text {
                                 width: parent.width
-                                text: modelData.artist + " • " + modelData.duration
-                                color: "#757E93"
+                                text: (tile.modelData.artist || "Unknown artist")
+                                      + " · " + tile.modelData.duration
+                                font.family: "Arial"
                                 font.pixelSize: 11
+                                color: "#757E93"
                                 horizontalAlignment: Text.AlignHCenter
                                 elide: Text.ElideRight
                             }
                         }
+                        MouseArea {
+                            id: cardMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                musicGrid.currentIndex = tile.index
+                                musicGrid.forceActiveFocus()
+                            }
+                        }
+                        ToolTip.visible: cardMouse.containsMouse
+                        ToolTip.delay: 700
+                        ToolTip.text: tile.modelData.title + "\n" + tile.modelData.artist
+                                      + "\n" + tile.modelData.album
                     }
                 }
+            }
+            Label {
+                anchors.centerIn: parent
+                width: parent.width
+                visible: musicGrid.count === 0
+                text: musicPageBridge.scanning ? "Scanning your music sources..."
+                      : "Your music library is empty.\nGo to Settings to add your music folders."
+                color: "#757E93"
+                font.family: "Arial"
+                font.pixelSize: 14
+                wrapMode: Text.WordWrap
+                horizontalAlignment: Text.AlignHCenter
             }
         }
     }
