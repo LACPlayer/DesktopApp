@@ -74,6 +74,10 @@ qt_add_resources(LACPlayer "lacplayer_qml"
     PREFIX "/"
     FILES
         qml/pages/music/MusicPage.qml
+        qml/pages/music/LACPlaybackBar.qml
+        
+        qml/components/LACIconButton.qml
+        qml/components/LACSlider.qml
 )
 
 target_include_directories(LACPlayer PRIVATE

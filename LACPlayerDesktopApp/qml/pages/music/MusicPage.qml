@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import "../../components"
 
 Rectangle {
     id: root
@@ -9,7 +10,10 @@ Rectangle {
     readonly property var tracks: musicPageBridge.tracks
 
     ColumnLayout {
-        anchors.fill: parent
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: playbackBar.top
         anchors.leftMargin: 36
         anchors.rightMargin: 36
         anchors.topMargin: 32
@@ -218,5 +222,12 @@ Rectangle {
                 horizontalAlignment: Text.AlignHCenter
             }
         }
+    }
+
+    LACPlaybackBar {
+        id: playbackBar
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
     }
 }
