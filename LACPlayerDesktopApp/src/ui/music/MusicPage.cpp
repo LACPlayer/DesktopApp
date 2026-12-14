@@ -1,262 +1,182 @@
 #include "../../../includes/ui/music/MusicPage.hpp"
-
 #include "../../../includes/ui/common/SideBar.hpp"
+#include "../../../includes/core/MusicManager.hpp"
 
-#include <QPushButton>
-#include <QGridLayout>
-#include <QVBoxLayout>
+#include <QDebug>
+#include <QFileInfo>
+#include <QFutureWatcher>
 #include <QHBoxLayout>
-#include <QLabel>
-#include <QScrollArea>
-#include <QFrame>
-#include <QSizePolicy>
+#include <QMessageBox>
+#include <QQmlContext>
+#include <QQmlError>
+#include <QQuickWidget>
+#include <QUrl>
+#include <QVariantMap>
+#include <QSqlError>
+#include <QSqlQuery>
+#include <QUuid>
+#include <QtConcurrentRun>
 
-MusicPage::MusicPage(QWidget *parent)
-    : QWidget(parent)
+namespace {
+struct ScanResult {
+    bool success = false;
+    QString error;
+    MusicScanReport report;
+};
+
+ScanResult scanLibrary(const QString &databasePath)
 {
+    ScanResult result;
+    const QString name = "music-scan-" + QUuid::createUuid().toString(QUuid::WithoutBraces);
+    {
+        auto database = QSqlDatabase::addDatabase("QSQLITE", name);
+        database.setDatabaseName(databasePath);
+        database.setConnectOptions("QSQLITE_BUSY_TIMEOUT=5000");
+        if (!database.open()) {
+            result.error = database.lastError().text();
+        } else {
+            QSqlQuery query(database);
+            if (!query.exec("PRAGMA foreign_keys = ON")) {
+                result.error = query.lastError().text();
+            } else if (!query.exec("SELECT COUNT(*) FROM music_sources")) {
+                result.error = query.lastError().text();
+            } else if (!query.next()) {
+                result.error = "Unable to read music sources.";
+            } else if (query.value(0).toInt() == 0) {
+                result.error = "No music source configured. Add a music folder in Settings first.";
+            } else {
+                query.finish();
+                MusicManager manager(database);
+                result.success = manager.scanAllSources(&result.error, &result.report, true);
+            }
+        }
+        database.close();
+    }
+    QSqlDatabase::removeDatabase(name);
+    return result;
+}
+}
+
+MusicPage::MusicPage(QSqlDatabase &database, QWidget *parent)
+    : QWidget(parent), database_(database),
+      musicManager_(std::make_unique<MusicManager>(database_))
+{
+    QString error;
+    if (!loadTracks(&error))
+        qWarning() << "Unable to load music tracks:" << error;
     setupUI();
-    displayMusic();
+}
+
+MusicPage::~MusicPage()
+{
+    delete quickWidget_;
 }
 
 void MusicPage::setupUI()
 {
-    auto *rootLayout = new QHBoxLayout(this);
-    rootLayout->setContentsMargins(0, 0, 0, 0);
-    rootLayout->setSpacing(0);
+    auto *layout = new QHBoxLayout(this);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(0);
 
     sidebar_ = new Sidebar(this);
-
     connect(sidebar_, &Sidebar::navigationRequested, this, &MusicPage::navigationRequested);
     connect(sidebar_, &Sidebar::profileRequested, this, &MusicPage::profileRequested);
     connect(sidebar_, &Sidebar::logoutRequested, this, &MusicPage::logoutRequested);
-
     sidebar_->setActiveSection("Music");
-    rootLayout->addWidget(sidebar_);
+    layout->addWidget(sidebar_);
 
-    auto *pageScrollArea = new QScrollArea(this);
-    pageScrollArea->setWidgetResizable(true);
-    pageScrollArea->setFrameShape(QFrame::NoFrame);
-    pageScrollArea->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    pageScrollArea->setStyleSheet(R"(
-        QScrollArea {
-            background-color: #1D202C;
-            border: none;
-        }
+    quickWidget_ = new QQuickWidget(this);
+    quickWidget_->setResizeMode(QQuickWidget::SizeRootObjectToView);
+    quickWidget_->setFocusPolicy(Qt::StrongFocus);
+    quickWidget_->rootContext()->setContextProperty("musicPageBridge", this);
+    quickWidget_->setSource(QUrl(QStringLiteral("qrc:/qml/pages/music/MusicPage.qml")));
 
-        QScrollBar:vertical {
-            background: #1D202C;
-            width: 8px;
-        }
-
-        QScrollBar::handle:vertical {
-            background: #353B4F;
-            border-radius: 4px;
-            min-height: 24px;
-        }
-
-        QScrollBar::handle:vertical:hover {
-            background: #757E93;
-        }
-
-        QScrollBar::add-line:vertical,
-        QScrollBar::sub-line:vertical {
-            height: 0px;
-        }
-    )");
-
-    auto *contentWidget = new QWidget();
-    contentWidget->setObjectName("musicContent");
-
-    contentWidget->setStyleSheet(R"(
-        QWidget#musicContent {
-            background-color: #1D202C;
-            color: #C7C9D3;
-            font-family: Arial;
-        }
-
-        QLabel#pageTitle {
-            font-size: 28px;
-            font-weight: 700;
-            color: #FFFFFF;
-            background: transparent;
-        }
-
-        QLabel#sectionTitle {
-            font-size: 18px;
-            font-weight: 600;
-            color: #FFFFFF;
-            background: transparent;
-        }
-
-        QLabel#musicCount {
-            font-size: 12px;
-            color: #757E93;
-            background: transparent;
-        }
-
-        QPushButton {
-            background-color: #757E93;
-            color: #FFFFFF;
-            border: none;
-            border-radius: 10px;
-            padding: 10px 18px;
-            font-size: 12px;
-            font-weight: 700;
-        }
-
-        QPushButton:hover {
-            background-color: #898ea7;
-        }
-
-        QFrame#musicCard {
-            background-color: #2b2d42;
-            border: 1px solid #353B4F;
-            border-radius: 10px;
-        }
-
-        QFrame#musicCard:hover {
-            background-color: #353B4F;
-            border: 1px solid #757E93;
-        }
-    )");
-
-    auto *mainLayout = new QVBoxLayout(contentWidget);
-    mainLayout->setContentsMargins(36, 32, 36, 36);
-    mainLayout->setSpacing(24);
-
-    auto *headerLayout = new QHBoxLayout();
-
-    auto *titleLabel = new QLabel("Music", contentWidget);
-    titleLabel->setObjectName("pageTitle");
-
-    addMusicButton_ = new QPushButton("Add Music", contentWidget);
-    addMusicButton_->setCursor(Qt::PointingHandCursor);
-    addMusicButton_->setFixedSize(130, 38);
-
-    headerLayout->addWidget(titleLabel);
-    headerLayout->addStretch(1);
-    headerLayout->addWidget(addMusicButton_);
-
-    mainLayout->addLayout(headerLayout);
-
-    auto *sectionTitle = new QLabel("Your Library", contentWidget);
-    sectionTitle->setObjectName("sectionTitle");
-
-    mainLayout->addWidget(sectionTitle);
-
-    musicCountLabel_ = new QLabel("0 tracks", contentWidget);
-    musicCountLabel_->setObjectName("musicCount");
-
-    mainLayout->addWidget(musicCountLabel_);
-
-    musicContainer_ = new QWidget(contentWidget);
-
-    musicContainer_->setStyleSheet(
-        "background-color: #1D202C;"
-    );
-
-    musicContainer_->setSizePolicy(
-        QSizePolicy::Preferred,
-        QSizePolicy::Minimum
-    );
-
-    musicGrid_ = new QGridLayout(musicContainer_);
-    musicGrid_->setContentsMargins(0, 5, 0, 5);
-    musicGrid_->setAlignment(Qt::AlignTop | Qt::AlignLeft);
-    musicGrid_->setHorizontalSpacing(18);
-    musicGrid_->setVerticalSpacing(22);
-
-    mainLayout->addWidget(musicContainer_);
-    mainLayout->addStretch(1);
-
-    pageScrollArea->setWidget(contentWidget);
-    rootLayout->addWidget(pageScrollArea, 1);
+    if (quickWidget_->status() == QQuickWidget::Error) {
+        for (const QQmlError &error : quickWidget_->errors())
+            qWarning() << error.toString();
+    }
+    layout->addWidget(quickWidget_, 1);
 }
 
-void MusicPage::displayMusic()
+bool MusicPage::loadTracks(QString *errorMessage)
 {
-    struct Track {
-        QString title;
-        QString artist;
-        QString duration;
-    };
-
-    const QList<Track> tracks = {
-        {"Blinding Lights", "The Weeknd", "3:20"},
-        {"Starboy", "The Weeknd", "3:50"},
-        {"As It Was", "Harry Styles", "2:47"},
-        {"Another Love", "Tom Odell", "4:04"},
-        {"Flowers", "Miley Cyrus", "3:20"},
-        {"Perfect", "Ed Sheeran", "4:23"},
-        {"Someone You Loved", "Lewis Capaldi", "3:02"},
-        {"Yellow", "Coldplay", "4:26"}
-    };
-
-    musicCountLabel_->setText(
-        QString("%1 tracks").arg(tracks.size())
-    );
-
-    const int columns = 4;
-
-    for (int i = 0; i < tracks.size(); ++i) {
-        const Track &track = tracks.at(i);
-
-        auto *card = new QFrame(musicContainer_);
-        card->setObjectName("musicCard");
-        card->setFixedSize(190, 150);
-
-        auto *cardLayout = new QVBoxLayout(card);
-        cardLayout->setContentsMargins(12, 12, 12, 12);
-        cardLayout->setSpacing(8);
-
-        auto *iconLabel = new QLabel("♫", card);
-        iconLabel->setAlignment(Qt::AlignCenter);
-        iconLabel->setStyleSheet(
-            "font-size: 42px; color: #FFFFFF; background: transparent;"
-        );
-
-        auto *titleLabel = new QLabel(track.title, card);
-        titleLabel->setAlignment(Qt::AlignCenter);
-        titleLabel->setWordWrap(true);
-        titleLabel->setStyleSheet(R"(
-            QLabel {
-                font-size: 13px;
-                font-weight: 700;
-                color: #FFFFFF;
-                background: transparent;
-            }
-        )");
-
-        auto *artistLabel = new QLabel(
-            track.artist + " • " + track.duration,
-            card
-        );
-
-        artistLabel->setAlignment(Qt::AlignCenter);
-        artistLabel->setStyleSheet(R"(
-            QLabel {
-                font-size: 11px;
-                color: #757E93;
-                background: transparent;
-            }
-        )");
-
-        cardLayout->addStretch(1);
-        cardLayout->addWidget(iconLabel);
-        cardLayout->addWidget(titleLabel);
-        cardLayout->addWidget(artistLabel);
-        cardLayout->addStretch(1);
-
-        const int row = i / columns;
-        const int column = i % columns;
-
-        musicGrid_->addWidget(card, row, column);
+    QString error;
+    const auto tracks = musicManager_->getAllTracks(0, &error);
+    if (!error.isEmpty()) {
+        if (errorMessage)
+            *errorMessage = error;
+        return false;
     }
+
+    QVariantList nextTracks;
+    nextTracks.reserve(tracks.size());
+    for (const MusicTrack &track : tracks) {
+        const qint64 seconds = qMax<qint64>(0, track.durationMs) / 1000;
+        const QString duration = QStringLiteral("%1:%2")
+            .arg(seconds / 60)
+            .arg(seconds % 60, 2, 10, QLatin1Char('0'));
+
+        QString coverUrl;
+        if (!track.coverPath.isEmpty()) {
+            const QFileInfo cover(track.coverPath);
+            if (cover.isFile() && cover.isReadable())
+                coverUrl = QUrl::fromLocalFile(cover.absoluteFilePath()).toString();
+        }
+
+        QVariantMap data;
+        data.insert("id", track.id);
+        data.insert("title", track.title);
+        data.insert("artist", track.artist);
+        data.insert("album", track.album);
+        data.insert("genre", track.genre);
+        data.insert("duration", duration);
+        data.insert("durationMs", track.durationMs);
+        data.insert("filePath", track.filePath);
+        data.insert("coverImageUrl", coverUrl);
+        nextTracks.append(data);
+    }
+    tracks_ = nextTracks;
+    emit tracksChanged();
+    return true;
 }
 
 void MusicPage::setActiveSection(const QString &section)
 {
-    if (sidebar_) {
+    if (sidebar_)
         sidebar_->setActiveSection(section);
-    }
+}
+
+void MusicPage::scanMusic()
+{
+    if (scanning_)
+        return;
+    scanning_ = true;
+    emit scanningChanged();
+
+    auto *watcher = new QFutureWatcher<ScanResult>(this);
+    connect(watcher, &QFutureWatcher<ScanResult>::finished, this, [this, watcher]() {
+        const ScanResult result = watcher->result();
+        watcher->deleteLater();
+        scanning_ = false;
+        emit scanningChanged();
+        refreshTracks();
+        if (!result.success) {
+            QMessageBox::warning(this, "Music Scan", result.error);
+            return;
+        }
+        QMessageBox::information(this, "Scan Completed",
+            QString("Your music library has been updated.\n\n"
+                    "Added: %1\nRe-read / updated: %2\nUnavailable: %3\n"
+                    "Tracks displayed: %4")
+                .arg(result.report.added).arg(result.report.updated)
+                .arg(result.report.removed).arg(tracks_.size()));
+    });
+    watcher->setFuture(QtConcurrent::run(scanLibrary, database_.databaseName()));
+}
+
+void MusicPage::refreshTracks()
+{
+    QString error;
+    if (!loadTracks(&error))
+        QMessageBox::warning(this, "Music Library", error);
 }

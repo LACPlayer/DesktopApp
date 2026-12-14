@@ -12,6 +12,7 @@ class QLabel;
 class Sidebar;
 class MovieManager;
 class SerieManager;
+class MusicManager;
 class NetworkSourceManager;
 
 class SettingsPage : public QWidget
@@ -33,6 +34,7 @@ signals:
 private:
     void setupUI();
     QWidget *createAccordionSection(const QString &title, QWidget *content, bool expanded);
+
     QWidget *createSourceGroup(
         const QString &title,
         const QString &description,
@@ -45,9 +47,10 @@ private:
         const std::function<void()> &addNetworkAction
     );
 
-    void addLocalFolder(bool seriesSource);
-    void addNetworkFolder(bool seriesSource);
+    void addLocalFolder(const QString &sourceType);
+    void addNetworkFolder(const QString &sourceType);
     void displaySources();
+
     void displaySourceList(
         const QString &tableName,
         const QString &sourceType,
@@ -55,12 +58,16 @@ private:
         QVBoxLayout *sourcesLayout,
         QLabel *sourceCountLabel
     );
+
     void removeSource(const QString &sourceType, int sourceId, const QString &folderPath);
 
     Sidebar *sidebar_ = nullptr;
+
     MovieManager *movieManager_ = nullptr;
     SerieManager *serieManager_ = nullptr;
+    MusicManager *musicManager_ = nullptr;
     NetworkSourceManager *networkSourceManager_ = nullptr;
+
     QSqlDatabase database_;
 
     QPushButton *addMovieLocalButton_ = nullptr;
@@ -74,6 +81,12 @@ private:
     QWidget *seriesSourcesContainer_ = nullptr;
     QVBoxLayout *seriesSourcesLayout_ = nullptr;
     QLabel *seriesSourceCountLabel_ = nullptr;
+
+    QPushButton *addMusicLocalButton_ = nullptr;
+    QPushButton *addMusicNetworkButton_ = nullptr;
+    QWidget *musicSourcesContainer_ = nullptr;
+    QVBoxLayout *musicSourcesLayout_ = nullptr;
+    QLabel *musicSourceCountLabel_ = nullptr;
 };
 
 #endif

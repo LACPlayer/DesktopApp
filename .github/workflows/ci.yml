@@ -30,7 +30,8 @@ jobs:
             libxkbcommon-dev \
             libsodium-dev \
             libglib2.0-dev \
-            avahi-utils
+            avahi-utils \
+            libtag1-dev
       
       - name: Install Qt 6.12.0
         uses: jurplel/install-qt-action@v4

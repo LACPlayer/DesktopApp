@@ -6,6 +6,7 @@
 
 #include "core/DatabaseManager.hpp"
 #include "core/AuthManager.hpp"
+#include "core/musicManager/MusicManager.hpp"
 
 int main(int argc, char *argv[])
 {
@@ -32,6 +33,9 @@ int main(int argc, char *argv[])
 
     AuthManager authManager(database);
     AuthManager::setInstance(&authManager);
+
+    MusicManager musicManager(database.database());
+    MusicManager::setInstance(&musicManager);
 
     //MainWindow window(authManager, database.database());
     //window.show();

@@ -7,11 +7,12 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(QT_QML_GENERATE_QMLLS_INI ON)
 
-find_package(Qt6 REQUIRED COMPONENTS Core Gui Quick Qml Widgets Sql Network QuickDialogs2)
+find_package(Qt6 REQUIRED COMPONENTS Core Gui Quick Qml Widgets Sql Network QuickDialogs2 Concurrent)
 find_package(PkgConfig REQUIRED)
 
 pkg_check_modules(SODIUM REQUIRED IMPORTED_TARGET libsodium)
 pkg_check_modules(GIO REQUIRED IMPORTED_TARGET gio-2.0)
+pkg_check_modules(TAGLIB REQUIRED IMPORTED_TARGET taglib)
 
 qt_standard_project_setup(REQUIRES 6.8)
 
@@ -35,18 +36,12 @@ qt_add_executable(
     includes/core/PodcastFeedParser.hpp
     includes/core/SerieManager.hpp
 
-    #includes/ui/common/SideBar.hpp
-    #includes/ui/auth/LoginPage.hpp
-    #includes/ui/auth/RegisterPage.hpp
-    #includes/ui/home/HomePage.hpp
-    #includes/ui/home/PairingPage.hpp
-    #includes/ui/movies/MoviesPage.hpp
-    #includes/ui/movies/SmbConnectionDialog.hpp
-    #includes/ui/series/SeriesPage.hpp
-    #includes/ui/music/MusicPage.hpp
-    #includes/ui/podcasts/PodcastsPage.hpp
-    #includes/ui/podcasts/SubscribePodcastDialog.hpp
-    #includes/ui/settings/SettingsPage.hpp
+    includes/core/musicManager/MusicManager.hpp
+    includes/core/musicManager/MusicPlaylistManager.hpp
+    includes/core/musicManager/MusicProfileManager.hpp
+    includes/core/musicManager/MusicStruct.hpp
+    includes/core/musicManager/MusicUtils.hpp
+
 
     src/core/DatabaseManager.cpp
     src/core/AuthManager.cpp
@@ -58,18 +53,10 @@ qt_add_executable(
     src/core/PodcastFeedParser.cpp
     src/core/SerieManager.cpp
 
-    #src/ui/common/SideBar.cpp
-    #src/ui/auth/LoginPage.cpp
-    #src/ui/auth/RegisterPage.cpp
-    #src/ui/home/HomePage.cpp
-    #src/ui/home/PairingPage.cpp
-    #src/ui/movies/MoviesPage.cpp
-    #src/ui/movies/SmbConnectionDialog.cpp
-    #src/ui/series/SeriesPage.cpp
-    #src/ui/music/MusicPage.cpp
-    #src/ui/podcasts/PodcastsPage.cpp
-    #src/ui/podcasts/SubscribePodcastDialog.cpp
-    #src/ui/settings/SettingsPage.cpp
+    src/core/musicManager/MusicManager.cpp
+    src/core/musicManager/MusicPlaylistManager.cpp
+    src/core/musicManager/MusicProfileManager.cpp
+    src/core/musicManager/MusicUtils.cpp
 )
 
 qt_add_qml_module(
@@ -82,17 +69,40 @@ qt_add_qml_module(
         qml/components/Enum.qml
         qml/components/LACTextField.qml
         qml/components/LACScrollView.qml
+        qml/components/LACIconButton.qml
+        qml/components/LACSlider.qml
 
         qml/pages/auth/LoginPage.qml
         qml/pages/auth/RegisterPage.qml
 
         qml/pages/home/HomePage.qml
         qml/pages/home/HomeContent.qml
+
+        qml/pages/music/MusicPage.qml
+        qml/pages/music/LACPlaybackBar.qml
+)
+
+qt_add_resources(LACPlayer "lacplayer_icons"
+    PREFIX "/"
+    FILES
+    assets/icons/addToPlaylist.png
+    assets/icons/addToQueue.png
+    assets/icons/heart.png
+    assets/icons/more.png
+    assets/icons/nextTrack.png
+    assets/icons/previousTrack.png
+    assets/icons/repeat.png
+    assets/icons/shuffle.png
+    assets/icons/volumeOn.png
+    assets/icons/volumeOff.png
+    assets/icons/play.png
+    assets/icons/music.png
 )
 
 target_include_directories(LACPlayer PRIVATE
     includes
     includes/core
+    includes/core/musicManager
 )
 
 target_link_libraries(LACPlayer PRIVATE
@@ -104,6 +114,8 @@ target_link_libraries(LACPlayer PRIVATE
     Qt6::Sql
     Qt6::Network
     Qt6::QuickDialogs2
+    Qt6::Concurrent
     PkgConfig::SODIUM
     PkgConfig::GIO
+    PkgConfig::TAGLIB
 )
