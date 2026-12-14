@@ -12,142 +12,141 @@
 HomePage::HomePage(QWidget *parent)
     : QWidget(parent)
 {
-    setWindowTitle("LACPlayer - Dashboard");
-    setStyleSheet("");
+    //setWindowTitle("LACPlayer - Dashboard");
+    //setStyleSheet("");
 
-    auto *rootLayout = new QHBoxLayout(this);
-    rootLayout->setContentsMargins(0, 0, 0, 0);
-    rootLayout->setSpacing(0);
+    //auto *rootLayout = new QHBoxLayout(this);
+    //rootLayout->setContentsMargins(0, 0, 0, 0);
+    //rootLayout->setSpacing(0);
 
-    setObjectName("homePage");
-    sidebar_ = new Sidebar(this);
+    //setObjectName("homePage");
+    //sidebar_ = new Sidebar(this);
 
     connect(sidebar_, &Sidebar::navigationRequested, this, &HomePage::navigationRequested);
     connect(sidebar_, &Sidebar::profileRequested, this, &HomePage::profileRequested);
     connect(sidebar_, &Sidebar::logoutRequested, this, &HomePage::logoutRequested);
 
-    rootLayout->addWidget(sidebar_);
+    //rootLayout->addWidget(sidebar_);
 
-    auto *scrollArea = new QScrollArea(this);
-    scrollArea->setWidgetResizable(true);
-    scrollArea->setFrameShape(QFrame::NoFrame);
-    scrollArea->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    //auto *scrollArea = new QScrollArea(this);
+    //scrollArea->setWidgetResizable(true);
+    //scrollArea->setFrameShape(QFrame::NoFrame);
+    //scrollArea->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
 
-    scrollArea->setStyleSheet(R"(
-        QScrollArea {
-            background-color: #1D202C; border: none;
-        }
-        QScrollBar:vertical {
-           background: #1D202C;
-           width: 8px;
-           margin: 0px;
-        }
-        QScrollBar::handle:vertical {
-           background: #353B4F;
-           border-radius: 4px;
-           min-height: 24px;
-        }
-        QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
-           height: 0px;
-        }
-    )");
+    //scrollArea->setStyleSheet(R"(
+        //QScrollArea {
+        //    background-color: #1D202C; border: none;
+        //}
+        //QScrollBar:vertical {
+        //   background: #1D202C;
+        //   width: 8px;
+        //   margin: 0px;
+        //}
+        //QScrollBar::handle:vertical {
+        //   background: #353B4F;
+        //   border-radius: 4px;
+        //   min-height: 24px;
+        //}
+        //QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
+        //   height: 0px;
+        //}
+    //)");
 
-    scrollArea->setWidget(buildMainContent());
-    rootLayout->addWidget(scrollArea, 1);
+    //scrollArea->setWidget(buildMainContent());
+    //rootLayout->addWidget(scrollArea, 1);
 
-    sidebar_->setActiveSection("Home");
+    //sidebar_->setActiveSection("Home");
 }
-
 
 QWidget* HomePage::buildMainContent()
 {
-    auto *container = new QWidget();
-    container->setStyleSheet("background-color: #1D202C;");
+    //auto *container = new QWidget();
+    //container->setStyleSheet("background-color: #1D202C;");
 
-    auto *mainLayout = new QVBoxLayout(container);
-    mainLayout->setContentsMargins(36, 32, 36, 36);
-    mainLayout->setSpacing(24);
+    //auto *mainLayout = new QVBoxLayout(container);
+    //mainLayout->setContentsMargins(36, 32, 36, 36);
+    //mainLayout->setSpacing(24);
 
-    auto *headerLayout = new QHBoxLayout();
+    //auto *headerLayout = new QHBoxLayout();
 
-    auto *titleBox = new QVBoxLayout();
-    titleBox->setSpacing(4);
+    //auto *titleBox = new QVBoxLayout();
+    //titleBox->setSpacing(4);
 
-    greetingLabel_ = new QLabel("Hello User", container);
-    greetingLabel_->setStyleSheet(
-        "font-size: 28px;"
-        "font-weight: 700;"
-        "color: #FFFFFF;"
-        "background: transparent;"
-    );
+    //greetingLabel_ = new QLabel("Hello User", container);
+    //greetingLabel_->setStyleSheet(
+    //    "font-size: 28px;"
+    //    "font-weight: 700;"
+    //    "color: #FFFFFF;"
+    //    "background: transparent;"
+    //);
 
-    titleBox->addWidget(greetingLabel_);
+    //titleBox->addWidget(greetingLabel_);
 
-    auto *joinRemoteBtn = new QPushButton("Join Remote", container);
-    joinRemoteBtn->setCursor(Qt::PointingHandCursor);
-    joinRemoteBtn->setFixedSize(150, 38);
+    //auto *joinRemoteBtn = new QPushButton("Join Remote", container);
+    //joinRemoteBtn->setCursor(Qt::PointingHandCursor);
+    //joinRemoteBtn->setFixedSize(150, 38);
 
-    joinRemoteBtn->setStyleSheet(R"(
-        QPushButton {
-           background-color: #757E93;
-           color: #FFFFFF;
-           border: none;
-           border-radius: 10px;
-           font-size: 13px;
-           font-weight: 700;
-        }
-        QPushButton:hover {
-            background-color: #898ea7;
-        }
-        QPushButton:pressed {
-            background-color: #616777; color: #FFFFFF;
-        }
-    )");
+    //joinRemoteBtn->setStyleSheet(R"(
+        //QPushButton {
+        //   background-color: #757E93;
+        //   color: #FFFFFF;
+        //   border: none;
+        //   border-radius: 10px;
+        //   font-size: 13px;
+        //   font-weight: 700;
+        //}
+        //QPushButton:hover {
+        //    background-color: #898ea7;
+        //}
+        //QPushButton:pressed {
+        //    background-color: #616777;
+        //    color: #FFFFFF;
+        //}
+    //)");
 
     connect(joinRemoteBtn, &QPushButton::clicked, this, &HomePage::joinRemoteRequested);
 
-    headerLayout->addLayout(titleBox);
-    headerLayout->addStretch(1);
-    headerLayout->addWidget(joinRemoteBtn, 0, Qt::AlignVCenter);
+    //headerLayout->addLayout(titleBox);
+    //headerLayout->addStretch(1);
+    //headerLayout->addWidget(joinRemoteBtn, 0, Qt::AlignVCenter);
 
-    mainLayout->addLayout(headerLayout);
+    //mainLayout->addLayout(headerLayout);
     mainLayout->addWidget(buildNowPlayingBanner());
 
+    //auto *sectionHeader = new QHBoxLayout();    
+    //auto *sectionTitle = new QLabel("Progress", container);
+    //sectionTitle->setStyleSheet(
+        //"font-size: 18px;"
+        //"font-weight: 600;"
+        //"color: #FFFFFF;"
+        //"background: transparent;"
+    //);
 
-    auto *sectionHeader = new QHBoxLayout();    
-    auto *sectionTitle = new QLabel("Progress", container);
-    sectionTitle->setStyleSheet(
-        "font-size: 18px;"
-        "font-weight: 600;"
-        "color: #FFFFFF;"
-        "background: transparent;"
-    );
+    //auto *viewAllBtn = new QPushButton("View all activity  ->", container);
+    //viewAllBtn->setCursor(Qt::PointingHandCursor);
 
-    auto *viewAllBtn = new QPushButton("View all activity  ->", container);
-    viewAllBtn->setCursor(Qt::PointingHandCursor);
-
-    viewAllBtn->setStyleSheet(R"(
-        QPushButton {
-           background: transparent;
-           color: #757E93;
-           border: none;
-           font-size: 12px;
-        }
-        QPushButton:hover {
-            color: #C7C9D3;
-        }
-    )");
+    //viewAllBtn->setStyleSheet(R"(
+    //    QPushButton {
+    //       background: transparent;
+    //       color: #757E93;
+    //       border: none;
+    //       font-size: 12px;
+    //    }
+    //    QPushButton:hover {
+    //        color: #C7C9D3;
+    //    }
+    //)");
 
     connect(viewAllBtn, &QPushButton::clicked, this, &HomePage::viewAllActivityRequested);
 
-    sectionHeader->addWidget(sectionTitle);
-    sectionHeader->addStretch(1);
-    sectionHeader->addWidget(viewAllBtn);
+    //sectionHeader->addWidget(sectionTitle);
+    //sectionHeader->addStretch(1);
+    //sectionHeader->addWidget(viewAllBtn);
 
-    mainLayout->addLayout(sectionHeader);
-    mainLayout->addStretch(1);
+    //mainLayout->addLayout(sectionHeader);
+    //mainLayout->addStretch(1);
 
-    return container;
+    //return container;
 }
 
 

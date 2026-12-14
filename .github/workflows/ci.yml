@@ -28,12 +28,9 @@ jobs:
             pkg-config \
             libgl1-mesa-dev \
             libxkbcommon-dev \
-            libgl1-mesa-dev \
-            libxkbcommon-dev \
             libsodium-dev \
             libglib2.0-dev \
-            avahi-utils \
-            libtag1-dev
+            avahi-utils
       
       - name: Install Qt 6.12.0
         uses: jurplel/install-qt-action@v4

@@ -1,4 +1,4 @@
-#include "../../includes/core/AuthManager.hpp"
+#include "core/AuthManager.hpp"
 
 #include <QSqlQuery>
 #include <QSqlError>
@@ -11,6 +11,21 @@
 AuthManager::AuthManager(DatabaseManager& database)
     : database_(database)
 {
+}
+
+void AuthManager::setInstance(AuthManager *instance)
+{
+    s_instance = instance;
+}
+
+AuthManager *AuthManager::create(QQmlEngine *qmlEngine, QJSEngine *jsEngine)
+{
+    Q_UNUSED(qmlEngine)
+    Q_UNUSED(jsEngine)
+    
+    QJSEngine::setObjectOwnership(s_instance, QJSEngine::CppOwnership);
+
+    return s_instance;
 }
 
 bool AuthManager::userExists(const QString& username)
@@ -29,15 +44,15 @@ bool AuthManager::userExists(const QString& username)
     return query.next();
 }
 
-bool AuthManager::registerUser(
+QString AuthManager::registerUser(
     const QString& firstName,
     const QString& lastName,
     const QString& email,
     const QString& username,
-    const QString& password,
-    QString* errorMessage
+    const QString& password
     )
 {
+    QString errorMessage = "";
     QString cleanFirstName = firstName.trimmed();
     QString cleanLastName = lastName.trimmed();
     QString cleanEmail = email.trimmed().toLower();
@@ -47,41 +62,36 @@ bool AuthManager::registerUser(
         cleanLastName.isEmpty() ||
         cleanEmail.isEmpty() ||
         cleanUsername.isEmpty() ||
-        password.isEmpty()) {
+        password.isEmpty())
+    {
 
-        if (errorMessage)
-            *errorMessage = "Please fill in all fields.";
-        return false;
+        return "Please fill in all fields.";
     }
 
     if (cleanUsername.length() < 3 ||
-        cleanUsername.length() > 32) {
+        cleanUsername.length() > 32)
+    {
 
-        if (errorMessage)
-            *errorMessage = "Username must contain between 3 and 32 characters.";
-        return false;
+        return "Username must contain between 3 and 32 characters.";
     }
 
     QRegularExpression emailRegex(
         R"(^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$)"
         );
 
-    if (!emailRegex.match(cleanEmail).hasMatch()) {
-        if (errorMessage)
-            *errorMessage = "Please enter a valid email address.";
-        return false;
+    if (!emailRegex.match(cleanEmail).hasMatch())
+    {
+        return "Please enter a valid email address.";
     }
 
-    if (password.length() < 8) {
-        if (errorMessage)
-            *errorMessage = "Password must contain at least 8 characters.";
-        return false;
+    if (password.length() < 8)
+    {
+        return "Password must contain at least 8 characters.";
     }
 
-    if (userExists(cleanUsername)) {
-        if (errorMessage)
-            *errorMessage = "Username already taken.";
-        return false;
+    if (userExists(cleanUsername))
+    {
+        return "Username already taken.";
     }
 
     QSqlQuery emailQuery(database_.database());
@@ -92,22 +102,19 @@ bool AuthManager::registerUser(
 
     emailQuery.bindValue(":email", cleanEmail);
 
-    if (!emailQuery.exec()) {
-        if (errorMessage)
-            *errorMessage = emailQuery.lastError().text();
-        return false;
+    if (!emailQuery.exec())
+    {
+        return emailQuery.lastError().text();
     }
 
-    if (emailQuery.next()) {
-        if (errorMessage)
-            *errorMessage = "Email address already registered.";
-        return false;
+    if (emailQuery.next())
+    {
+        return "Email address already registered.";
     }
 
-    if (sodium_init() < 0) {
-        if (errorMessage)
-            *errorMessage = "Security initialization failed.";
-        return false;
+    if (sodium_init() < 0)
+    {
+        return "Security initialization failed.";
     }
 
     QByteArray passwordBytes = password.toUtf8();
@@ -119,13 +126,12 @@ bool AuthManager::registerUser(
             static_cast<unsigned long long>(passwordBytes.size()),
             crypto_pwhash_OPSLIMIT_INTERACTIVE,
             crypto_pwhash_MEMLIMIT_INTERACTIVE
-            ) != 0) {
+            ) != 0)
+    {
 
         sodium_memzero(passwordBytes.data(), passwordBytes.size());
 
-        if (errorMessage)
-            *errorMessage = "Could not secure the password.";
-        return false;
+        return "Could not secure the password.";
     }
 
     QSqlQuery query(database_.database());
@@ -158,37 +164,28 @@ bool AuthManager::registerUser(
     sodium_memzero(passwordBytes.data(), passwordBytes.size());
     sodium_memzero(passwordHash, sizeof(passwordHash));
 
-    if (!success) {
-        if (errorMessage)
-            *errorMessage =
-                "Account creation failed: " +
-                query.lastError().text();
-        return false;
+    if (!success)
+    {
+        errorMessage = "Account creation failed: " + query.lastError().text();
     }
-    return true;
+    return errorMessage;
 }
 
-
-bool AuthManager::loginUser(
+QString AuthManager::loginUser(
     const QString& username,
-    const QString& password,
-    QString* errorMessage
+    const QString& password
     )
 {
+    QString errorMessage = "";
     QString cleanUsername = username.trimmed();
 
-    if (cleanUsername.isEmpty() || password.isEmpty()) {
-        if (errorMessage) {
-            *errorMessage = "Please fill out all fields.";
-        }
-        return false;
+    if (cleanUsername.isEmpty() || password.isEmpty())
+    {
+        return "Please fill out all fields.";
     }
 
     if (sodium_init() < 0) {
-        if (errorMessage) {
-            *errorMessage = "Fail to initialize security system";
-        }
-        return false;
+        return "Fail to initialize security system";
     }
 
     QSqlQuery query(database_.database());
@@ -200,20 +197,14 @@ bool AuthManager::loginUser(
 
     query.bindValue(":username", cleanUsername);
 
-    if (!query.exec()) {
-        if (errorMessage) {
-            *errorMessage =
-                "Erreur lors de la vérification du compte : "
-                + query.lastError().text();
-        }
-        return false;
+    if (!query.exec())
+    {
+        return "Error while logging in: " + query.lastError().text();
     }
 
-    if (!query.next()) {
-        if (errorMessage) {
-            *errorMessage = "Incorrect username or password.";
-        }
-        return false;
+    if (!query.next())
+    {
+        return "Incorrect username or password.";
     }
 
     QByteArray storedHash = query.value(0).toString().toLatin1();
@@ -228,11 +219,9 @@ bool AuthManager::loginUser(
 
     sodium_memzero(passwordBytes.data(), passwordBytes.size());
 
-    if (!valid) {
-        if (errorMessage) {
-            *errorMessage = "Incorrect username or password.";
-        }
-        return false;
+    if (!valid)
+    {
+        errorMessage = "Incorrect username or password.";
     }
-    return true;
+    return errorMessage;
 }

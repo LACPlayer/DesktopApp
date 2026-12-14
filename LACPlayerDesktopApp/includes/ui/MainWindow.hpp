@@ -1,6 +1,7 @@
 #ifndef MAINWINDOW_HPP
 #define MAINWINDOW_HPP
 
+/*
 #include <QMainWindow>
 #include <QSqlDatabase>
 
@@ -59,5 +60,6 @@ private:
     PodcastsPage *podcastsPage_;
     SettingsPage *settingsPage_;
 };
+*/
 
 #endif
