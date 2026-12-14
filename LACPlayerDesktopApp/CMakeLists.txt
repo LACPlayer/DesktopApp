@@ -7,7 +7,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(QT_QML_GENERATE_QMLLS_INI ON)
 
-find_package(Qt6 REQUIRED COMPONENTS Core Gui Quick Qml Widgets Sql Network QuickDialogs2)
+find_package(Qt6 REQUIRED COMPONENTS Core Gui Quick Qml Widgets Sql Network QuickDialogs2 Concurrent)
 find_package(PkgConfig REQUIRED)
 
 pkg_check_modules(SODIUM REQUIRED IMPORTED_TARGET libsodium)
@@ -85,22 +85,17 @@ qt_add_qml_module(
         qml/components/Enum.qml
         qml/components/LACTextField.qml
         qml/components/LACScrollView.qml
+        qml/components/LACIconButton.qml
+        qml/components/LACSlider.qml
 
         qml/pages/auth/LoginPage.qml
         qml/pages/auth/RegisterPage.qml
 
         qml/pages/home/HomePage.qml
         qml/pages/home/HomeContent.qml
-)
 
-qt_add_resources(LACPlayer "lacplayer_qml"
-    PREFIX "/"
-    FILES
         qml/pages/music/MusicPage.qml
         qml/pages/music/LACPlaybackBar.qml
-        
-        qml/components/LACIconButton.qml
-        qml/components/LACSlider.qml
 )
 
 target_include_directories(LACPlayer PRIVATE
@@ -116,14 +111,9 @@ target_link_libraries(LACPlayer PRIVATE
     Qt6::Widgets
     Qt6::Sql
     Qt6::Network
-    Qt6::Quick
-    Qt6::Qml
-    Qt6::QuickWidgets
+    Qt6::QuickDialogs2
     Qt6::Concurrent
     PkgConfig::SODIUM
     PkgConfig::GIO
     PkgConfig::TAGLIB
-    Qt6::QuickDialogs2
-    PkgConfig::SODIUM
-    PkgConfig::GIO
 )
