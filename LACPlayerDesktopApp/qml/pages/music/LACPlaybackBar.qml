@@ -48,7 +48,7 @@ Rectangle {
             }
             LACIconButton {
                 anchors.centerIn: parent
-                iconName: "music"
+                iconSource: "qrc:/assets/icons/music.png"
                 enabled: false
                 visible: cover.status !== Image.Ready
                 Accessible.ignored: true
@@ -91,12 +91,12 @@ Rectangle {
             Layout.alignment: Qt.AlignHCenter
             Layout.fillWidth: false
             spacing: centerPanel.width >= 380 ? 24 : 14
-            LACIconButton { iconName: "heart"; hint: "Add to favorites" }
-            LACIconButton { iconName: "shuffle"; hint: "Shuffle" }
-            LACIconButton { iconName: "previous"; hint: "Previous track" }
-            LACIconButton { iconName: "play"; hint: "Play"; primary: true }
-            LACIconButton { iconName: "next"; hint: "Next track" }
-            LACIconButton { iconName: "repeat"; hint: "Repeat" }
+            LACIconButton { iconSource: "qrc:/assets/icons/heart.png"; hint: "Add to favorites"}
+            LACIconButton { iconSource: "qrc:/assets/icons/shuffle.png"; hint: "Shuffle" }
+            LACIconButton { iconSource: "qrc:/assets/icons/previousTrack.png"; hint: "Previous track" }
+            LACIconButton { iconSource: "qrc:/assets/icons/play.png"; hint: "Play"; primary: true }
+            LACIconButton { iconSource: "qrc:/assets/icons/nextTrack.png"; hint: "Next track" }
+            LACIconButton { iconSource: "qrc:/assets/icons/repeat.png"; hint: "Repeat" }
             Item {
                 Layout.preferredWidth: 30
                 Layout.minimumWidth: 30
@@ -147,15 +147,15 @@ Rectangle {
             Layout.alignment: Qt.AlignRight
             Layout.fillWidth: false
             spacing: 9
-            LACIconButton { iconName: "playlist"; hint: "Add to playlist" }
-            LACIconButton { iconName: "queue"; hint: "Add to queue" }
-            LACIconButton { iconName: "more"; hint: "More options" }
+            LACIconButton { iconSource: "qrc:/assets/icons/addToPlaylist.png"; hint: "Add to playlist" }
+            LACIconButton { iconSource: "qrc:/assets/icons/addToQueue.png"; hint: "Add to queue" }
+            LACIconButton { iconSource: "qrc:/assets/icons/more.png"; hint: "More options" }
         }
 
         RowLayout {
             Layout.fillWidth: true
             spacing: 4
-            LACIconButton { iconName: "volume"; hint: "Mute" }
+            LACIconButton { iconSource: "qrc:/assets/icons/volumeOn.png"; hint: "Mute" }
             LACSlider {
                 id: volume
                 Layout.fillWidth: true

@@ -1,13 +1,43 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import LACPlayerModule
+import QtQuick.Dialogs as Dialogs
 import "../../components"
 
 Rectangle {
     id: root
     color: "#1D202C"
 
-    readonly property var tracks: musicPageBridge.tracks
+    readonly property var tracks: MusicManager.tracks
+     property bool pageReady: false
+
+    Component.onCompleted: {
+        pageReady = true
+
+        if (visible)
+            MusicManager.refreshTracks()
+    }
+
+    onVisibleChanged: {
+        if (pageReady && visible)
+            MusicManager.refreshTracks()
+    }
+
+    Dialogs.MessageDialog {
+        id: musicDialog
+        buttons: Dialogs.MessageDialog.Ok
+    }
+
+    Connections {
+        target: MusicManager
+
+        function onNotificationRequested(title, message) {
+            musicDialog.title = title
+            musicDialog.text = message
+            musicDialog.open()
+        }
+    }
 
     ColumnLayout {
         anchors.top: parent.top
@@ -35,13 +65,13 @@ Rectangle {
                 id: scanButton
 
                 text: "Scan Music"
-                enabled: !musicPageBridge.scanning
+                enabled: !MusicManager.scanning
                 Layout.preferredWidth: 130
                 Layout.preferredHeight: 38
                 font.bold: true
                 hoverEnabled: true
                 Accessible.name: text
-                onClicked: musicPageBridge.scanMusic()
+                onClicked: MusicManager.scanMusic()
                 Keys.onDownPressed: {
                     if (musicGrid.count > 0) {
                         if (musicGrid.currentIndex < 0)
@@ -213,7 +243,7 @@ Rectangle {
                 anchors.centerIn: parent
                 width: parent.width
                 visible: musicGrid.count === 0
-                text: musicPageBridge.scanning ? "Scanning your music sources..."
+                text: MusicManager.scanning ? "Scanning your music sources..."
                       : "Your music library is empty.\nGo to Settings to add your music folders."
                 color: "#757E93"
                 font.family: "Arial"

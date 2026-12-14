@@ -1,4 +1,4 @@
-#include "../../includes/core/MusicManager.hpp"
+#include "core/musicManager/MusicManager.hpp"
 
 #include <QCryptographicHash>
 #include <QBuffer>
@@ -33,177 +33,218 @@
 #include <taglib/tpropertymap.h>
 #include <taglib/vorbisfile.h>
 #include <taglib/xiphcomment.h>
+#include <QtConcurrent/QtConcurrentRun>
+#include <QUrl>
+#include <QUuid>
+#include <QVariantMap>
+#include "core/musicManager/MusicUtils.hpp"
 
-namespace
+using MusicUtils::ScannedFile;
+using MusicUtils::folderCover;
+using MusicUtils::isAudioFile;
+using MusicUtils::nullIfEmpty;
+using MusicUtils::nullIfZero;
+using MusicUtils::readTrack;
+using MusicUtils::run;
+using MusicUtils::setError;
+
+
+MusicManager::MusicManager(const QSqlDatabase &database, const QString &coverCacheDir)
+    : QObject(nullptr),
+      database_(database),
+      coverCacheDir_(coverCacheDir.isEmpty()
+          ? QStandardPaths::writableLocation(QStandardPaths::CacheLocation)
+                + "/covers"
+          : coverCacheDir)
 {
-const QStringList kAudioExtensions = {
-    "mp3", "flac", "m4a", "mp4", "wav", "ogg", "oga", "opus", "aac", "wma", "aiff", "aif"
-};
+    connect(
+        &scanWatcher_,
+        &QFutureWatcher<QString>::finished,
+        this,
+        [this]() {
+            const QString error = scanWatcher_.result();
 
-const QStringList kFolderCoverNames = {
-    "cover.jpg", "cover.png", "folder.jpg", "folder.png", "front.jpg", "front.png", "album.jpg"
-};
+            scanning_ = false;
+            emit scanningChanged();
 
-bool isAudioFile(const QString &path)
-{
-    return kAudioExtensions.contains(QFileInfo(path).suffix().toLower());
+            const bool refreshed = refreshTracks();
+
+            if (!error.isEmpty()) {
+                emit notificationRequested("Scan Failed", error);
+            } else if (refreshed) {
+                emit notificationRequested(
+                    "Scan Completed",
+                    "Your music library has been successfully updated."
+                );
+            }
+        }
+    );
 }
 
-struct TagPath
+MusicManager::~MusicManager()
 {
-#ifdef Q_OS_WIN
-    explicit TagPath(const QString &path) : path_(path) {}
-    TagLib::FileName get() const { return reinterpret_cast<const wchar_t *>(path_.utf16()); }
-    QString path_;
-#else
-    explicit TagPath(const QString &path) : path_(QFile::encodeName(path)) {}
-    TagLib::FileName get() const { return path_.constData(); }
-    QByteArray path_;
-#endif
-};
+    scanWatcher_.waitForFinished();
 
-QString toQString(const TagLib::String &value)
-{
-    return QString::fromUtf8(value.toCString(true)).trimmed();
+    if (s_instance == this)
+        s_instance = nullptr;
 }
 
-QByteArray toByteArray(const TagLib::ByteVector &data)
+MusicManager *MusicManager::create(QQmlEngine *qmlEngine, QJSEngine *jsEngine)
 {
-    return QByteArray(data.data(), static_cast<qsizetype>(data.size()));
+    Q_UNUSED(jsEngine);
+
+    if (!s_instance)
+        qFatal("MusicManager::setInstance must be called before loading QML.");
+
+    if (qmlEngine->thread() != s_instance->thread())
+        qFatal("MusicManager and the QML engine must use the same thread.");
+    
+    QJSEngine::setObjectOwnership(s_instance, QJSEngine::CppOwnership);
+    
+    return s_instance;
 }
 
-QByteArray firstXiphPicture(TagLib::Ogg::XiphComment *comment)
+void MusicManager::setInstance(MusicManager *instance)
 {
-    if (!comment || comment->pictureList().isEmpty())
-        return {};
-    return toByteArray(comment->pictureList().front()->data());
+    s_instance = instance;
 }
 
-QByteArray embeddedCover(TagLib::File *file)
+QVariantList MusicManager::tracks() const
 {
-    if (auto *mpeg = dynamic_cast<TagLib::MPEG::File *>(file)) {
-        if (!mpeg->ID3v2Tag())
-            return {};
-        const auto frames = mpeg->ID3v2Tag()->frameList("APIC");
-        if (frames.isEmpty())
-            return {};
-        auto *picture = dynamic_cast<TagLib::ID3v2::AttachedPictureFrame *>(frames.front());
-        return picture ? toByteArray(picture->picture()) : QByteArray();
-    }
-
-    if (auto *flac = dynamic_cast<TagLib::FLAC::File *>(file)) {
-        const auto pictures = flac->pictureList();
-        return pictures.isEmpty() ? QByteArray() : toByteArray(pictures.front()->data());
-    }
-
-    if (auto *mp4 = dynamic_cast<TagLib::MP4::File *>(file)) {
-        if (!mp4->tag() || !mp4->tag()->contains("covr"))
-            return {};
-        const auto covers = mp4->tag()->item("covr").toCoverArtList();
-        return covers.isEmpty() ? QByteArray() : toByteArray(covers.front().data());
-    }
-
-    if (auto *vorbis = dynamic_cast<TagLib::Ogg::Vorbis::File *>(file))
-        return firstXiphPicture(vorbis->tag());
-
-    if (auto *opus = dynamic_cast<TagLib::Ogg::Opus::File *>(file))
-        return firstXiphPicture(opus->tag());
-
-    return {};
+    return tracks_;
 }
 
-QByteArray folderCover(const QString &folderPath)
+bool MusicManager::scanning() const
 {
-    const QDir folder(folderPath);
-    const QStringList candidates = folder.entryList(kFolderCoverNames, QDir::Files);
-
-    if (candidates.isEmpty())
-        return {};
-
-    QFile file(folder.filePath(candidates.first()));
-    return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+    return scanning_;
 }
 
-struct ScannedFile
+bool MusicManager::refreshTracks()
 {
-    MusicTrack track;
-    QByteArray cover;
-    QString lyrics;
-};
-
-bool readTrack(const QString &path, ScannedFile &out)
-{
-    const TagPath tagPath(path);
-    TagLib::FileRef fileRef(tagPath.get());
-
-    if (fileRef.isNull())
+    if (scanning_)
         return false;
 
-    MusicTrack &track = out.track;
-    track.filePath = path;
+    QString error;
+    const QList<MusicTrack> library = getAllTracks(0, &error);
 
-    if (TagLib::Tag *tag = fileRef.tag()) {
-        track.title = toQString(tag->title());
-        track.artist = toQString(tag->artist());
-        track.album = toQString(tag->album());
-        track.genre = toQString(tag->genre());
-        track.year = static_cast<int>(tag->year());
-        track.trackNumber = static_cast<int>(tag->track());
+    if (!error.isEmpty()) {
+        emit notificationRequested("Music Library", error);
+        return false;
     }
 
-    const TagLib::PropertyMap properties = fileRef.file()->properties();
-    const auto firstValue = [&properties](const char *key) {
-        if (!properties.contains(key))
-            return QString();
-        const TagLib::StringList values = properties[key];
-        return values.isEmpty() ? QString() : toQString(values.front());
-    };
+    QVariantList result;
+    result.reserve(library.size());
 
-    track.albumArtist = firstValue("ALBUMARTIST");
-    out.lyrics = firstValue("LYRICS");
+    for (const MusicTrack &track : library) {
+        const int seconds = qMax(0, track.durationMs) / 1000;
 
-    if (TagLib::AudioProperties *audio = fileRef.audioProperties())
-        track.durationMs = audio->lengthInMilliseconds();
+        const QString duration = QString("%1:%2")
+            .arg(seconds / 60)
+            .arg(seconds % 60, 2, 10, QLatin1Char('0'));
 
-    if (track.title.isEmpty())
-        track.title = QFileInfo(path).completeBaseName();
+        const QString coverUrl = track.coverPath.isEmpty()
+            ? QString()
+            : QUrl::fromLocalFile(track.coverPath)
+                  .toString(QUrl::FullyEncoded);
 
-    out.cover = embeddedCover(fileRef.file());
+        QVariantMap item;
+        item.insert("id", track.id);
+        item.insert("title", track.title);
+        item.insert("artist", track.artist);
+        item.insert("album", track.album);
+        item.insert("genre", track.genre);
+        item.insert("duration", duration);
+        item.insert("durationMs", track.durationMs);
+        item.insert("filePath", track.filePath);
+        item.insert("coverImageUrl", coverUrl);
+
+        result.append(item);
+    }
+    tracks_ = result;
+    emit tracksChanged();
+
     return true;
 }
 
-bool run(QSqlQuery &query, QString *errorMessage)
+void MusicManager::scanMusic()
 {
-    if (query.exec())
-        return true;
-    if (errorMessage)
-        *errorMessage = query.lastError().text();
-    return false;
-}
+    if (scanning_)
+        return;
 
-void setError(QString *errorMessage, const QString &text)
-{
-    if (errorMessage)
-        *errorMessage = text;
-}
+    const QString databasePath = database_.databaseName();
+    const QString coverDirectory = coverCacheDir_;
 
-QVariant nullIfEmpty(const QString &value)
-{
-    return value.isEmpty() ? QVariant() : QVariant(value);
-}
+    scanning_ = true;
+    emit scanningChanged();
 
-QVariant nullIfZero(int value)
-{
-    return value > 0 ? QVariant(value) : QVariant();
-}
-}
+    scanWatcher_.setFuture(QtConcurrent::run(
+        [databasePath, coverDirectory]() -> QString {
+            const QString connectionName =
+                "music-scan-"
+                + QUuid::createUuid().toString(QUuid::WithoutBraces);
 
-MusicManager::MusicManager(const QSqlDatabase &database, const QString &coverCacheDir)
-    : database_(database),
-      coverCacheDir_(coverCacheDir.isEmpty()
-          ? QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + "/covers"
-          : coverCacheDir)
-{
+            QString error;
+
+            {
+                QSqlDatabase scanDatabase =
+                    QSqlDatabase::addDatabase("QSQLITE", connectionName);
+
+                scanDatabase.setDatabaseName(databasePath);
+                scanDatabase.setConnectOptions(
+                    "QSQLITE_BUSY_TIMEOUT=5000"
+                );
+
+                if (!scanDatabase.open()) {
+                    error = scanDatabase.lastError().text();
+                } else {
+                    const auto performScan = [&]() -> QString {
+                        QSqlQuery query(scanDatabase);
+
+                        if (!query.exec("PRAGMA foreign_keys = ON"))
+                            return query.lastError().text();
+
+                        if (!query.exec(
+                                "SELECT COUNT(*) FROM music_sources"))
+                            return query.lastError().text();
+
+                        if (!query.next())
+                            return QStringLiteral(
+                                "Unable to read music sources."
+                            );
+
+                        if (query.value(0).toInt() == 0)
+                            return QStringLiteral(
+                                "No music folders have been configured."
+                            );
+
+                        query.finish();
+
+                        MusicManager scanner(
+                            scanDatabase,
+                            coverDirectory
+                        );
+
+                        QString scanError;
+
+                        if (!scanner.scanAllSources(
+                                &scanError, nullptr, true)) {
+                            return scanError.isEmpty()
+                                ? QStringLiteral("Music scan failed.")
+                                : scanError;
+                        }
+
+                        return {};
+                    };
+
+                    error = performScan();
+                    scanDatabase.close();
+                }
+            }
+
+            QSqlDatabase::removeDatabase(connectionName);
+            return error;
+        }
+    ));
 }
 
 bool MusicManager::addMusicSource(const QString &folderPath, QString *errorMessage)
@@ -530,228 +571,4 @@ QList<MusicTrack> MusicManager::getAllTracks(int userId, QString *errorMessage) 
     }
 
     return tracks;
-}
-
-QList<LyricLine> MusicManager::lyrics(int trackId) const
-{
-    QSqlQuery query(database_);
-    query.prepare("SELECT file_path, lyrics FROM music_tracks WHERE id = :id");
-    query.bindValue(":id", trackId);
-
-    if (!query.exec() || !query.next())
-        return {};
-
-    QString text = query.value(1).toString();
-
-    if (text.trimmed().isEmpty()) {
-        const QFileInfo info(query.value(0).toString());
-
-        for (const char *suffix : {"lrc", "txt"}) {
-            QFile file(info.dir().filePath(info.completeBaseName() + '.' + QLatin1String(suffix)));
-            if (file.open(QIODevice::ReadOnly | QIODevice::Text)) {
-                text = QString::fromUtf8(file.readAll());
-                break;
-            }
-        }
-    }
-
-    return parseLyrics(text);
-}
-
-QList<LyricLine> MusicManager::parseLyrics(const QString &text)
-{
-    static const QRegularExpression timestamp(R"(^\[(\d+):(\d{1,2})(?:[.:](\d{1,3}))?\])");
-    static const QRegularExpression metadata(R"(^\[[A-Za-z]+:.*\]$)");
-
-    QList<LyricLine> lines;
-    bool synced = false;
-
-    for (QString line : text.split('\n')) {
-        line = line.trimmed();
-        QList<qint64> times;
-
-        for (auto match = timestamp.match(line); match.hasMatch(); match = timestamp.match(line)) {
-            const QString fraction = match.captured(3).leftJustified(3, '0');
-            times << match.captured(1).toLongLong() * 60000
-                   + match.captured(2).toLongLong() * 1000
-                   + fraction.toLongLong();
-            line = line.mid(match.capturedLength()).trimmed();
-        }
-
-        if (!times.isEmpty()) {
-            synced = true;
-            for (qint64 time : times)
-                lines.append({time, line});
-        } else if (!metadata.match(line).hasMatch()) {
-            lines.append({-1, line});
-        }
-    }
-
-    if (synced) {
-        lines.removeIf([](const LyricLine &l) { return l.timeMs < 0; });
-        std::stable_sort(lines.begin(), lines.end(),
-                         [](const LyricLine &a, const LyricLine &b) { return a.timeMs < b.timeMs; });
-    }
-
-    while (!lines.isEmpty() && lines.first().text.isEmpty())
-        lines.removeFirst();
-    while (!lines.isEmpty() && lines.last().text.isEmpty())
-        lines.removeLast();
-
-    return lines;
-}
-
-bool MusicManager::execUserTrack(const QString &sql, int userId, int trackId)
-{
-    QSqlQuery query(database_);
-    query.prepare(sql);
-    query.bindValue(":user", userId);
-    query.bindValue(":track", trackId);
-    return query.exec();
-}
-
-bool MusicManager::setFavorite(int userId, int trackId, bool favorite)
-{
-    return execUserTrack(favorite
-        ? "INSERT OR IGNORE INTO music_favorites (user_id, track_id) VALUES (:user, :track)"
-        : "DELETE FROM music_favorites WHERE user_id = :user AND track_id = :track",
-        userId, trackId);
-}
-
-bool MusicManager::setPlayed(int userId, int trackId, bool played)
-{
-    return execUserTrack(played
-        ? "INSERT OR IGNORE INTO music_history (user_id, track_id, play_count, last_played) "
-          "VALUES (:user, :track, 1, CURRENT_TIMESTAMP)"
-        : "DELETE FROM music_history WHERE user_id = :user AND track_id = :track",
-        userId, trackId);
-}
-
-bool MusicManager::recordPlay(int userId, int trackId)
-{
-    return execUserTrack(R"(
-        INSERT INTO music_history (user_id, track_id, play_count, last_played)
-        VALUES (:user, :track, 1, CURRENT_TIMESTAMP)
-        ON CONFLICT(user_id, track_id) DO UPDATE SET
-            play_count = play_count + 1,
-            last_played = CURRENT_TIMESTAMP
-    )", userId, trackId);
-}
-
-bool MusicManager::saveResume(int userId, int trackId, qint64 positionMs)
-{
-    QSqlQuery query(database_);
-    query.prepare("INSERT OR REPLACE INTO music_resume (user_id, track_id, position_ms, updated_at) "
-                  "VALUES (:user, :track, :position, CURRENT_TIMESTAMP)");
-    query.bindValue(":user", userId);
-    query.bindValue(":track", trackId);
-    query.bindValue(":position", positionMs);
-    return query.exec();
-}
-
-bool MusicManager::loadResume(int userId, int &trackId, qint64 &positionMs) const
-{
-    QSqlQuery query(database_);
-    query.prepare("SELECT track_id, position_ms FROM music_resume WHERE user_id = :user");
-    query.bindValue(":user", userId);
-
-    if (!query.exec() || !query.next())
-        return false;
-
-    trackId = query.value(0).toInt();
-    positionMs = query.value(1).toLongLong();
-    return true;
-}
-
-QList<MusicPlaylist> MusicManager::playlists(int userId) const
-{
-    QList<MusicPlaylist> result;
-    QSqlQuery query(database_);
-
-    query.prepare(R"(
-        SELECT p.id, p.name, COUNT(pt.track_id)
-        FROM music_playlists p
-        LEFT JOIN music_playlist_tracks pt ON pt.playlist_id = p.id
-        WHERE p.user_id = :user
-        GROUP BY p.id
-        ORDER BY p.name COLLATE NOCASE
-    )");
-    query.bindValue(":user", userId);
-
-    if (query.exec()) {
-        while (query.next())
-            result.append({query.value(0).toInt(), query.value(1).toString(), query.value(2).toInt()});
-    }
-
-    return result;
-}
-
-QList<int> MusicManager::playlistTrackIds(int playlistId) const
-{
-    QList<int> ids;
-    QSqlQuery query(database_);
-
-    query.prepare("SELECT track_id FROM music_playlist_tracks WHERE playlist_id = :id ORDER BY position");
-    query.bindValue(":id", playlistId);
-
-    if (query.exec()) {
-        while (query.next())
-            ids.append(query.value(0).toInt());
-    }
-
-    return ids;
-}
-
-int MusicManager::createPlaylist(int userId, const QString &name, QString *errorMessage)
-{
-    const QString trimmed = name.trimmed();
-
-    if (trimmed.isEmpty()) {
-        setError(errorMessage, "Please enter a playlist name.");
-        return 0;
-    }
-
-    QSqlQuery query(database_);
-    query.prepare("INSERT INTO music_playlists (user_id, name) VALUES (:user, :name)");
-    query.bindValue(":user", userId);
-    query.bindValue(":name", trimmed);
-
-    if (!query.exec()) {
-        setError(errorMessage, QString("A playlist named \"%1\" already exists.").arg(trimmed));
-        return 0;
-    }
-
-    return query.lastInsertId().toInt();
-}
-
-bool MusicManager::deletePlaylist(int userId, int playlistId)
-{
-    QSqlQuery query(database_);
-    query.prepare("DELETE FROM music_playlists WHERE id = :id AND user_id = :user");
-    query.bindValue(":id", playlistId);
-    query.bindValue(":user", userId);
-    return query.exec();
-}
-
-bool MusicManager::addToPlaylist(int playlistId, int trackId)
-{
-    QSqlQuery query(database_);
-    query.prepare(R"(
-        INSERT OR IGNORE INTO music_playlist_tracks (playlist_id, track_id, position)
-        SELECT :playlist, :track, COALESCE(MAX(position), 0) + 1
-        FROM music_playlist_tracks WHERE playlist_id = :playlist2
-    )");
-    query.bindValue(":playlist", playlistId);
-    query.bindValue(":track", trackId);
-    query.bindValue(":playlist2", playlistId);
-    return query.exec();
-}
-
-bool MusicManager::removeFromPlaylist(int playlistId, int trackId)
-{
-    QSqlQuery query(database_);
-    query.prepare("DELETE FROM music_playlist_tracks WHERE playlist_id = :playlist AND track_id = :track");
-    query.bindValue(":playlist", playlistId);
-    query.bindValue(":track", trackId);
-    return query.exec();
 }

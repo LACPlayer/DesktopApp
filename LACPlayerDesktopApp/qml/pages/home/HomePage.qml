@@ -161,22 +161,25 @@ Page {
             }
 
             //MusicContent {}
-            LACScrollView {
-                id: musicPageScrollView
+            // LACScrollView {
+            //     id: musicPageScrollView
 
-                contentHeight: musicPageContentColumn.implicitHeight
+            //     contentHeight: musicPageContentColumn.implicitHeight
 
-                ColumnLayout {
-                    id: musicPageContentColumn
+            //     ColumnLayout {
+            //         id: musicPageContentColumn
 
-                    width: musicPageScrollView.availableWidth
-                    spacing: 16
+            //         width: musicPageScrollView.availableWidth
+            //         spacing: 16
 
-                    Label {
-                        text: "Music Page"
-                        color: "white"
-                    }
-                }
+            //         Label {
+            //             text: "Music Page"
+            //             color: "white"
+            //         }
+            //     }
+            // }
+            MusicPage {
+                id: musicPageContent
             }
 
             //PodcastsContent {}
