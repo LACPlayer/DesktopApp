@@ -1,0 +1,3 @@
+[submodule "InternalAPI"]
+	path = InternalAPI
+	url = git@github.com:LACPlayer/Server.git

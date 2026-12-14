@@ -10,7 +10,8 @@ cd "$PROJECT_DIR"
 
 configure() {
     echo "CMake configuration"
-    cmake -S . -B "$BUILD_DIR" -DCMAKE_BUILD_TYPE=Debug
+    local prefix="${CMAKE_PREFIX_PATH:-/home/$USER/Qt/6.12.0/gcc_64}"
+    cmake -S . -B "$BUILD_DIR" -DCMAKE_PREFIX_PATH="$prefix" -DCMAKE_BUILD_TYPE=Debug
 }
 
 build() {
@@ -47,6 +48,7 @@ case "$1" in
         build
         ;;
     all)
+        clean
         configure
         build
         ;;
