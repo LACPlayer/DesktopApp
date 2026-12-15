@@ -91,14 +91,9 @@ MusicManager::~MusicManager()
 
 MusicManager *MusicManager::create(QQmlEngine *qmlEngine, QJSEngine *jsEngine)
 {
+    Q_UNUSED(qmlEngine);
     Q_UNUSED(jsEngine);
 
-    if (!s_instance)
-        qFatal("MusicManager::setInstance must be called before loading QML.");
-
-    if (qmlEngine->thread() != s_instance->thread())
-        qFatal("MusicManager and the QML engine must use the same thread.");
-    
     QJSEngine::setObjectOwnership(s_instance, QJSEngine::CppOwnership);
     
     return s_instance;

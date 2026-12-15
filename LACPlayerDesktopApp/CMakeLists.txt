@@ -7,12 +7,13 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(QT_QML_GENERATE_QMLLS_INI ON)
 
-find_package(Qt6 REQUIRED COMPONENTS Core Gui Quick Qml Widgets Sql Network QuickDialogs2 Concurrent)
+find_package(Qt6 REQUIRED COMPONENTS Core Gui Quick Qml Widgets Sql Network QuickDialogs2 Concurrent) #OpenGL
 find_package(PkgConfig REQUIRED)
 
 pkg_check_modules(SODIUM REQUIRED IMPORTED_TARGET libsodium)
 pkg_check_modules(GIO REQUIRED IMPORTED_TARGET gio-2.0)
 pkg_check_modules(TAGLIB REQUIRED IMPORTED_TARGET taglib)
+pkg_check_modules(MPV REQUIRED IMPORTED_TARGET mpv)
 
 qt_standard_project_setup(REQUIRES 6.8)
 
@@ -35,13 +36,12 @@ qt_add_executable(
     includes/core/PodcastManager.hpp
     includes/core/PodcastFeedParser.hpp
     includes/core/SerieManager.hpp
-
     includes/core/musicManager/MusicManager.hpp
     includes/core/musicManager/MusicPlaylistManager.hpp
     includes/core/musicManager/MusicProfileManager.hpp
     includes/core/musicManager/MusicStruct.hpp
     includes/core/musicManager/MusicUtils.hpp
-
+    includes/core/PlayerManager.hpp
 
     src/core/DatabaseManager.cpp
     src/core/AuthManager.cpp
@@ -52,11 +52,11 @@ qt_add_executable(
     src/core/PodcastManager.cpp
     src/core/PodcastFeedParser.cpp
     src/core/SerieManager.cpp
-
     src/core/musicManager/MusicManager.cpp
     src/core/musicManager/MusicPlaylistManager.cpp
     src/core/musicManager/MusicProfileManager.cpp
     src/core/musicManager/MusicUtils.cpp
+    src/core/PlayerManager.cpp
 )
 
 qt_add_qml_module(
@@ -115,7 +115,9 @@ target_link_libraries(LACPlayer PRIVATE
     Qt6::Network
     Qt6::QuickDialogs2
     Qt6::Concurrent
+    # Qt6::OpenGL
     PkgConfig::SODIUM
     PkgConfig::GIO
     PkgConfig::TAGLIB
+    PkgConfig::MPV  
 )
