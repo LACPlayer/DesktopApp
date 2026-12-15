@@ -1,16 +1,36 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-import "../../components"
+import LACPlayerModule
 
 Rectangle {
     id: bar
 
-    property string trackTitle: "No track selected"
-    property string trackArtist: "Select a track"
-    property url coverSource: ""
-    property string elapsedText: "0:00"
-    property string durationText: "0:00"
+    readonly property string trackTitle:
+        PlayerManager.hasMedia ? PlayerManager.title : "No track selected"
+    readonly property string trackArtist:
+        PlayerManager.hasMedia ? (PlayerManager.artist || "Unknown artist") : "Select a track"
+    readonly property url coverSource: PlayerManager.cover
+    readonly property string elapsedText:
+        formatTime(positionSlider.pressed ? positionSlider.value : PlayerManager.position)
+    readonly property string durationText: formatTime(PlayerManager.duration)
+    property real volumeBeforeMute: 0.6
+
+    function formatTime(milliseconds) {
+        const totalS = Math.max(0, Math.floor(milliseconds / 1000))
+        const h = Math.floor(totalS / 3600)
+        const m = Math.floor((totalS % 3600) / 60)
+        const s = totalS % 60
+
+        const sText = s < 10 ? "0" + s : String(s)
+
+        if (h > 0) {
+            const mText = m < 10 ? "0" + m : String(m)
+            return h + ":" + mText + ":" + sText
+        }
+
+        return m + ":" + sText
+    }
 
     implicitHeight: 112
     color: "#191C27"
@@ -94,7 +114,13 @@ Rectangle {
             LACIconButton { iconSource: "qrc:/assets/icons/heart.png"; hint: "Add to favorites"}
             LACIconButton { iconSource: "qrc:/assets/icons/shuffle.png"; hint: "Shuffle" }
             LACIconButton { iconSource: "qrc:/assets/icons/previousTrack.png"; hint: "Previous track" }
-            LACIconButton { iconSource: "qrc:/assets/icons/play.png"; hint: "Play"; primary: true }
+            LACIconButton {
+                iconSource: PlayerManager.playing ? "qrc:/assets/icons/pause.png" : "qrc:/assets/icons/play.png"
+                hint: PlayerManager.playing ? "Pause" : "Play"
+                primary: true
+                enabled: PlayerManager.ready && PlayerManager.hasMedia && !PlayerManager.loading
+                onClicked: PlayerManager.togglePlayback()
+            }
             LACIconButton { iconSource: "qrc:/assets/icons/nextTrack.png"; hint: "Next track" }
             LACIconButton { iconSource: "qrc:/assets/icons/repeat.png"; hint: "Repeat" }
             Item {
@@ -119,9 +145,26 @@ Rectangle {
                 font.pixelSize: 10
             }
             LACSlider {
+                id: positionSlider
+
                 Layout.fillWidth: true
-                value: 0
+
+                from: 0
+                to: Math.max(1, PlayerManager.duration)
+                stepSize: 1000
+                live: true
+
+                enabled: PlayerManager.ready && PlayerManager.seekable && !PlayerManager.loading && PlayerManager.duration > 0
                 Accessible.name: "Playback position"
+                onMoved: PlayerManager.seek(Math.round(value))
+
+                Binding {
+                    target: positionSlider
+                    property: "value"
+                    value: PlayerManager.position
+                    when: !positionSlider.pressed
+                    restoreMode: Binding.RestoreNone
+                }
             }
             Text {
                 Layout.preferredWidth: 42
@@ -155,12 +198,42 @@ Rectangle {
         RowLayout {
             Layout.fillWidth: true
             spacing: 4
-            LACIconButton { iconSource: "qrc:/assets/icons/volumeOn.png"; hint: "Mute" }
+
+            LACIconButton {
+                iconSource: PlayerManager.volume > 0 ? "qrc:/assets/icons/volumeOn.png" : "qrc:/assets/icons/volumeOff.png"
+                hint: PlayerManager.volume > 0 ? "Mute" : "Unmute"
+                enabled: PlayerManager.ready
+                opacity: PlayerManager.volume > 0 ? 1 : 0.5
+
+                onClicked: {
+                    if (PlayerManager.volume > 0) {
+                        bar.volumeBeforeMute = PlayerManager.volume
+                        PlayerManager.setVolume(0)
+                    } else {
+                        PlayerManager.setVolume(bar.volumeBeforeMute)
+                    }
+                }
+            }
+
             LACSlider {
                 id: volume
+
                 Layout.fillWidth: true
-                value: 70
+                from: 0
+                to: 100
+                stepSize: 1
+                enabled: PlayerManager.ready
                 Accessible.name: "Volume"
+                onMoved: PlayerManager.setVolume(value / 100)
+
+                Binding {
+                    target: volume
+                    property: "value"
+                    value: PlayerManager.volume * 100
+                    when: !volume.pressed
+                    restoreMode: Binding.RestoreNone
+                }
+
                 ToolTip.visible: hovered || pressed
                 ToolTip.text: Math.round(value) + "%"
             }

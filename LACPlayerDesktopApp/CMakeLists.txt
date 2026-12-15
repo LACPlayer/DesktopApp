@@ -71,6 +71,7 @@ qt_add_qml_module(
         qml/components/LACScrollView.qml
         qml/components/LACIconButton.qml
         qml/components/LACSlider.qml
+        qml/components/LACPlaybackBar.qml
 
         qml/pages/auth/LoginPage.qml
         qml/pages/auth/RegisterPage.qml
@@ -79,7 +80,6 @@ qt_add_qml_module(
         qml/pages/home/HomeContent.qml
 
         qml/pages/music/MusicPage.qml
-        qml/pages/music/LACPlaybackBar.qml
 )
 
 qt_add_resources(LACPlayer "lacplayer_icons"
@@ -97,6 +97,7 @@ qt_add_resources(LACPlayer "lacplayer_icons"
     assets/icons/volumeOff.png
     assets/icons/play.png
     assets/icons/music.png
+    assets/icons/pause.png
 )
 
 target_include_directories(LACPlayer PRIVATE

@@ -89,6 +89,7 @@ private:
     void resetPlayback();
     void resetPlayer(const QString &message);
     void commandError(const Command &command, int error);
+    bool videoMode_ = true;
 
     static inline PlayerManager *s_instance = nullptr;
     mpv_handle *mpv_ = nullptr;

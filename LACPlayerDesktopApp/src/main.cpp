@@ -19,7 +19,6 @@ int main(int argc, char *argv[])
     QApplication app(argc, argv);
 
     std::setlocale(LC_NUMERIC, "C");
-    QQmlApplicationEngine engine;
 
     QCoreApplication::setOrganizationName("LACPlayer");
     QCoreApplication::setApplicationName("LACPlayer");
@@ -47,6 +46,8 @@ int main(int argc, char *argv[])
 
     MusicManager musicManager(database.database());
     MusicManager::setInstance(&musicManager);
+
+    QQmlApplicationEngine engine;
 
     //MainWindow window(authManager, database.database());
     //window.show();

@@ -133,6 +133,7 @@ void PlayerManager::open(const QUrl &source, const QVariantMap &metadata, bool v
     waitingForStop_ = false;
     source_ = source;
     metadata_ = metadata;
+    videoMode_ = videoMode;
     if (metadata_.value("title").toString().isEmpty())
         metadata_.insert("title", source.fileName());
     loading_ = true;
@@ -343,7 +344,7 @@ void PlayerManager::play()
     if (!ready() || !hasMedia())
         return;
     if (!loaded_ && !loading_) {
-        open(source_, metadata_);
+        open(source_, metadata_, videoMode_);
         return;
     }
     pauseRequested_ = false;

@@ -39,6 +39,16 @@ Rectangle {
         }
     }
 
+    Connections {
+        target: PlayerManager
+
+        function onErrorOccurred(message) {
+            musicDialog.title = "Playback Error"
+            musicDialog.text = message
+            musicDialog.open()
+        }
+    }
+
     ColumnLayout {
         anchors.top: parent.top
         anchors.left: parent.left
@@ -230,6 +240,16 @@ Rectangle {
                             onClicked: {
                                 musicGrid.currentIndex = tile.index
                                 musicGrid.forceActiveFocus()
+
+                                PlayerManager.open(
+                                    tile.modelData.fileUrl,
+                                    {
+                                        "title": tile.modelData.title,
+                                        "artist": tile.modelData.artist,
+                                        "coverImageUrl": tile.modelData.coverImageUrl
+                                    },
+                                    false
+                                )
                             }
                         }
                         ToolTip.visible: cardMouse.containsMouse
