@@ -5,7 +5,7 @@
 #include <cmath>
 #include <limits>
 #include <QByteArray>  
-#include <qt6/QtCore/qglobal.h>
+#include <QtCore/qglobal.h>
 
 namespace {
 QString mpvError(int code)
