@@ -6,6 +6,17 @@ import LACPlayerModule
 Rectangle {
     id: bar
 
+    property bool canGoPrevious: false
+    property bool canGoNext: false
+    property bool shuffleEnabled: false
+    property bool canChangeOrder: false
+    property int repeatMode: 0
+
+    signal shuffleRequested()
+    signal repeatRequested()
+    signal previousRequested()
+    signal nextRequested()
+
     readonly property string trackTitle:
         PlayerManager.hasMedia ? PlayerManager.title : "No track selected"
     readonly property string trackArtist:
@@ -15,22 +26,6 @@ Rectangle {
         formatTime(positionSlider.pressed ? positionSlider.value : PlayerManager.position)
     readonly property string durationText: formatTime(PlayerManager.duration)
     property real volumeBeforeMute: 0.6
-
-    function formatTime(milliseconds) {
-        const totalS = Math.max(0, Math.floor(milliseconds / 1000))
-        const h = Math.floor(totalS / 3600)
-        const m = Math.floor((totalS % 3600) / 60)
-        const s = totalS % 60
-
-        const sText = s < 10 ? "0" + s : String(s)
-
-        if (h > 0) {
-            const mText = m < 10 ? "0" + m : String(m)
-            return h + ":" + mText + ":" + sText
-        }
-
-        return m + ":" + sText
-    }
 
     implicitHeight: 112
     color: "#191C27"
@@ -112,8 +107,29 @@ Rectangle {
             Layout.fillWidth: false
             spacing: centerPanel.width >= 380 ? 24 : 14
             LACIconButton { iconSource: "qrc:/assets/icons/heart.png"; hint: "Add to favorites"}
-            LACIconButton { iconSource: "qrc:/assets/icons/shuffle.png"; hint: "Shuffle" }
-            LACIconButton { iconSource: "qrc:/assets/icons/previousTrack.png"; hint: "Previous track" }
+            LACIconButton {
+                iconSource: "qrc:/assets/icons/shuffle.png"
+                hint: bar.shuffleEnabled ? "Disable shuffle" : "Enable shuffle"
+                enabled: bar.canChangeOrder
+                onClicked: bar.shuffleRequested()
+
+                Rectangle {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.bottom: parent.bottom
+                    width: 4
+                    height: 4
+                    radius: 2
+                    color: "#C2CEFF"
+                    visible: bar.shuffleEnabled
+                }
+            }
+            LACIconButton {
+                iconSource: "qrc:/assets/icons/previousTrack.png"
+                hint: "Previous track"
+                enabled: bar.canGoPrevious && PlayerManager.ready && !PlayerManager.loading
+
+                onClicked: bar.previousRequested()
+            }
             LACIconButton {
                 iconSource: PlayerManager.playing ? "qrc:/assets/icons/pause.png" : "qrc:/assets/icons/play.png"
                 hint: PlayerManager.playing ? "Pause" : "Play"
@@ -121,8 +137,42 @@ Rectangle {
                 enabled: PlayerManager.ready && PlayerManager.hasMedia && !PlayerManager.loading
                 onClicked: PlayerManager.togglePlayback()
             }
-            LACIconButton { iconSource: "qrc:/assets/icons/nextTrack.png"; hint: "Next track" }
-            LACIconButton { iconSource: "qrc:/assets/icons/repeat.png"; hint: "Repeat" }
+            LACIconButton {
+                iconSource: "qrc:/assets/icons/nextTrack.png"
+                hint: "Next track"
+                enabled: bar.canGoNext && PlayerManager.ready && !PlayerManager.loading
+
+                onClicked: bar.nextRequested()
+            }
+            LACIconButton {
+                iconSource: "qrc:/assets/icons/repeat.png"
+                hint: bar.repeatMode === 0 ? "Repeat: off"
+                    : bar.repeatMode === 1 ? "Repeat: all"
+                    : "Repeat: one"
+
+                enabled: bar.canChangeOrder
+                onClicked: bar.repeatRequested()
+
+                Rectangle {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.bottom: parent.bottom
+                    width: 4
+                    height: 4
+                    radius: 2
+                    color: "#C2CEFF"
+                    visible: bar.repeatMode !== 0
+                }
+
+                Text {
+                    anchors.top: parent.top
+                    anchors.right: parent.right
+                    text: "1"
+                    color: "#C2CEFF"
+                    font.pixelSize: 10
+                    font.bold: true
+                    visible: bar.repeatMode === 2
+                }
+            }
             Item {
                 Layout.preferredWidth: 30
                 Layout.minimumWidth: 30
@@ -238,5 +288,22 @@ Rectangle {
                 ToolTip.text: Math.round(value) + "%"
             }
         }
+    }
+
+    function formatTime(milliseconds)
+    {
+        const totalS = Math.max(0, Math.floor(milliseconds / 1000))
+        const h = Math.floor(totalS / 3600)
+        const m = Math.floor((totalS % 3600) / 60)
+        const s = totalS % 60
+
+        const sText = s < 10 ? "0" + s : String(s)
+
+        if (h > 0) {
+            const mText = m < 10 ? "0" + m : String(m)
+            return h + ":" + mText + ":" + sText
+        }
+
+        return m + ":" + sText
     }
 }
