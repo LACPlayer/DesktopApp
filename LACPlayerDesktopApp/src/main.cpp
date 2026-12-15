@@ -3,14 +3,22 @@
 #include <QQmlApplicationEngine>
 #include <QMessageBox>
 #include <QQmlContext>
+#include <QQuickWindow>
+#include <QSGRendererInterface>  
+#include <clocale>
 
 #include "core/DatabaseManager.hpp"
 #include "core/AuthManager.hpp"
+#include "core/PlayerManager.hpp"
 #include "core/musicManager/MusicManager.hpp"
 
 int main(int argc, char *argv[])
 {
+    QQuickWindow::setGraphicsApi(QSGRendererInterface::OpenGL);
+
     QApplication app(argc, argv);
+
+    std::setlocale(LC_NUMERIC, "C");
     QQmlApplicationEngine engine;
 
     QCoreApplication::setOrganizationName("LACPlayer");
@@ -33,6 +41,9 @@ int main(int argc, char *argv[])
 
     AuthManager authManager(database);
     AuthManager::setInstance(&authManager);
+
+    PlayerManager playerManager;
+    PlayerManager::setInstance(&playerManager);
 
     MusicManager musicManager(database.database());
     MusicManager::setInstance(&musicManager);

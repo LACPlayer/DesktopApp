@@ -25,18 +25,21 @@ sudo apt install -y \
     pkg-config \
     qt6-base-dev \
     qt6-declarative-dev \
-    qt6-tools-dev \
     libqt6sql6-sqlite \
     qml6-module-qtquick \
     qml6-module-qtquick-controls \
+    qml6-module-qtquick-layouts \
+    qml6-module-qtquick-dialogs \
     qml6-module-qtquick-templates \
+    qml6-module-qtquick-window \
     qml6-module-qtqml \
+    libgl1-mesa-dev \
+    libxkbcommon-dev \
     libsodium-dev \
     libglib2.0-dev \
-    avahi-daemon \
     avahi-utils \
     libtag1-dev \
-    qt6-multimedia-dev
+    libmpv-dev
 ```
 
 ## Build
