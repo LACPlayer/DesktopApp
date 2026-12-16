@@ -10,14 +10,42 @@ Rectangle {
     color: "#1D202C"
 
     readonly property var tracks: MusicManager.tracks
-     property bool pageReady: false
+    readonly property int currentTrackIndex: {
+        const currentSource = String(PlayerManager.source)
+
+        if (currentSource.length === 0)
+            return -1
+        for (let i = 0; i < root.tracks.length; ++i) {
+            if (String(root.tracks[i].fileUrl) === currentSource)
+                return i
+        }
+        return -1
+    }
+
+    property bool pageReady: false
+    property bool shuffleEnabled: false
+    property int repeatMode: 0
+    property var playbackOrder: []
+
+    readonly property int currentOrderIndex:
+        playbackOrder.indexOf(currentTrackIndex)
+
+    onTracksChanged: {
+        if (pageReady)
+            rebuildPlaybackOrder(currentTrackIndex)
+    }
+
+    onShuffleEnabledChanged: {
+        if (pageReady)
+            rebuildPlaybackOrder(currentTrackIndex)
+    }
 
     Component.onCompleted: {
         pageReady = true
-
         if (visible)
             MusicManager.refreshTracks()
-    }
+        rebuildPlaybackOrder(currentTrackIndex)
+    }   
 
     onVisibleChanged: {
         if (pageReady && visible)
@@ -36,6 +64,20 @@ Rectangle {
             musicDialog.title = title
             musicDialog.text = message
             musicDialog.open()
+        }
+    }
+
+    Connections {
+        target: PlayerManager
+
+        function onErrorOccurred(message) {
+            musicDialog.title = "Playback Error"
+            musicDialog.text = message
+            musicDialog.open()
+        }
+        function onPlaybackFinished() {
+            if (root.currentTrackIndex >= 0)
+                root.playNext(true)
         }
     }
 
@@ -228,7 +270,7 @@ Rectangle {
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
-                                musicGrid.currentIndex = tile.index
+                                root.playTrack(tile.index, true)
                                 musicGrid.forceActiveFocus()
                             }
                         }
@@ -256,8 +298,117 @@ Rectangle {
 
     LACPlaybackBar {
         id: playbackBar
+
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
+
+        canGoPrevious: root.currentOrderIndex >= 0 && (root.currentOrderIndex > 0
+                       || root.repeatMode === 1)
+        canGoNext: root.currentOrderIndex >= 0 && (root.currentOrderIndex < root.playbackOrder.length - 1
+                   || root.repeatMode === 1)
+        shuffleEnabled: root.shuffleEnabled
+        repeatMode: root.repeatMode
+        canChangeOrder: root.tracks.length > 0 && PlayerManager.ready && !PlayerManager.loading
+
+        onPreviousRequested: root.playPrevious()
+        onNextRequested: root.playNext(false)
+
+        onShuffleRequested: {
+            root.shuffleEnabled = !root.shuffleEnabled
+        }
+
+        onRepeatRequested: {
+            root.repeatMode = (root.repeatMode + 1) % 3
+        }
+    }
+
+    function playTrack(index, startNewOrder)
+    {
+        if (index < 0 || index >= root.tracks.length)
+            return
+
+        if (!PlayerManager.ready || PlayerManager.loading)
+            return
+
+        if (startNewOrder)
+            rebuildPlaybackOrder(index)
+
+        const track = root.tracks[index]
+
+        PlayerManager.open(
+            track.fileUrl,
+            {
+                "title": track.title,
+                "artist": track.artist,
+                "coverImageUrl": track.coverImageUrl
+            },
+            false
+        )
+
+        musicGrid.currentIndex = index
+        musicGrid.positionViewAtIndex(index, GridView.Contain)
+    }
+
+    function rebuildPlaybackOrder(anchorIndex)
+    {
+        const order = []
+    
+        for (let i = 0; i < root.tracks.length; ++i)
+            order.push(i)
+
+        if (root.shuffleEnabled) {
+            for (let i = order.length - 1; i > 0; --i) {
+                const j = Math.floor(Math.random() * (i + 1))
+                const temporary = order[i]
+                order[i] = order[j]
+                order[j] = temporary
+            }
+
+            const anchorPosition = order.indexOf(anchorIndex)
+
+            if (anchorPosition >= 0) {
+                order.splice(anchorPosition, 1)
+                order.unshift(anchorIndex)
+            }
+        }
+        root.playbackOrder = order
+    }
+
+    function playNext(automatic)
+    {
+        const index = root.currentOrderIndex
+
+        if (index < 0 || root.playbackOrder.length === 0)
+            return
+        if (automatic && root.repeatMode === 2) {
+            root.playTrack(root.currentTrackIndex)
+            return
+        }
+        if (index + 1 < root.playbackOrder.length) {
+            root.playTrack(root.playbackOrder[index + 1])
+            return
+        }
+        if (root.repeatMode === 1)
+            root.playTrack(root.playbackOrder[0])
+    }
+
+    function playPrevious()
+    {
+        const index = root.currentOrderIndex
+
+        if (index < 0 || root.playbackOrder.length === 0)
+            return
+
+        if (index > 0) {
+            root.playTrack(root.playbackOrder[index - 1])
+            return
+        }
+
+        if (root.repeatMode === 1) {
+            root.playTrack(
+                root.playbackOrder[root.playbackOrder.length - 1]
+            )
+        }
     }
 }

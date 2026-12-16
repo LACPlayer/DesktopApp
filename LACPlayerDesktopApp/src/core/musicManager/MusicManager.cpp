@@ -151,6 +151,7 @@ bool MusicManager::refreshTracks()
         item.insert("duration", duration);
         item.insert("durationMs", track.durationMs);
         item.insert("filePath", track.filePath);
+        item.insert("fileUrl", QUrl::fromLocalFile(track.filePath));
         item.insert("coverImageUrl", coverUrl);
 
         result.append(item);
