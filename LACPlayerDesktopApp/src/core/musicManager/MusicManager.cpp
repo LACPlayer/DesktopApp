@@ -243,6 +243,21 @@ void MusicManager::scanMusic()
     ));
 }
 
+int MusicManager::trackIndexForSource(const QUrl &source) const
+{
+    if (source.isEmpty())
+        return -1;
+
+    for (qsizetype i = 0; i < tracks_.size(); ++i) {
+        const QVariantMap track = tracks_.at(i).toMap();
+        const QUrl trackUrl = track.value("fileUrl").toUrl();
+
+        if (trackUrl == source)
+            return static_cast<int>(i);
+    }
+    return -1;
+}
+
 bool MusicManager::addMusicSource(const QString &folderPath, QString *errorMessage)
 {
     const QFileInfo folder(folderPath);

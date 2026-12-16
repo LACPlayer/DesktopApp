@@ -10,42 +10,38 @@ Rectangle {
     color: "#1D202C"
 
     readonly property var tracks: MusicManager.tracks
-    readonly property int currentTrackIndex: {
-        const currentSource = String(PlayerManager.source)
-
-        if (currentSource.length === 0)
-            return -1
-        for (let i = 0; i < root.tracks.length; ++i) {
-            if (String(root.tracks[i].fileUrl) === currentSource)
-                return i
-        }
-        return -1
-    }
+    readonly property int currentTrackIndex: MusicManager.trackIndexForSource(PlayerManager.source)
 
     property bool pageReady: false
     property bool shuffleEnabled: false
     property int repeatMode: 0
     property var playbackOrder: []
 
-    readonly property int currentOrderIndex:
-        playbackOrder.indexOf(currentTrackIndex)
+    // Données temporaires pour l'interface.
+    property string panelMode: ""
+    property var previewPlaylists: []
+    property int likedSongCount: 0
+
+    //TODO: Connect to home page later
+    signal queueRequested()
+    readonly property int currentOrderIndex: playbackOrder.indexOf(currentTrackIndex)
 
     onTracksChanged: {
         if (pageReady)
-            rebuildPlaybackOrder(currentTrackIndex)
+            rebuildTrackOrder(MusicManager.trackIndexForSource(PlayerManager.source))
     }
 
     onShuffleEnabledChanged: {
         if (pageReady)
-            rebuildPlaybackOrder(currentTrackIndex)
+            rebuildTrackOrder(currentTrackIndex)
     }
 
     Component.onCompleted: {
         pageReady = true
         if (visible)
             MusicManager.refreshTracks()
-        rebuildPlaybackOrder(currentTrackIndex)
-    }   
+        rebuildTrackOrder(currentTrackIndex)
+    }
 
     onVisibleChanged: {
         if (pageReady && visible)
@@ -77,7 +73,7 @@ Rectangle {
         }
         function onPlaybackFinished() {
             if (root.currentTrackIndex >= 0)
-                root.playNext(true)
+                root.playNext(false)
         }
     }
 
@@ -95,203 +91,318 @@ Rectangle {
         RowLayout {
             Layout.fillWidth: true
             spacing: 12
+
             Label {
+                Layout.fillWidth: true
+
                 text: "Music"
                 color: "#FFFFFF"
                 font.family: "Arial"
                 font.pixelSize: 28
                 font.bold: true
-                Layout.fillWidth: true
             }
-            Button {
+
+            LACActionButton {
+                id: queueButton
+
+                Layout.preferredWidth: 90
+                Layout.preferredHeight: 38
+                text: "Queue"
+                onClicked: root.queueRequested()
+            }
+
+            LACActionButton {
+                id: playlistButton
+
+                Layout.preferredWidth: 130
+                Layout.preferredHeight: 38
+                text: "Playlist"
+                checked: root.panelMode === "playlists"
+                onClicked: root.togglePanel("playlists")
+            }
+
+            LACActionButton {
                 id: scanButton
+
+                Layout.preferredWidth: 130
+                Layout.preferredHeight: 38
 
                 text: "Scan Music"
                 enabled: !MusicManager.scanning
-                Layout.preferredWidth: 130
-                Layout.preferredHeight: 38
-                font.bold: true
-                hoverEnabled: true
-                Accessible.name: text
                 onClicked: MusicManager.scanMusic()
+
                 Keys.onDownPressed: {
-                    if (musicGrid.count > 0) {
-                        if (musicGrid.currentIndex < 0)
-                            musicGrid.currentIndex = 0
-                        musicGrid.forceActiveFocus()
+                    if (musicList.count > 0) {
+                        if (musicList.currentIndex < 0)
+                            musicList.currentIndex = 0
+                        musicList.forceActiveFocus()
                     }
-                }
-                background: Rectangle {
-                    radius: 10
-                    border.width: 0
-
-                    color: scanButton.down ? "#616777"
-                        : scanButton.hovered ? "#898EA7"
-                        : "#757E93"
-                }
-
-                contentItem:
-                Text {
-                    text: scanButton.text
-                    color: "#FFFFFF"
-                    font.family: "Arial"
-                    font.pixelSize: 12
-                    font.weight: Font.Bold
-                    renderType: Text.NativeRendering
-
-                    horizontalAlignment: Text.AlignHCenter
-                    verticalAlignment: Text.AlignVCenter
                 }
             }
         }
-        Label {
-            text: "Your Library"
-            color: "#FFFFFF"
-            font.family: "Arial"
-            font.pixelSize: 18
-            font.bold: true
-        }
-        Label {
-            text: root.tracks.length + (root.tracks.length === 1 ? " track" : " tracks")
-            color: "#757E93"
-            font.family: "Arial"
-            font.pixelSize: 12
-        }
-        Item {
+
+        RowLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            GridView {
-                id: musicGrid
-                anchors.fill: parent
-                clip: true
-                model: root.tracks
+            spacing: 18
 
-                cellWidth: 168
-                cellHeight: 222
-                rightMargin: 8
-                currentIndex: -1
-                keyNavigationEnabled: true
-                keyNavigationWraps: false
-                boundsBehavior: Flickable.StopAtBounds
-                ScrollBar.vertical: ScrollBar {
-                    id: scrollBar
-                    width: 8
-                    policy: ScrollBar.AsNeeded
-                    contentItem: Rectangle {
-                        implicitWidth: 8
-                        implicitHeight: 24
-                        radius: 4
-                        color: scrollBar.hovered || scrollBar.pressed ? "#757E93" : "#353B4F"
-                    }
-                    background: Rectangle { color: "#1D202C" }
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                Layout.minimumWidth: 200
+
+                spacing: 24
+
+                Label {
+                    text: "Your Library"
+                    color: "#FFFFFF"
+                    font.family: "Arial"
+                    font.pixelSize: 18
+                    font.bold: true
                 }
-                Keys.onUpPressed: event => {
-                    const columns = Math.max(1, Math.floor(width / cellWidth))
-                    if (currentIndex < columns && scanButton.enabled)
-                        scanButton.forceActiveFocus()
-                    else
-                        event.accepted = false
+
+                Label {
+                    text: root.tracks.length
+                          + (root.tracks.length === 1
+                             ? " track" : " tracks")
+
+                    color: "#757E93"
+                    font.family: "Arial"
+                    font.pixelSize: 12
                 }
-                Keys.onEscapePressed: {
-                    if (scanButton.enabled)
-                        scanButton.forceActiveFocus()
-                }
-                delegate: Item {
-                    id: tile
-                    required property var modelData
-                    required property int index
-                    width: musicGrid.cellWidth
-                    height: musicGrid.cellHeight
-                    Accessible.role: Accessible.ListItem
-                    Accessible.name: modelData.title + ", " + modelData.artist
-                                     + ", " + modelData.duration
-                    Rectangle {
-                        width: 150
-                        height: 200
-                        radius: 10
-                        color: cardMouse.containsMouse ? "#353B4F" : "#2B2D42"
-                        border.width: 1
-                        border.color: cardMouse.containsMouse ? "#757E93" : "#353B4F"
-                        
-                        Column {
-                            anchors.fill: parent
-                            anchors.margins: 12
-                            spacing: 8
-                            Item {
-                                width: parent.width
-                                height: width
-                                Image {
-                                    id: cover
-                                    anchors.fill: parent
-                                    source: tile.modelData.coverImageUrl || ""
-                                    fillMode: Image.PreserveAspectCrop
-                                    asynchronous: true
-                                    cache: false
-                                    sourceSize.width: 256
-                                    sourceSize.height: 256
-                                    visible: status === Image.Ready
-                                    onStatusChanged: {
-                                        if (status === Image.Error)
-                                            console.warn("Music cover could not be loaded:", source)
+
+                Item {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+
+                    ListView {
+                        id: musicList
+
+                        anchors.fill: parent
+                        clip: true
+                        model: root.tracks
+
+                        spacing: 8
+                        currentIndex: -1
+                        keyNavigationEnabled: true
+                        keyNavigationWraps: false
+                        boundsBehavior: Flickable.StopAtBounds
+
+                        ScrollBar.vertical: ScrollBar {
+                            id: scrollBar
+
+                            width: 8
+                            hoverEnabled: true
+
+                            policy: root.panelMode !== ""
+                                    ? ScrollBar.AlwaysOff
+                                    : ScrollBar.AsNeeded
+
+                            contentItem: Rectangle {
+                                implicitWidth: 8
+                                implicitHeight: 24
+                                radius: 4
+
+                                color: scrollBar.hovered || scrollBar.pressed
+                                       ? "#757E93" : "#353B4F"
+                            }
+
+                            background: Rectangle {
+                                color: "transparent"
+                            }
+                        }
+
+                        Keys.onUpPressed: event => {
+                            if (currentIndex <= 0 && scanButton.enabled)
+                                scanButton.forceActiveFocus()
+                            else
+                                event.accepted = false
+                        }
+
+                        Keys.onReturnPressed: {
+                            if (currentIndex >= 0)
+                                root.playTrack(currentIndex, true)
+                        }
+
+                        Keys.onEnterPressed: {
+                            if (currentIndex >= 0)
+                                root.playTrack(currentIndex, true)
+                        }
+
+                        Keys.onEscapePressed: {
+                            if (scanButton.enabled)
+                                scanButton.forceActiveFocus()
+                        }
+
+                        delegate: Rectangle {
+                            id: trackRow
+
+                            required property var modelData
+                            required property int index
+
+                            readonly property bool keyboardSelected:
+                                ListView.isCurrentItem && musicList.activeFocus
+
+                            width: Math.max(0, musicList.width - 14)
+                            height: 72
+                            radius: 8
+
+                            color: trackMouse.containsMouse || keyboardSelected
+                                   ? "#353B4F" : "#2B2D42"
+
+                            border.width: keyboardSelected ? 2 : 0
+                            border.color: "#C7C9D3"
+
+                            Accessible.role: Accessible.ListItem
+                            Accessible.name:
+                                (modelData.title || "Untitled")
+                                + ", "
+                                + (modelData.artist || "Unknown artist")
+                                + ", "
+                                + (modelData.duration || "0:00")
+
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: 12
+                                anchors.rightMargin: 16
+                                anchors.topMargin: 10
+                                anchors.bottomMargin: 10
+
+                                spacing: 14
+
+                                Rectangle {
+                                    Layout.preferredWidth: 52
+                                    Layout.preferredHeight: 52
+
+                                    color: "#353B4F"
+                                    radius: 6
+                                    clip: true
+
+                                    Image {
+                                        id: trackCover
+
+                                        anchors.fill: parent
+                                        source: trackRow.modelData.coverImageUrl || ""
+                                        sourceSize.width: 104
+                                        sourceSize.height: 104
+
+                                        fillMode: Image.PreserveAspectCrop
+                                        asynchronous: true
+                                        visible: status === Image.Ready
+                                        onStatusChanged: {
+                                            if (status === Image.Error) {
+                                                console.warn("Music cover error:", source)
+                                            }
+                                        }
+                                    }
+                                    Label {
+                                        anchors.centerIn: parent
+
+                                        text: "♫"
+                                        color: "#C7C9D3"
+                                        font.pixelSize: 26
+                                        visible: trackCover.status !== Image.Ready
                                     }
                                 }
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: "♫"
-                                    font.pixelSize: 42
-                                    color: "#FFFFFF"
-                                    visible: cover.status !== Image.Ready
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    Layout.minimumWidth: 0
+                                    spacing: 5
+
+                                    Label {
+                                        Layout.fillWidth: true
+                                        text: trackRow.modelData.title || "Untitled"
+                                        color: "#FFFFFF"
+                                        font.family: "Arial"
+                                        font.pixelSize: 13
+                                        font.bold: true
+                                        elide: Text.ElideRight
+                                    }
+                                    Label {
+                                        Layout.fillWidth: true
+                                        text: trackRow.modelData.artist || "Unknown artist"
+                                        color: "#9FA8BD"
+                                        font.family: "Arial"
+                                        font.pixelSize: 11
+                                        elide: Text.ElideRight
+                                    }
+                                }
+
+                                Label {
+                                    Layout.preferredWidth: trackRow.width * 0.25
+                                    Layout.minimumWidth: 0
+                                    visible: trackRow.width >= 600
+                                    text: trackRow.modelData.album || "Unknown album"
+                                    color: "#9FA8BD"
+                                    font.family: "Arial"
+                                    font.pixelSize: 12
+                                    elide: Text.ElideRight
+                                }
+
+                                Label {
+                                    Layout.preferredWidth: 48
+                                    visible: trackRow.width >= 280
+                                    text: trackRow.modelData.duration || "0:00"
+                                    color: "#9FA8BD"
+                                    font.family: "Arial"
+                                    font.pixelSize: 12
+                                    horizontalAlignment: Text.AlignRight
                                 }
                             }
-                            Text {
-                                width: parent.width
-                                text: tile.modelData.title || "Untitled"
-                                font.family: "Arial"
-                                font.pixelSize: 13
-                                font.bold: true
-                                color: "#FFFFFF"
-                                horizontalAlignment: Text.AlignHCenter
-                                elide: Text.ElideRight
+
+                            MouseArea {
+                                id: trackMouse
+
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    root.playTrack(trackRow.index, true)
+                                    musicList.forceActiveFocus()
+                                }
                             }
-                            Text {
-                                width: parent.width
-                                text: (tile.modelData.artist || "Unknown artist")
-                                      + " · " + tile.modelData.duration
-                                font.family: "Arial"
-                                font.pixelSize: 11
-                                color: "#757E93"
-                                horizontalAlignment: Text.AlignHCenter
-                                elide: Text.ElideRight
-                            }
+
+                            // ToolTip.visible: trackMouse.containsMouse
+                            // ToolTip.delay: 700
+                            // ToolTip.text:
+                            //     (trackRow.modelData.title || "Untitled")
+                            //     + "\n"
+                            //     + (trackRow.modelData.artist || "Unknown artist")
+                            //     + "\n"
+                            //     + (trackRow.modelData.album || "Unknown album")
                         }
-                        MouseArea {
-                            id: cardMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                root.playTrack(tile.index, true)
-                                musicGrid.forceActiveFocus()
-                            }
-                        }
-                        ToolTip.visible: cardMouse.containsMouse
-                        ToolTip.delay: 700
-                        ToolTip.text: tile.modelData.title + "\n" + tile.modelData.artist
-                                      + "\n" + tile.modelData.album
+                    }
+
+                    Label {
+                        anchors.centerIn: parent
+                        width: parent.width
+                        visible: musicList.count === 0
+                        text: MusicManager.scanning
+                              ? "Scanning your music sources..."
+                              : "Your music library is empty.\n"
+                                + "Go to Settings to add your music folders."
+
+                        color: "#757E93"
+                        font.family: "Arial"
+                        font.pixelSize: 14
+                        wrapMode: Text.WordWrap
+                        horizontalAlignment: Text.AlignHCenter
                     }
                 }
             }
-            Label {
-                anchors.centerIn: parent
-                width: parent.width
-                visible: musicGrid.count === 0
-                text: MusicManager.scanning ? "Scanning your music sources..."
-                      : "Your music library is empty.\nGo to Settings to add your music folders."
-                color: "#757E93"
-                font.family: "Arial"
-                font.pixelSize: 14
-                wrapMode: Text.WordWrap
-                horizontalAlignment: Text.AlignHCenter
+
+            MusicPanel {
+                id: musicPanel
+
+                Layout.preferredWidth: Math.min(380, root.width * 0.45)
+                Layout.fillHeight: true
+                visible: root.panelMode === "playlists"
+                playlists: root.previewPlaylists
+                likedSongCount: root.likedSongCount
+
+                onCloseRequested: root.closePanel()
+                onCreatePlaylistRequested: playlistDialog.open()
             }
         }
     }
@@ -303,13 +414,19 @@ Rectangle {
         anchors.right: parent.right
         anchors.bottom: parent.bottom
 
-        canGoPrevious: root.currentOrderIndex >= 0 && (root.currentOrderIndex > 0
+        // TODO: If in "All" section disable previous, next, shuffle, repeat
+        // Only in "Album" or "Artist" when click on play and when Queue is not empty
+        canGoPrevious: root.currentOrderIndex >= 0 && (root.currentOrderIndex > 0 || root.repeatMode === 1)
+        canGoNext: root.currentOrderIndex >= 0
+                   && (root.currentOrderIndex < root.playbackOrder.length - 1
                        || root.repeatMode === 1)
-        canGoNext: root.currentOrderIndex >= 0 && (root.currentOrderIndex < root.playbackOrder.length - 1
-                   || root.repeatMode === 1)
+
         shuffleEnabled: root.shuffleEnabled
         repeatMode: root.repeatMode
-        canChangeOrder: root.tracks.length > 0 && PlayerManager.ready && !PlayerManager.loading
+
+        canChangeOrder: root.tracks.length > 0
+                        && PlayerManager.ready
+                        && !PlayerManager.loading
 
         onPreviousRequested: root.playPrevious()
         onNextRequested: root.playNext(false)
@@ -317,24 +434,21 @@ Rectangle {
         onShuffleRequested: {
             root.shuffleEnabled = !root.shuffleEnabled
         }
-
         onRepeatRequested: {
             root.repeatMode = (root.repeatMode + 1) % 3
         }
     }
 
-    function playTrack(index, startNewOrder)
+    function playTrack(idx, startToPlay)
     {
-        if (index < 0 || index >= root.tracks.length)
+        if (idx < 0 || idx >= root.tracks.length)
             return
-
         if (!PlayerManager.ready || PlayerManager.loading)
             return
+        if (startToPlay)
+            rebuildTrackOrder(idx)
 
-        if (startNewOrder)
-            rebuildPlaybackOrder(index)
-
-        const track = root.tracks[index]
+        const track = root.tracks[idx]
 
         PlayerManager.open(
             track.fileUrl,
@@ -345,15 +459,14 @@ Rectangle {
             },
             false
         )
-
-        musicGrid.currentIndex = index
-        musicGrid.positionViewAtIndex(index, GridView.Contain)
+        musicList.currentidx = idx
+        musicList.positionViewAtIndex(idx, ListView.Contain)
     }
 
-    function rebuildPlaybackOrder(anchorIndex)
+    function rebuildTrackOrder(anchorIndex)
     {
         const order = []
-    
+
         for (let i = 0; i < root.tracks.length; ++i)
             order.push(i)
 
@@ -361,6 +474,7 @@ Rectangle {
             for (let i = order.length - 1; i > 0; --i) {
                 const j = Math.floor(Math.random() * (i + 1))
                 const temporary = order[i]
+
                 order[i] = order[j]
                 order[j] = temporary
             }
@@ -382,15 +496,15 @@ Rectangle {
         if (index < 0 || root.playbackOrder.length === 0)
             return
         if (automatic && root.repeatMode === 2) {
-            root.playTrack(root.currentTrackIndex)
+            root.playTrack(root.currentTrackIndex, false)
             return
         }
         if (index + 1 < root.playbackOrder.length) {
-            root.playTrack(root.playbackOrder[index + 1])
+            root.playTrack(root.playbackOrder[index + 1], false)
             return
         }
         if (root.repeatMode === 1)
-            root.playTrack(root.playbackOrder[0])
+            root.playTrack(root.playbackOrder[0], false)
     }
 
     function playPrevious()
@@ -399,16 +513,27 @@ Rectangle {
 
         if (index < 0 || root.playbackOrder.length === 0)
             return
-
         if (index > 0) {
-            root.playTrack(root.playbackOrder[index - 1])
+            root.playTrack(root.playbackOrder[index - 1], false)
             return
         }
+        if (root.repeatMode === 1)
+            root.playTrack(root.playbackOrder[root.playbackOrder.length - 1], false)
+    }
 
-        if (root.repeatMode === 1) {
-            root.playTrack(
-                root.playbackOrder[root.playbackOrder.length - 1]
-            )
+    function togglePanel(mode)
+    {
+        if (root.panelMode === mode) {
+            root.closePanel()
+            return
         }
+        root.panelMode = mode
+        musicPanel.forceActiveFocus()
+    }
+
+    function closePanel()
+    {
+        root.panelMode = ""
+        playlistButton.forceActiveFocus()
     }
 }

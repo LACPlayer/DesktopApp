@@ -11,6 +11,7 @@
 #include <QSqlDatabase>
 #include <QVariantList>
 #include <QtQml/qqmlregistration.h>
+#include <QUrl>
 
 class MusicManager : public QObject
 {
@@ -31,6 +32,7 @@ public:
     bool scanning() const;
     Q_INVOKABLE bool refreshTracks();
     Q_INVOKABLE void scanMusic();
+    Q_INVOKABLE int trackIndexForSource(const QUrl &source) const;
 
     bool addMusicSource(const QString &folderPath, QString *errorMessage = nullptr);
     bool scanAllSources(QString *errorMessage = nullptr,
