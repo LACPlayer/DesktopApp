@@ -207,6 +207,8 @@ QString AuthManager::loginUser(
         return "Incorrect username or password.";
     }
 
+    const int userId = query.value("id").toInt();
+
     QByteArray storedHash = query.value(0).toString().toLatin1();
 
     QByteArray passwordBytes = password.toUtf8();
@@ -223,5 +225,16 @@ QString AuthManager::loginUser(
     {
         errorMessage = "Incorrect username or password.";
     }
+
+    if (currentUserId_ != userId) {
+        currentUserId_ = userId;
+        emit currentUserIdChanged();
+    }
+
     return errorMessage;
+}
+
+int AuthManager::currentUserId() const
+{
+    return currentUserId_;
 }
