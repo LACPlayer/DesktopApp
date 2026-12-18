@@ -106,7 +106,6 @@ Rectangle {
             Layout.alignment: Qt.AlignHCenter
             Layout.fillWidth: false
             spacing: centerPanel.width >= 380 ? 24 : 14
-            LACIconButton { iconSource: "qrc:/assets/icons/heart.png"; hint: "Add to favorites"}
             LACIconButton {
                 iconSource: "qrc:/assets/icons/shuffle.png"
                 hint: bar.shuffleEnabled ? "Disable shuffle" : "Enable shuffle"
@@ -172,12 +171,6 @@ Rectangle {
                     font.bold: true
                     visible: bar.repeatMode === 2
                 }
-            }
-            Item {
-                Layout.preferredWidth: 30
-                Layout.minimumWidth: 30
-                Layout.maximumWidth: 30
-                Layout.preferredHeight: 30
             }
         }
 

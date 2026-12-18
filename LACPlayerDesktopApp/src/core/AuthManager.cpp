@@ -191,7 +191,7 @@ QString AuthManager::loginUser(
     QSqlQuery query(database_.database());
 
     query.prepare(
-        "SELECT password FROM users "
+        "SELECT id, password FROM users "
         "WHERE username = :username"
         );
 
@@ -207,9 +207,9 @@ QString AuthManager::loginUser(
         return "Incorrect username or password.";
     }
 
-    const int userId = query.value("id").toInt();
+    const int userId = query.value(0).toInt();
 
-    QByteArray storedHash = query.value(0).toString().toLatin1();
+    QByteArray storedHash = query.value(1).toString().toLatin1();
 
     QByteArray passwordBytes = password.toUtf8();
 

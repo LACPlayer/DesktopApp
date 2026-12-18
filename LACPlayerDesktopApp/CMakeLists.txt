@@ -74,7 +74,11 @@ qt_add_qml_module(
         qml/components/LACPlaybackBar.qml
         qml/components/LACActionButton.qml
         qml/components/LACPanel.qml
-        qml/components/LACPlaylistNameDialog.qml
+        qml/components/LACTrackList.qml
+        qml/components/LACCollectionList.qml
+        qml/components/LACAddToPlaylistDialog.qml
+        qml/components/LACPlaylistDialog.qml
+        qml/pages/music/MusicLibraryView.qml
 
         qml/pages/auth/LoginPage.qml
         qml/pages/auth/RegisterPage.qml
@@ -83,7 +87,7 @@ qt_add_qml_module(
         qml/pages/home/HomeContent.qml
 
         qml/pages/music/MusicPage.qml
-        qml/pages/music/MusicPanel.qml
+        qml/pages/music/MusicLibraryView.qml
 )
 
 qt_add_resources(LACPlayer "lacplayer_icons"

@@ -32,6 +32,7 @@ class PlayerManager : public QObject
     Q_PROPERTY(QUrl cover READ cover NOTIFY mediaChanged)
     Q_PROPERTY(QString lastError READ lastError NOTIFY errorChanged)
     Q_PROPERTY(QUrl source READ source NOTIFY mediaChanged)
+    Q_PROPERTY(QVariantMap metadata READ metadata NOTIFY mediaChanged)
 
 public:
     explicit PlayerManager(QObject *parent = nullptr, const QString &audioOutput = QString());
@@ -52,6 +53,9 @@ public:
     QUrl cover() const { return QUrl(metadata_.value("coverImageUrl").toString()); }
     QString lastError() const { return error_; }
     QUrl source() const { return source_; }
+    QVariantMap metadata() const { return metadata_; }
+    quint64 playbackSession() const { return sessionId_; }
+    bool videoMode() const { return videoMode_; }
 
     Q_INVOKABLE void open(const QUrl &source, const QVariantMap &metadata = QVariantMap(), bool videoMode = true);
     Q_INVOKABLE void play();

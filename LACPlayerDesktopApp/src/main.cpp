@@ -47,6 +47,16 @@ int main(int argc, char *argv[])
     MusicManager musicManager(database.database());
     MusicManager::setInstance(&musicManager);
 
+    QObject::connect(
+        &authManager,
+        &AuthManager::currentUserIdChanged,
+        &musicManager,
+        [&authManager, &musicManager]() {
+            musicManager.setUserId(authManager.currentUserId());
+        }
+    );
+
+
     QQmlApplicationEngine engine;
 
     //MainWindow window(authManager, database.database());

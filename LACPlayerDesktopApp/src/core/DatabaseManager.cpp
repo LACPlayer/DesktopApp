@@ -131,7 +131,6 @@ const QStringList lacPlayerTables = {
         artist TEXT NOT NULL DEFAULT '',
         album TEXT NOT NULL DEFAULT '',
         album_artist TEXT NOT NULL DEFAULT '',
-        cover_image BLOB,
         cover_path TEXT,
         lyrics TEXT,
         genre TEXT NOT NULL DEFAULT '',
@@ -234,27 +233,16 @@ bool DatabaseManager::initialize(QString *errorMessage)
         if (!execSql(database_, statement, errorMessage))
             return false;
     }
-
-    bool coverPathAdded = false;
-
+    
     const bool migrated =
         ensureColumn(database_, "movies", "is_available", "INTEGER NOT NULL DEFAULT 1", errorMessage)
         && ensureColumn(database_, "movies", "last_scanned", "TEXT", errorMessage)
         && ensureColumn(database_, "music_tracks", "lyrics", "TEXT", errorMessage)
-        && ensureColumn(database_, "music_tracks", "cover_path", "TEXT", errorMessage, &coverPathAdded);
+        && ensureColumn(database_, "music_tracks", "cover_path", "TEXT", errorMessage);
 
     if (!migrated) {
         return false;
     }
-
-    if (coverPathAdded) {
-        return execSql(
-            database_,
-            "UPDATE music_tracks SET cover_image = NULL, last_modified = NULL",
-            errorMessage
-        );
-    }
-
     return true;
 }
 
