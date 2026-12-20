@@ -42,6 +42,7 @@ qt_add_executable(
     includes/core/musicManager/MusicStruct.hpp
     includes/core/musicManager/MusicUtils.hpp
     includes/core/PlayerManager.hpp
+    includes/core/QueueManager.hpp
 
     src/core/DatabaseManager.cpp
     src/core/AuthManager.cpp
@@ -57,6 +58,7 @@ qt_add_executable(
     src/core/musicManager/MusicProfileManager.cpp
     src/core/musicManager/MusicUtils.cpp
     src/core/PlayerManager.cpp
+    src/core/QueueManager.cpp
 )
 
 qt_add_qml_module(
