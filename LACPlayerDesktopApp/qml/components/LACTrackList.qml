@@ -172,11 +172,14 @@ ListView {
                            : add.hovered || add.visualFocus ? "#414656" : "transparent"
                 }
                 contentItem: Text {
-                    text: "+"
-                    color: add.enabled ? "#FFFFFF" : "#757E93"
-                    font.pixelSize: 22
-                    horizontalAlignment: Text.AlignHCenter
-                    verticalAlignment: Text.AlignVCenter
+                     Image {
+                        anchors.centerIn: parent
+
+                        width: 20
+                        height: 20
+                        source: "qrc:/assets/icons/addToPlaylist.png"
+                        fillMode: Image.PreserveAspectFit
+                    }
                 }
                 onClicked: list.playlistRequested(row.modelData.id)
             }

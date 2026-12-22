@@ -229,6 +229,16 @@ Rectangle {
             if (index >= 0 && index < root.tracks.length)
                 QueueManager.enqueue(root.tracks[index])
         }
+
+        canAddToPlaylist:
+            PlayerManager.hasMedia && MusicManager.userId > 0
+            && root.currentTrackIndex >= 0
+        onAddToPlaylistRequested: {
+            const index = root.currentTrackIndex
+
+            if (index >= 0 && index < root.tracks.length)
+                musicLibrary.openPlaylistPicker(root.tracks[index].id)
+        }
     }
 
     function playTrack(index)

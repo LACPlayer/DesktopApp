@@ -12,12 +12,14 @@ Rectangle {
     property bool canChangeOrder: false
     property int repeatMode: 0
     property bool canAddToQueue: false
+    property bool canAddToPlaylist: false
 
     signal shuffleRequested()
     signal repeatRequested()
     signal previousRequested()
     signal nextRequested()
     signal addToQueueRequested()
+    signal addToPlaylistRequested()
 
     readonly property string trackTitle:
         PlayerManager.hasMedia ? PlayerManager.title : "No track selected"
@@ -236,8 +238,11 @@ Rectangle {
             Layout.fillWidth: false
             spacing: 9
             LACIconButton {
-                iconSource: "qrc:/assets/icons/addToPlaylist.png"; hint: "Add to playlist"
+                iconSource: "qrc:/assets/icons/addToPlaylist.png"
+                hint: "Add to playlist"
+                enabled: bar.canAddToPlaylist
 
+                onClicked: bar.addToPlaylistRequested()
             }
             LACIconButton {
                 iconSource: "qrc:/assets/icons/addToQueue.png"

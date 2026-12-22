@@ -105,10 +105,7 @@ ColumnLayout {
             model: MusicManager.displayedTracks
             onTrackRequested: trackId => library.trackRequested(trackId)
             onFavoriteRequested: trackId => MusicManager.toggleFavorite(trackId)
-            onPlaylistRequested: trackId => {
-                library.pendingTrackId = trackId
-                addToPlaylistDialog.open()
-            }
+            onPlaylistRequested: trackId => library.openPlaylistPicker(trackId)
             onAddToQueueRequested: track => library.addToQueueRequested(track)
             onTopRequested: library.focusCategory()
             onBackRequested: {
@@ -202,7 +199,8 @@ ColumnLayout {
     Connections {
         target: AuthManager
 
-        function onCurrentUserIdChanged() {
+        function onCurrentUserIdChanged()
+        {
             library.pendingTrackId = -1
             createNewPlaylistDialog.returnToPicker = false
             createNewPlaylistDialog.close()
@@ -210,24 +208,35 @@ ColumnLayout {
         }
     }
 
-    function focusCategory() {
+    function focusCategory()
+    {
         const index = ["all", "album", "artist", "playlist"].indexOf(MusicManager.viewMode)
         tabs.itemAt(Math.max(0, index)).forceActiveFocus()
     }
 
-    function focusList() {
+    function focusList()
+    {
         const list = showingGroups ? collections : tracks
         if (list.count > 0 && list.currentIndex < 0)
             list.currentIndex = 0
         list.forceActiveFocus()
     }
 
-    function selectTrack(trackId) {
+    function selectTrack(trackId)
+    {
         tracks.selectTrack(trackId)
     }
 
-    function openCreation(returnToPicker) {
+    function openCreation(returnToPicker)
+    {
         createNewPlaylistDialog.returnToPicker = returnToPicker
         createNewPlaylistDialog.open()
+    }
+    function openPlaylistPicker(trackId)
+    {
+        if (MusicManager.userId <= 0 || MusicManager.trackIndexForId(trackId) < 0)
+            return
+        library.pendingTrackId = trackId
+        addToPlaylistDialog.open()
     }
 }
