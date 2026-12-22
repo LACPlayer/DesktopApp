@@ -11,11 +11,13 @@ Rectangle {
     property bool shuffleEnabled: false
     property bool canChangeOrder: false
     property int repeatMode: 0
+    property bool canAddToQueue: false
 
     signal shuffleRequested()
     signal repeatRequested()
     signal previousRequested()
     signal nextRequested()
+    signal addToQueueRequested()
 
     readonly property string trackTitle:
         PlayerManager.hasMedia ? PlayerManager.title : "No track selected"
@@ -134,7 +136,7 @@ Rectangle {
                 hint: PlayerManager.playing ? "Pause" : "Play"
                 primary: true
                 enabled: PlayerManager.ready && PlayerManager.hasMedia && !PlayerManager.loading
-                onClicked: PlayerManager.togglePlayback()
+                onClicked: QueueManager.togglePlayback()
             }
             LACIconButton {
                 iconSource: "qrc:/assets/icons/nextTrack.png"
@@ -233,9 +235,18 @@ Rectangle {
             Layout.alignment: Qt.AlignRight
             Layout.fillWidth: false
             spacing: 9
-            LACIconButton { iconSource: "qrc:/assets/icons/addToPlaylist.png"; hint: "Add to playlist" }
-            LACIconButton { iconSource: "qrc:/assets/icons/addToQueue.png"; hint: "Add to queue" }
-            LACIconButton { iconSource: "qrc:/assets/icons/more.png"; hint: "More options" }
+            LACIconButton {
+                iconSource: "qrc:/assets/icons/addToPlaylist.png"; hint: "Add to playlist"
+
+            }
+            LACIconButton {
+                iconSource: "qrc:/assets/icons/addToQueue.png"
+                hint: "Add to queue"
+                enabled: bar.canAddToQueue
+
+                onClicked: bar.addToQueueRequested()
+            }
+            LACIconButton { iconSource: "qrc:/assets/icons/more.png"; hint: "More options" } // TODO: replace Mic to display lyrics
         }
 
         RowLayout {

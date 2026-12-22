@@ -11,6 +11,7 @@
 #include "core/AuthManager.hpp"
 #include "core/PlayerManager.hpp"
 #include "core/musicManager/MusicManager.hpp"
+#include "core/QueueManager.hpp"
 
 int main(int argc, char *argv[])
 {
@@ -41,7 +42,7 @@ int main(int argc, char *argv[])
     AuthManager authManager(database);
     AuthManager::setInstance(&authManager);
 
-    PlayerManager playerManager;
+    PlayerManager playerManager(nullptr);
     PlayerManager::setInstance(&playerManager);
 
     MusicManager musicManager(database.database());
@@ -56,6 +57,8 @@ int main(int argc, char *argv[])
         }
     );
 
+    QueueManager queueManager(playerManager);
+    QueueManager::setInstance(&queueManager);
 
     QQmlApplicationEngine engine;
 

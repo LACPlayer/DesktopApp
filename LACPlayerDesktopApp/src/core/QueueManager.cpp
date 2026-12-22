@@ -306,6 +306,38 @@ void QueueManager::clear()
     emit changed();
 }
 
+bool QueueManager::playQueueAt(int index)
+{
+    if (index < 0 || index >= queueList_.size())
+        return false;
+
+    const QVariantMap track = queueList_.at(index).toMap();
+
+    if (!playTrack(track, false))
+        return false;
+
+    queueList_.erase(queueList_.begin(), queueList_.begin() + index + 1);
+
+    emit changed();
+    return true;
+}
+
+bool QueueManager::playNextUpAt(int index)
+{
+    if (index < 0 || index >= nextUpList_.size())
+        return false;
+
+    const QVariantMap track = nextUpList_.at(index).toMap();
+
+    if (!playTrack(track, true))
+        return false;
+
+    currentTrackIndex_ = index;
+
+    emit changed();
+    return true;
+}
+
 void QueueManager::setShuffle(bool enabled)
 {
     if (shuffle_ == enabled)

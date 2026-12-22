@@ -22,6 +22,7 @@ class QueueManager : public QObject
     Q_PROPERTY(bool active READ active NOTIFY changed)
     Q_PROPERTY(bool shuffle READ shuffle WRITE setShuffle NOTIFY changed)
     Q_PROPERTY(int repeatMode READ repeatMode WRITE setRepeatMode NOTIFY changed)
+    Q_PROPERTY(bool hasCollection READ hasCollection NOTIFY changed)
 
 public:
     explicit QueueManager(PlayerManager &player, QObject *parent = nullptr);
@@ -36,6 +37,7 @@ public:
     bool active() const { return active_; }
     bool shuffle() const { return shuffle_; }
     int repeatMode() const { return repeat_; }
+    bool hasCollection() const { return !firstTrack_.isEmpty(); }
 
     Q_INVOKABLE bool enqueue(const QVariantMap &media);
     Q_INVOKABLE bool enqueueAndPlay(const QVariantList &media);
@@ -44,6 +46,8 @@ public:
     Q_INVOKABLE void previous();
     Q_INVOKABLE void togglePlayback();
     Q_INVOKABLE void clear();
+    Q_INVOKABLE bool playQueueAt(int index);
+    Q_INVOKABLE bool playNextUpAt(int index);
  
     void setShuffle(bool enabled);
     void setRepeatMode(int mode);

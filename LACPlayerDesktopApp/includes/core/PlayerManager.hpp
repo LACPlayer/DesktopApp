@@ -35,7 +35,7 @@ class PlayerManager : public QObject
     Q_PROPERTY(QVariantMap metadata READ metadata NOTIFY mediaChanged)
 
 public:
-    explicit PlayerManager(QObject *parent = nullptr, const QString &audioOutput = QString());
+    explicit PlayerManager(QObject *parent, const QString &audioOutput = QString());
     ~PlayerManager() override;
     static PlayerManager *create(QQmlEngine *qmlEngine, QJSEngine *jsEngine);
     static void setInstance(PlayerManager *instance);

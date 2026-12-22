@@ -9,6 +9,7 @@ ColumnLayout {
 
     signal trackRequested(int trackId)
     signal topRequested()
+    signal addToQueueRequested(var track)
 
     readonly property bool showingGroups:
         MusicManager.viewMode !== "all" && !MusicManager.hasSelection
@@ -108,6 +109,7 @@ ColumnLayout {
                 library.pendingTrackId = trackId
                 addToPlaylistDialog.open()
             }
+            onAddToQueueRequested: track => library.addToQueueRequested(track)
             onTopRequested: library.focusCategory()
             onBackRequested: {
                 if (MusicManager.hasSelection) {

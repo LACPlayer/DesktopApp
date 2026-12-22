@@ -20,8 +20,10 @@ Rectangle {
     property bool shuffleEnabled: false
     property int repeatMode: 0
     property var playbackOrder: []
+    property bool queueOpen: false
 
     signal queueRequested()
+    onQueueRequested: root.toggleQueuePanel()
 
     onTracksChanged: {
         if (pageReady)
@@ -72,11 +74,22 @@ Rectangle {
         }
     }
 
+    Connections {
+        target: QueueManager
+
+        function onErrorOccurred(message) {
+            musicDialog.title = "Queue"
+            musicDialog.text = message
+            musicDialog.open()
+        }
+    }
+
     ColumnLayout {
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: playbackBar.top
+
         anchors.leftMargin: 36
         anchors.rightMargin: 36
         anchors.topMargin: 32
@@ -104,7 +117,9 @@ Rectangle {
                 Layout.preferredWidth: 90
                 Layout.preferredHeight: 38
                 text: "Queue"
-                Accessible.name: "Display YourQueue"
+                checked: root.queueOpen
+
+                Accessible.name: root.queueOpen ? "Close queue" : "Display queue"
                 onClicked: root.queueRequested()
             }
 
@@ -123,26 +138,52 @@ Rectangle {
 
         Label {
             text: "Your Library"
-            color: "white"
+            color: "#FFFFFF"
             font.family: "Arial"
             font.pixelSize: 18
             font.bold: true
         }
 
-        MusicLibraryView {
-            id: musicLibrary
-
+        RowLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            Layout.minimumWidth: 0
             Layout.minimumHeight: 0
 
-            onTrackRequested: trackId => {
-                const idx = MusicManager.trackIndexForId(trackId)
-                if (idx >= 0)
-                    root.playTrack(idx, true)
+            spacing: root.queueOpen ? 18 : 0
+
+            MusicLibraryView {
+                id: musicLibrary
+
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                Layout.minimumWidth: 0
+                Layout.minimumHeight: 0
+
+                onTrackRequested: trackId => {
+                    const idx = MusicManager.trackIndexForId(trackId)
+
+                    if (idx >= 0)
+                        root.playTrack(idx, true)
+                }
+                onAddToQueueRequested: track => {
+                    QueueManager.enqueue(track)
+                }
+                onTopRequested: scanButton.forceActiveFocus()
             }
-            onTopRequested: scanButton.forceActiveFocus()
+
+            LACQueuePanel {
+                id: queuePanel
+
+                Layout.preferredWidth: 360
+                Layout.minimumWidth: 360
+                Layout.maximumWidth: 360
+                Layout.fillHeight: true
+                Layout.minimumHeight: 0
+
+                visible: root.queueOpen
+
+                onCloseRequested: root.closeQueuePanel()
+            }
         }
     }
 
@@ -153,34 +194,52 @@ Rectangle {
         anchors.right: parent.right
         anchors.bottom: parent.bottom
 
-        shuffleEnabled: root.shuffleEnabled
-        repeatMode: root.repeatMode
+        shuffleEnabled: QueueManager.shuffle
+        repeatMode: QueueManager.repeatMode
 
+        canGoPrevious:
+            PlayerManager.ready && !PlayerManager.loading
+            && QueueManager.hasCollection
+
+        canGoNext:
+            PlayerManager.ready && !PlayerManager.loading
+            && (QueueManager.queueNumber > 0 || QueueManager.currentIndex + 1
+            < QueueManager.nextUpList.length 
+            || (QueueManager.repeatMode === 1 && QueueManager.nextUpList.length > 0))
+
+        canChangeOrder:
+            PlayerManager.ready && !PlayerManager.loading
+            && QueueManager.hasCollection
+
+        onPreviousRequested: QueueManager.previous()
+        onNextRequested: QueueManager.next()
+
+        onShuffleRequested: {
+            QueueManager.shuffle = !QueueManager.shuffle
+        }
+
+        onRepeatRequested: {
+            QueueManager.repeatMode = (QueueManager.repeatMode + 1) % 3
+        }
+
+        canAddToQueue: root.currentTrackIndex >= 0
+        onAddToQueueRequested: {
+            const index = root.currentTrackIndex
+
+            if (index >= 0 && index < root.tracks.length)
+                QueueManager.enqueue(root.tracks[index])
+        }
     }
 
-    function playTrack(index, rebuildOrder)
+    function playTrack(index)
     {
         if (index < 0 || index >= root.tracks.length)
             return
 
-        if (rebuildOrder)
-            rebuildTrackOrder(index)
-
         const track = root.tracks[index]
-
-        PlayerManager.open(
-            track.fileUrl,
-            {
-                "id": track.id,
-                "type": "music",
-                "title": track.title,
-                "artist": track.artist,
-                "album": track.album,
-                "coverImageUrl": track.coverImageUrl
-            },
-            false
-        )
-        musicLibrary.selectTrack(track.id)
+        const accepted = QueueManager.playNow(track)
+        if (accepted)
+            musicLibrary.selectTrack(track.id)
     }
 
     function rebuildTrackOrder(anchorIndex)
@@ -205,5 +264,21 @@ Rectangle {
             }
         }
         root.playbackOrder = order
+    }
+
+    function toggleQueuePanel()
+    {
+        if (queueOpen) {
+            closeQueuePanel()
+            return
+        }
+        queueOpen = true
+        queuePanel.focusList()
+    }
+
+    function closeQueuePanel()
+    {
+        queueOpen = false
+        queueButton.forceActiveFocus()
     }
 }

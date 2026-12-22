@@ -6,11 +6,15 @@ ListView {
     id: list
 
     property bool actionsEnabled: true
+    property bool actionsVisible: true
+    property bool playbackEnabled: true
+
     signal trackRequested(int trackId)
     signal favoriteRequested(int trackId)
     signal playlistRequested(int trackId)
     signal topRequested()
     signal backRequested()
+    signal addToQueueRequested(var track)
 
     model: []
     clip: true
@@ -28,8 +32,7 @@ ListView {
             topRequested()
         else
             event.accepted = false
-    }
-
+    }    
     delegate: Rectangle {
         id: row
         required property var modelData
@@ -49,6 +52,7 @@ ListView {
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
+            enabled: list.playbackEnabled
             onClicked: {
                 list.currentIndex = row.index
                 list.forceActiveFocus()
@@ -125,8 +129,10 @@ ListView {
 
             Button {
                 id: favorite
+
                 Layout.preferredWidth: 32
                 Layout.preferredHeight: 32
+                visible: list.actionsVisible
                 text: row.modelData.isFavorite ? "♥" : "♡"
                 enabled: list.actionsEnabled
                 hoverEnabled: true
@@ -151,8 +157,10 @@ ListView {
 
             Button {
                 id: add
+
                 Layout.preferredWidth: 32
                 Layout.preferredHeight: 32
+                visible: list.actionsVisible
                 enabled: list.actionsEnabled
                 hoverEnabled: true
                 Accessible.name: "Add to playlist"
@@ -172,6 +180,40 @@ ListView {
                 }
                 onClicked: list.playlistRequested(row.modelData.id)
             }
+
+            Button {
+                id: addToQueueButton
+
+                Layout.preferredWidth: 32
+                Layout.preferredHeight: 32
+                visible: list.actionsVisible
+                hoverEnabled: true
+
+                Accessible.name: "Add to queue"
+
+                ToolTip.visible: hovered
+                ToolTip.text: "Add to queue"
+
+                background: Rectangle {
+                    radius: 6
+
+                    color: addToQueueButton.down ? "#41485D"
+                        : addToQueueButton.hovered || addToQueueButton.visualFocus
+                            ? "#414656" : "transparent"
+                }
+
+                contentItem: Item {
+                    Image {
+                        anchors.centerIn: parent
+
+                        width: 20
+                        height: 20
+                        source: "qrc:/assets/icons/addToQueue.png"
+                        fillMode: Image.PreserveAspectFit
+                    }
+                }
+                onClicked: list.addToQueueRequested(row.modelData)
+            }
         }
     }
 
@@ -189,12 +231,16 @@ ListView {
         background: Rectangle { color: "transparent" }
     }
 
-    function activateCurrent() {
+    function activateCurrent()
+    {
+        if (!playbackEnabled)
+            return
         if (currentIndex >= 0 && currentIndex < count)
             trackRequested(model[currentIndex].id)
     }
 
-    function selectTrack(trackId) {
+    function selectTrack(trackId)
+    {
         currentIndex = -1
         for (let i = 0; i < count; ++i) {
             if (model[i].id === trackId) {

@@ -80,7 +80,7 @@ qt_add_qml_module(
         qml/components/LACCollectionList.qml
         qml/components/LACAddToPlaylistDialog.qml
         qml/components/LACPlaylistDialog.qml
-        qml/pages/music/MusicLibraryView.qml
+        qml/components/LACQueuePanel.qml
 
         qml/pages/auth/LoginPage.qml
         qml/pages/auth/RegisterPage.qml
