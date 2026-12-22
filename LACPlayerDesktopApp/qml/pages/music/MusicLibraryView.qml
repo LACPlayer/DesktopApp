@@ -70,28 +70,94 @@ ColumnLayout {
         }
     }
 
-    RowLayout {
+    ColumnLayout {
+        id: collectionHeader
+
         Layout.fillWidth: true
         spacing: 12
 
-        Label {
+        RowLayout {
             Layout.fillWidth: true
-            text: MusicManager.hasSelection ? MusicManager.selectionTitle
-                  : MusicManager.viewMode === "album" ? "Albums"
-                  : MusicManager.viewMode === "artist" ? "Artists"
-                  : MusicManager.viewMode === "playlist" ? "Playlists" : "All tracks"
-            color: "#C7C9D3"
-            font.bold: true
-            elide: Text.ElideRight
+            spacing: 12
+
+            Label {
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+
+                text: MusicManager.hasSelection
+                    ? MusicManager.selectionTitle
+                    : MusicManager.viewMode === "album" ? "Albums"
+                    : MusicManager.viewMode === "artist" ? "Artists"
+                    : MusicManager.viewMode === "playlist" ? "Playlists"
+                    : "All tracks"
+
+                color: "#C7C9D3"
+                font.bold: true
+                elide: Text.ElideRight
+            }
+
+            Label {
+                id: collectionCount
+
+                text: library.showingGroups
+                    ? library.groups.length + " collections"
+                    : MusicManager.displayedTracks.length + " tracks"
+
+                color: "#757E93"
+                font.pixelSize: 12
+            }
         }
 
-        Label {
-            text: library.showingGroups ? library.groups.length + " collections"
-                  : MusicManager.displayedTracks.length + " tracks"
-            color: "#757E93"
-            font.pixelSize: 12
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 12
+            visible: MusicManager.hasSelection
+
+            LACIconButton {
+                id: playCollectionButton
+
+                iconSource: "qrc:/assets/icons/play.png"
+                hint: "Play collection"
+                primary: true
+
+                enabled: MusicManager.displayedTracks.length > 0
+                        && PlayerManager.ready
+                        && !PlayerManager.loading
+
+                Accessible.name: "Play " + MusicManager.selectionTitle
+
+                onClicked: library.playCollection()
+
+                Keys.onDownPressed: library.focusList()
+                Keys.onUpPressed: library.focusCategory()
+            }
+            
+            LACIconButton {
+                iconSource: "qrc:/assets/icons/addToQueue.png"
+                hint: "Add collection to queue"
+                enabled: MusicManager.displayedTracks.length > 0
+                Accessible.name: "Add " + MusicManager.selectionTitle + " to queue"
+
+                onClicked: library.addCollectionToQueue()
+            }
+
+            LACIconButton {
+                iconSource: "qrc:/assets/icons/shuffle.png"
+                hint: "Shuffle and play collection"
+
+                enabled: MusicManager.displayedTracks.length > 0
+                        && PlayerManager.ready
+                        && !PlayerManager.loading
+
+                Accessible.name: "Shuffle and play " + MusicManager.selectionTitle
+
+                onClicked: library.playCollection(true)
+            }
+            Item {
+                Layout.fillWidth: true
+            }
         }
-    }
+    } 
 
     Item {
         Layout.fillWidth: true
@@ -238,5 +304,32 @@ ColumnLayout {
             return
         library.pendingTrackId = trackId
         addToPlaylistDialog.open()
+    }
+    function addCollectionToQueue()
+    {
+        if (!MusicManager.hasSelection)
+            return
+
+        const collectionTracks = MusicManager.displayedTracks.slice()
+
+        for (let i = 0; i < collectionTracks.length; ++i) {
+            if (!QueueManager.enqueue(collectionTracks[i]))
+                return
+        }
+    }
+
+    function playCollection(shuffled)
+    {
+        if (!MusicManager.hasSelection || !PlayerManager.ready || PlayerManager.loading)
+            return
+
+        const collectionTracks = MusicManager.displayedTracks
+        if (collectionTracks.length === 0)
+            return
+
+        if (!QueueManager.enqueueAndPlay(collectionTracks))
+            return
+        QueueManager.shuffle = shuffled
+        library.selectTrack(collectionTracks[0].id)
     }
 }
