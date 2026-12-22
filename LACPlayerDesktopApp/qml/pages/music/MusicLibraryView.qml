@@ -126,21 +126,12 @@ ColumnLayout {
 
                 Accessible.name: "Play " + MusicManager.selectionTitle
 
-                onClicked: library.playCollection()
+                onClicked: library.playCollection(false)
 
                 Keys.onDownPressed: library.focusList()
                 Keys.onUpPressed: library.focusCategory()
             }
             
-            LACIconButton {
-                iconSource: "qrc:/assets/icons/addToQueue.png"
-                hint: "Add collection to queue"
-                enabled: MusicManager.displayedTracks.length > 0
-                Accessible.name: "Add " + MusicManager.selectionTitle + " to queue"
-
-                onClicked: library.addCollectionToQueue()
-            }
-
             LACIconButton {
                 iconSource: "qrc:/assets/icons/shuffle.png"
                 hint: "Shuffle and play collection"
@@ -153,6 +144,16 @@ ColumnLayout {
 
                 onClicked: library.playCollection(true)
             }
+
+            LACIconButton {
+                iconSource: "qrc:/assets/icons/addToQueue.png"
+                hint: "Add collection to queue"
+                enabled: MusicManager.displayedTracks.length > 0
+                Accessible.name: "Add " + MusicManager.selectionTitle + " to queue"
+
+                onClicked: library.addCollectionToQueue()
+            }
+            
             Item {
                 Layout.fillWidth: true
             }
@@ -318,7 +319,7 @@ ColumnLayout {
         }
     }
 
-    function playCollection(shuffled)
+    function playCollection(shuffled = false)
     {
         if (!MusicManager.hasSelection || !PlayerManager.ready || PlayerManager.loading)
             return
@@ -329,7 +330,7 @@ ColumnLayout {
 
         if (!QueueManager.enqueueAndPlay(collectionTracks))
             return
-        QueueManager.shuffle = shuffled
+        QueueManager.shuffle = Boolean(shuffled)
         library.selectTrack(collectionTracks[0].id)
     }
 }
