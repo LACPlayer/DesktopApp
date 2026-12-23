@@ -27,7 +27,7 @@ ApplicationWindow {
     StackLayout {
         id: mainStack
         anchors.fill: parent
-        currentIndex: Enum.PageIndex.Home
+        currentIndex: Enum.PageIndex.Login
 
         RegisterPage {
             backgroundColor: mainWindow.color

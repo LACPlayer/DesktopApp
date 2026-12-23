@@ -11,11 +11,16 @@ Rectangle {
     property bool shuffleEnabled: false
     property bool canChangeOrder: false
     property int repeatMode: 0
+    property bool canAddToQueue: false
+    property bool canAddToPlaylist: false
+    property real volumeBeforeMute: 0.7
 
     signal shuffleRequested()
     signal repeatRequested()
     signal previousRequested()
     signal nextRequested()
+    signal addToQueueRequested()
+    signal addToPlaylistRequested()
 
     readonly property string trackTitle:
         PlayerManager.hasMedia ? PlayerManager.title : "No track selected"
@@ -25,7 +30,11 @@ Rectangle {
     readonly property string elapsedText:
         formatTime(positionSlider.pressed ? positionSlider.value : PlayerManager.position)
     readonly property string durationText: formatTime(PlayerManager.duration)
-    property real volumeBeforeMute: 0.6
+    readonly property string lyricsText:
+        PlayerManager.hasMedia && PlayerManager.metadata.type === "music"
+        ? String(PlayerManager.metadata.lyrics || "").trim() : ""
+    
+
 
     implicitHeight: 112
     color: "#191C27"
@@ -106,7 +115,6 @@ Rectangle {
             Layout.alignment: Qt.AlignHCenter
             Layout.fillWidth: false
             spacing: centerPanel.width >= 380 ? 24 : 14
-            LACIconButton { iconSource: "qrc:/assets/icons/heart.png"; hint: "Add to favorites"}
             LACIconButton {
                 iconSource: "qrc:/assets/icons/shuffle.png"
                 hint: bar.shuffleEnabled ? "Disable shuffle" : "Enable shuffle"
@@ -135,7 +143,7 @@ Rectangle {
                 hint: PlayerManager.playing ? "Pause" : "Play"
                 primary: true
                 enabled: PlayerManager.ready && PlayerManager.hasMedia && !PlayerManager.loading
-                onClicked: PlayerManager.togglePlayback()
+                onClicked: QueueManager.togglePlayback()
             }
             LACIconButton {
                 iconSource: "qrc:/assets/icons/nextTrack.png"
@@ -172,12 +180,6 @@ Rectangle {
                     font.bold: true
                     visible: bar.repeatMode === 2
                 }
-            }
-            Item {
-                Layout.preferredWidth: 30
-                Layout.minimumWidth: 30
-                Layout.maximumWidth: 30
-                Layout.preferredHeight: 30
             }
         }
 
@@ -240,9 +242,31 @@ Rectangle {
             Layout.alignment: Qt.AlignRight
             Layout.fillWidth: false
             spacing: 9
-            LACIconButton { iconSource: "qrc:/assets/icons/addToPlaylist.png"; hint: "Add to playlist" }
-            LACIconButton { iconSource: "qrc:/assets/icons/addToQueue.png"; hint: "Add to queue" }
-            LACIconButton { iconSource: "qrc:/assets/icons/more.png"; hint: "More options" }
+            LACIconButton {
+                iconSource: "qrc:/assets/icons/addToPlaylist.png"
+                hint: "Add to playlist"
+                enabled: bar.canAddToPlaylist
+
+                onClicked: bar.addToPlaylistRequested()
+            }
+            LACIconButton {
+                iconSource: "qrc:/assets/icons/addToQueue.png"
+                hint: "Add to queue"
+                enabled: bar.canAddToQueue
+
+                onClicked: bar.addToQueueRequested()
+            }
+            LACIconButton {
+                id: lyricsButton
+
+                iconSource: "qrc:/assets/icons/mic.png"
+                hint: bar.lyricsText.length > 0 ? "Lyrics" : "No lyrics available"
+                enabled: bar.lyricsText.length > 0
+                opacity: enabled ? 1 : 0.4
+                Accessible.name: "Lyrics"
+
+                onClicked: lyricsDialog.open()
+            }
         }
 
         RowLayout {
@@ -287,6 +311,77 @@ Rectangle {
                 ToolTip.visible: hovered || pressed
                 ToolTip.text: Math.round(value) + "%"
             }
+        }
+    }
+
+    Dialog {
+        id: lyricsDialog
+
+        parent: Overlay.overlay
+        width: Math.max(0, Math.min(560, parent ? parent.width - 32 : 560))
+        height: Math.max(0, Math.min(600, parent ? parent.height - 32 : 600))
+        x: parent ? (parent.width - width) / 2 : 0
+        y: parent ? (parent.height - height) / 2 : 0
+
+        modal: true
+        focus: true
+
+        title: "Lyrics: " + bar.trackTitle
+        standardButtons: Dialog.Close
+        closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+
+        background: Rectangle {
+            color: "#1D202C"
+            radius: 12
+            border.color: "#353B4F"
+        }
+
+        header: Label {
+            text: lyricsDialog.title
+            padding: 18
+
+            color: "#FFFFFF"
+            font.family: "Arial"
+            font.pixelSize: 18
+            font.bold: true
+            wrapMode: Text.WordWrap
+        }
+
+        contentItem: ScrollView {
+            id: lyricsScroll
+
+            clip: true
+            contentWidth: availableWidth
+
+            ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+
+            TextArea {
+                width: lyricsScroll.availableWidth
+                text: bar.lyricsText
+                textFormat: TextEdit.PlainText
+
+                readOnly: true
+                selectByMouse: true
+                wrapMode: TextEdit.Wrap
+
+                color: "#FFFFFF"
+                font.family: "Arial"
+                font.pixelSize: 16
+                padding: 12
+
+                background: Rectangle {
+                    color: "transparent"
+                }
+            }
+        }
+        onClosed: lyricsButton.forceActiveFocus()
+    }
+
+    Connections {
+        target: PlayerManager
+
+        function onMediaChanged() {
+            lyricsDialog.close()
         }
     }
 

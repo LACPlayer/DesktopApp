@@ -14,6 +14,7 @@ struct MusicTrack
     QString lastModified;
     QString title;
     QString artist;
+    QString lyrics;
     QString album;
     QString albumArtist;
     QString genre;

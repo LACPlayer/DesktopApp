@@ -6,6 +6,11 @@
 #include <QByteArray>
 #include <QString>
 #include <QVariant>
+#include <taglib/tpropertymap.h>
+
+namespace TagLib {
+class File;
+}
 
 class QSqlQuery;
 
@@ -20,6 +25,7 @@ struct ScannedFile
 };
 
 bool isAudioFile(const QString &path);
+QString extractLyrics(TagLib::File *file, const TagLib::PropertyMap &properties);
 QByteArray folderCover(const QString &folderPath);
 bool readTrack(const QString &path, ScannedFile &out);
 bool run(QSqlQuery &query, QString *errorMessage);

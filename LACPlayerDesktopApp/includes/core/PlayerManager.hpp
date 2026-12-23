@@ -12,6 +12,7 @@
 #include <QStringList>
 #include <QtQml/qqmlregistration.h>
 #include <QQmlEngine>
+#include <QSqlDatabase>
 
 class PlayerManager : public QObject
 {
@@ -32,9 +33,10 @@ class PlayerManager : public QObject
     Q_PROPERTY(QUrl cover READ cover NOTIFY mediaChanged)
     Q_PROPERTY(QString lastError READ lastError NOTIFY errorChanged)
     Q_PROPERTY(QUrl source READ source NOTIFY mediaChanged)
+    Q_PROPERTY(QVariantMap metadata READ metadata NOTIFY mediaChanged)
 
 public:
-    explicit PlayerManager(QObject *parent = nullptr, const QString &audioOutput = QString());
+    explicit PlayerManager(QObject *parent, const QString &audioOutput = QString());
     ~PlayerManager() override;
     static PlayerManager *create(QQmlEngine *qmlEngine, QJSEngine *jsEngine);
     static void setInstance(PlayerManager *instance);
@@ -52,6 +54,11 @@ public:
     QUrl cover() const { return QUrl(metadata_.value("coverImageUrl").toString()); }
     QString lastError() const { return error_; }
     QUrl source() const { return source_; }
+    QVariantMap metadata() const { return metadata_; }
+    quint64 playbackSession() const { return sessionId_; }
+    bool videoMode() const { return videoMode_; }
+    bool initializePersistence(const QSqlDatabase &database, QString *errorMessage = nullptr);
+    bool setUserId(int userId);
 
     Q_INVOKABLE void open(const QUrl &source, const QVariantMap &metadata = QVariantMap(), bool videoMode = true);
     Q_INVOKABLE void play();
@@ -63,6 +70,8 @@ public:
     Q_INVOKABLE void clear();
     Q_INVOKABLE void dismissError();
     Q_INVOKABLE void reportError(const QString &message);
+    Q_INVOKABLE bool restoreSession();
+    Q_INVOKABLE void savePlaybackState();
 
 signals:
     void stateChanged();
@@ -73,9 +82,20 @@ signals:
     void errorChanged();
     void errorOccurred(const QString &message);
     void playbackFinished();
+    void sessionRestored();
+    void persistenceError(const QString &message);
 
 private:
-    enum class Type { StopBarrier, Option, Load, Pause, Seek, Volume };
+    enum class Type {
+        StopBarrier,
+        Option,
+        Load,
+        Pause,
+        Seek,
+        ResumeSeek,
+        Volume
+    };
+
     struct Command {
         Type type;
         QStringList args;
@@ -91,6 +111,14 @@ private:
     void resetPlayback();
     void resetPlayer(const QString &message);
     void commandError(const Command &command, int error);
+
+    void openMedia(const QUrl &source,const QVariantMap &metadata,
+        bool videoMode,bool resume, bool startPaused);
+    QString mediaType(const QVariantMap &metadata, bool videoMode) const;
+    QString mediaKey(const QUrl &source, const QVariantMap &metadata, bool videoMode) const;
+    qint64 savedPosition(const QString &key);
+    void saveVolumePreference();
+    void reportPersistenceError(const QString &message);
     bool videoMode_ = true;
 
     static inline PlayerManager *s_instance = nullptr;
@@ -115,6 +143,18 @@ private:
     QUrl source_;
     QVariantMap metadata_;
     QString error_;
+
+    QSqlDatabase persistenceDb_;
+    bool persistenceReady_ = false;
+    int userId_ = 0;
+    QTimer saveTimer_;
+    QTimer volumeSaveTimer_;
+    bool volumeDirty_ = false;
+    bool positionValid_ = false;
+    bool completed_ = false;
+    bool resumeBlocked_ = false;
+    std::optional<qint64> pendingResume_;
+    QString persistenceError_;
 };
 
 #endif

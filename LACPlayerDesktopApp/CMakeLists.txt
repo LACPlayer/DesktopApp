@@ -42,6 +42,7 @@ qt_add_executable(
     includes/core/musicManager/MusicStruct.hpp
     includes/core/musicManager/MusicUtils.hpp
     includes/core/PlayerManager.hpp
+    includes/core/QueueManager.hpp
 
     src/core/DatabaseManager.cpp
     src/core/AuthManager.cpp
@@ -57,6 +58,7 @@ qt_add_executable(
     src/core/musicManager/MusicProfileManager.cpp
     src/core/musicManager/MusicUtils.cpp
     src/core/PlayerManager.cpp
+    src/core/QueueManager.cpp
 )
 
 qt_add_qml_module(
@@ -72,6 +74,13 @@ qt_add_qml_module(
         qml/components/LACIconButton.qml
         qml/components/LACSlider.qml
         qml/components/LACPlaybackBar.qml
+        qml/components/LACActionButton.qml
+        qml/components/LACPanel.qml
+        qml/components/LACTrackList.qml
+        qml/components/LACCollectionList.qml
+        qml/components/LACAddToPlaylistDialog.qml
+        qml/components/LACPlaylistDialog.qml
+        qml/components/LACQueuePanel.qml
 
         qml/pages/auth/LoginPage.qml
         qml/pages/auth/RegisterPage.qml
@@ -80,6 +89,7 @@ qt_add_qml_module(
         qml/pages/home/HomeContent.qml
 
         qml/pages/music/MusicPage.qml
+        qml/pages/music/MusicLibraryView.qml
 )
 
 qt_add_resources(LACPlayer "lacplayer_icons"
@@ -98,6 +108,7 @@ qt_add_resources(LACPlayer "lacplayer_icons"
     assets/icons/play.png
     assets/icons/music.png
     assets/icons/pause.png
+    assets/icons/mic.png
 )
 
 target_include_directories(LACPlayer PRIVATE
