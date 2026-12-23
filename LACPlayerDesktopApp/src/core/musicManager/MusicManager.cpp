@@ -44,6 +44,7 @@
 #include <QCollator>
 #include <QStringList>
 #include "core/musicManager/MusicUtils.hpp"
+#include <QRegularExpression>
 
 using MusicUtils::ScannedFile;
 using MusicUtils::folderCover;
@@ -136,6 +137,47 @@ bool MusicManager::refreshTracks()
     QVariantList result;
     result.reserve(library.size());
 
+    static const QRegularExpression langPrefixRe(
+        QStringLiteral("^[a-z]{2,3}\\s*-\\s*"),
+        QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression trailingParenRe(
+        QStringLiteral("\\s*\\([^)]*\\)\\s*$"));
+    static const QRegularExpression collabSplit(
+        QStringLiteral("\\s*(?:,|feat\\.?|ft\\.?|&)\\s*"),
+        QRegularExpression::CaseInsensitiveOption);
+
+    const auto normalizeArtist = [](const QString &raw) -> QString {
+        QString value = raw.trimmed();
+        if (value.isEmpty())
+            return {};
+
+        if (value.contains(QLatin1Char('/'))) {
+            const QStringList parts = value.split(QLatin1Char('/'), Qt::SkipEmptyParts);
+            for (int i = parts.size() - 1; i >= 0; --i) {
+                QString candidate = parts.at(i).trimmed();
+                candidate.remove(langPrefixRe);
+                candidate = candidate.trimmed();
+                if (!candidate.isEmpty()) {
+                    value = candidate;
+                    break;
+                }
+            }
+        } else {
+            value.remove(langPrefixRe);
+        }
+
+        value = value.split(collabSplit).first().trimmed();
+        value.remove(trailingParenRe);
+        return value.trimmed();
+    };
+
+    const auto keyFor = [](const QStringList &parts) {
+        QJsonArray array;
+        for (const QString &part : parts)
+            array.append(part.normalized(QString::NormalizationForm_C).toCaseFolded());
+        return QString::fromUtf8(QJsonDocument(array).toJson(QJsonDocument::Compact));
+    };
+
     for (const MusicTrack &track : library) {
         const int seconds = qMax(0, track.durationMs) / 1000;
         const QString duration = QString("%1:%2")
@@ -146,6 +188,14 @@ bool MusicManager::refreshTracks()
             : QUrl::fromLocalFile(track.coverPath)
                   .toString(QUrl::FullyEncoded);
 
+        const QString artist = normalizeArtist(track.artist);
+        const QString album = track.album.trimmed();
+        const QString rawAlbumArtist = normalizeArtist(track.albumArtist);
+        const QString albumArtist = !rawAlbumArtist.isEmpty() ? rawAlbumArtist : artist;
+
+        const QString albumKey = album.isEmpty()
+            ? keyFor({QStringLiteral("unknown"), albumArtist}) : keyFor({album});
+
         QVariantMap item;
         item.insert("id", track.id);
         item.insert("type", "music");
@@ -153,23 +203,13 @@ bool MusicManager::refreshTracks()
         item.insert("isFavorite", track.isFavorite);
         item.insert("title", track.title);
         item.insert("artist", track.artist);
+        item.insert("lyrics", track.lyrics);
         item.insert("album", track.album);
         item.insert("albumArtist", track.albumArtist);
         item.insert("trackNumber", track.trackNumber);
-
-        const QString artist = track.artist.trimmed();
-        const QString album = track.album.trimmed();
-        const QString albumArtist = track.albumArtist.trimmed().isEmpty()
-            ? artist : track.albumArtist.trimmed();
-        const auto keyFor = [](const QStringList &parts) {
-            QJsonArray array;
-            for (const QString &part : parts)
-                array.append(part.normalized(QString::NormalizationForm_C).toCaseFolded());
-            return QString::fromUtf8(QJsonDocument(array).toJson(QJsonDocument::Compact));
-        };
         item.insert("artistKey", keyFor({albumArtist}));
         item.insert("artistDisplayName", albumArtist);
-        item.insert("albumKey", keyFor({album, albumArtist}));
+        item.insert("albumKey", albumKey);
         item.insert("albumDisplayArtist", albumArtist);
         item.insert("genre", track.genre);
         item.insert("duration", duration);
@@ -559,8 +599,9 @@ QList<MusicTrack> MusicManager::getAllTracks(int userId, QString *errorMessage) 
     QSqlQuery query(database_);
 
     query.prepare(R"(
-        SELECT t.id, t.source_id, t.file_path, t.title, t.artist, t.album, t.album_artist,
-               t.genre, t.year, t.track_number, t.duration_ms, t.cover_path, t.date_added,
+        SELECT t.id, t.source_id, t.file_path, t.title, t.artist, t.album,
+               t.lyrics, t.album_artist, t.genre, t.year, t.track_number,
+               t.duration_ms, t.cover_path, t.date_added,
                f.track_id IS NOT NULL AS favorite,
                COALESCE(h.play_count, 0) AS play_count,
                h.last_played
@@ -584,6 +625,7 @@ QList<MusicTrack> MusicManager::getAllTracks(int userId, QString *errorMessage) 
         track.title = query.value("title").toString();
         track.artist = query.value("artist").toString();
         track.album = query.value("album").toString();
+        track.lyrics = query.value("lyrics").toString();
         track.albumArtist = query.value("album_artist").toString();
         track.genre = query.value("genre").toString();
         track.year = query.value("year").toInt();

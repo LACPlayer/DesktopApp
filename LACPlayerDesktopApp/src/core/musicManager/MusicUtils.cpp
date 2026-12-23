@@ -22,6 +22,8 @@
 #include <taglib/tpropertymap.h>
 #include <taglib/vorbisfile.h>
 #include <taglib/xiphcomment.h>
+#include <taglib/unsynchronizedlyricsframe.h>
+#include <QDebug>
 
 
 namespace MusicUtils
@@ -102,6 +104,47 @@ QByteArray embeddedCover(TagLib::File *file)
     return {};
 }
 
+QString extractLyrics(TagLib::File *file, const TagLib::PropertyMap &properties)
+{
+    const auto firstProperty = [&properties](const char *key) -> QString {
+        if (!properties.contains(key))
+            return {};
+        const TagLib::StringList values = properties[key];
+        return values.isEmpty() ? QString() : toQString(values.front());
+    };
+
+    QString lyrics = firstProperty("LYRICS");
+    if (!lyrics.isEmpty())
+        return lyrics;
+
+    lyrics = firstProperty("UNSYNCEDLYRICS");
+    if (!lyrics.isEmpty())
+        return lyrics;
+
+    if (auto *mpeg = dynamic_cast<TagLib::MPEG::File *>(file)) {
+        if (auto *id3v2 = mpeg->ID3v2Tag()) {
+            const auto frames = id3v2->frameList("USLT");
+            for (TagLib::ID3v2::Frame *frame : frames) {
+                if (auto *uslt = dynamic_cast<TagLib::ID3v2::UnsynchronizedLyricsFrame *>(frame)) {
+                    const QString text = toQString(uslt->text());
+                    if (!text.isEmpty())
+                        return text;
+                }
+            }
+        }
+    }
+
+    if (auto *mp4 = dynamic_cast<TagLib::MP4::File *>(file)) {
+        if (mp4->tag() && mp4->tag()->contains("\xA9lyr")) {
+            const QString text = toQString(mp4->tag()->item("\xA9lyr").toStringList().toString());
+            if (!text.isEmpty())
+                return text;
+        }
+    }
+
+    return {};
+}
+
 QByteArray folderCover(const QString &folderPath)
 {
     const QDir folder(folderPath);
@@ -143,7 +186,7 @@ bool readTrack(const QString &path, ScannedFile &out)
     };
 
     track.albumArtist = firstValue("ALBUMARTIST");
-    out.lyrics = firstValue("LYRICS");
+    out.lyrics = MusicUtils::extractLyrics(fileRef.file(), properties);
 
     if (TagLib::AudioProperties *audio = fileRef.audioProperties())
         track.durationMs = audio->lengthInMilliseconds();
