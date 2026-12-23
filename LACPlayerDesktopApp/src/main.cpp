@@ -44,18 +44,13 @@ int main(int argc, char *argv[])
 
     PlayerManager playerManager(nullptr);
     PlayerManager::setInstance(&playerManager);
+    if (!playerManager.initializePersistence(database.database(), &errorMessage)) {
+        QMessageBox::critical(nullptr, "Playback Database Error", errorMessage);
+        return 1;
+    }
 
     MusicManager musicManager(database.database());
     MusicManager::setInstance(&musicManager);
-
-    QObject::connect(
-        &authManager,
-        &AuthManager::currentUserIdChanged,
-        &musicManager,
-        [&authManager, &musicManager]() {
-            musicManager.setUserId(authManager.currentUserId());
-        }
-    );
 
     QueueManager queueManager(playerManager);
     QueueManager::setInstance(&queueManager);
@@ -66,6 +61,34 @@ int main(int argc, char *argv[])
     //window.show();
 
     engine.loadFromModule("LACPlayerModule", "Main");
+
+    if (engine.rootObjects().isEmpty())
+        return 1;
+
+    const auto applyProfile = [&]() {
+        queueManager.clear();
+        const bool profileReady = playerManager.setUserId(authManager.currentUserId());
+        musicManager.setUserId(authManager.currentUserId());
+
+        if (profileReady)
+            playerManager.restoreSession();
+    };
+
+    QObject::connect(
+        &authManager,
+        &AuthManager::currentUserIdChanged,
+        &playerManager,
+        applyProfile
+    );
+
+    QObject::connect(
+        &app,
+        &QCoreApplication::aboutToQuit,
+        &playerManager,
+        &PlayerManager::savePlaybackState
+    );
+
+    applyProfile();
 
     return app.exec();
 }

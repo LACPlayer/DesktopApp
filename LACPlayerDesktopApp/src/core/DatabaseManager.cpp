@@ -201,6 +201,24 @@ const QStringList lacPlayerTables = {
         is_played INTEGER NOT NULL DEFAULT 0,
         date_added TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
         UNIQUE (podcast_id, guid)))",
+
+    R"(CREATE TABLE IF NOT EXISTS playback_preferences (
+        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+        volume REAL NOT NULL DEFAULT 0.7 CHECK(volume >= 0 AND volume <= 1),
+        last_media_key TEXT))",
+
+    R"(CREATE TABLE IF NOT EXISTS playback_progress (
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        media_key TEXT NOT NULL,
+        source TEXT NOT NULL,
+        metadata_json TEXT NOT NULL,
+        media_type TEXT NOT NULL,
+        video_mode INTEGER NOT NULL,
+        position_ms INTEGER NOT NULL DEFAULT 0 CHECK(position_ms >= 0),
+        duration_ms INTEGER NOT NULL DEFAULT 0 CHECK(duration_ms >= 0),
+        completed INTEGER NOT NULL DEFAULT 0 CHECK(completed IN (0, 1)),
+        updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (user_id, media_key)))",
 };
 }
 
@@ -238,7 +256,8 @@ bool DatabaseManager::initialize(QString *errorMessage)
         ensureColumn(database_, "movies", "is_available", "INTEGER NOT NULL DEFAULT 1", errorMessage)
         && ensureColumn(database_, "movies", "last_scanned", "TEXT", errorMessage)
         && ensureColumn(database_, "music_tracks", "lyrics", "TEXT", errorMessage)
-        && ensureColumn(database_, "music_tracks", "cover_path", "TEXT", errorMessage);
+        && ensureColumn(database_, "music_tracks", "cover_path", "TEXT", errorMessage)
+        && ensureColumn(database_, "playback_preferences", "last_media_key", "TEXT", errorMessage);
 
     if (!migrated) {
         return false;
