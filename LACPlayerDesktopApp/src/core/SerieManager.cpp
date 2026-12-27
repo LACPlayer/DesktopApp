@@ -16,9 +16,9 @@ SerieManager::SerieManager(
 {
 }
 
-bool SerieManager::addSeriesSource(
+auto SerieManager::addSeriesSource(
     const QString& folderPath, QString* errorMessage
-)
+) -> bool
 {
     const QDir directory(folderPath);
 
@@ -53,9 +53,9 @@ bool SerieManager::addSeriesSource(
     return scanSource(directory.absolutePath(), errorMessage);
 }
 
-bool SerieManager::scanAllSources(
+auto SerieManager::scanAllSources(
     QString* errorMessage
-)
+) -> bool
 {
     QSqlQuery query(database_);
 
@@ -86,9 +86,9 @@ bool SerieManager::scanAllSources(
     return true;
 }
 
-bool SerieManager::scanSource(
+auto SerieManager::scanSource(
     const QString& folderPath, QString* errorMessage
-)
+) -> bool
 {
     const QDir sourceDirectory(folderPath);
 
@@ -222,13 +222,13 @@ bool SerieManager::scanSource(
     return true;
 }
 
-bool SerieManager::scanEpisode(
+auto SerieManager::scanEpisode(
     int seriesId,
     const QString& filePath,
     int seasonNumber,
     int episodeNumber,
     QString* errorMessage
-)
+) -> bool
 {
     const QFileInfo fileInfo(filePath);
 
@@ -306,9 +306,9 @@ bool SerieManager::scanEpisode(
     return true;
 }
 
-QList<Series> SerieManager::getAllSeries(
+auto SerieManager::getAllSeries(
     QString* errorMessage
-)
+) -> QList<Series>
 {
     QList<Series> seriesList;
 

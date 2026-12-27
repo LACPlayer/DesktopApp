@@ -21,9 +21,9 @@ void AuthManager::setInstance(
     s_instance = instance;
 }
 
-AuthManager* AuthManager::create(
+auto AuthManager::create(
     QQmlEngine* qmlEngine, QJSEngine* jsEngine
-)
+) -> AuthManager*
 {
     Q_UNUSED(qmlEngine)
     Q_UNUSED(jsEngine)
@@ -33,9 +33,9 @@ AuthManager* AuthManager::create(
     return s_instance;
 }
 
-bool AuthManager::userExists(
+auto AuthManager::userExists(
     const QString& username
-)
+) -> bool
 {
     QSqlQuery query(database_.database());
 
@@ -50,13 +50,13 @@ bool AuthManager::userExists(
     return query.next();
 }
 
-QString AuthManager::registerUser(
+auto AuthManager::registerUser(
     const QString& firstName,
     const QString& lastName,
     const QString& email,
     const QString& username,
     const QString& password
-)
+) -> QString
 {
     QString errorMessage = "";
     QString cleanFirstName = firstName.trimmed();
@@ -169,9 +169,9 @@ QString AuthManager::registerUser(
     return errorMessage;
 }
 
-QString AuthManager::loginUser(
+auto AuthManager::loginUser(
     const QString& username, const QString& password
-)
+) -> QString
 {
     QString errorMessage = "";
     QString cleanUsername = username.trimmed();
@@ -233,7 +233,7 @@ QString AuthManager::loginUser(
     return errorMessage;
 }
 
-int AuthManager::currentUserId() const
+auto AuthManager::currentUserId() const -> int
 {
     return currentUserId_;
 }

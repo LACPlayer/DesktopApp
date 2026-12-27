@@ -22,26 +22,26 @@ public:
 
     explicit AuthManager(DatabaseManager& database);
 
-    static AuthManager* create(QQmlEngine* qmlEngine, QJSEngine* jsEngine);
+    static auto create(QQmlEngine* qmlEngine, QJSEngine* jsEngine) -> AuthManager*;
     static void setInstance(AuthManager* instance);
-    int currentUserId() const;
+    auto currentUserId() const -> int;
 
-    Q_INVOKABLE QString registerUser(
+    Q_INVOKABLE auto registerUser(
         const QString& firstName,
         const QString& lastName,
         const QString& email,
         const QString& username,
         const QString& password
-    );
+    ) -> QString;
 
-    Q_INVOKABLE QString loginUser(const QString& username, const QString& password);
+    Q_INVOKABLE auto loginUser(const QString& username, const QString& password) -> QString;
 
 signals:
     void currentUserIdChanged();
 
 private:
 
-    bool userExists(const QString& username);
+    auto userExists(const QString& username) -> bool;
 
     DatabaseManager& database_;
     static inline AuthManager* s_instance;

@@ -15,9 +15,9 @@ MovieManager::MovieManager(
 {
 }
 
-bool MovieManager::isVideoFile(
+auto MovieManager::isVideoFile(
     const QString& filePath
-) const
+) const -> bool
 {
     static const QStringList extensions = {
         "mp4", "mkv", "avi", "mov", "wmv", "webm", "m4v", "mpeg", "mpg"};
@@ -27,9 +27,9 @@ bool MovieManager::isVideoFile(
     return extensions.contains(info.suffix().toLower());
 }
 
-bool MovieManager::addMovieSource(
+auto MovieManager::addMovieSource(
     const QString& folderPath, QString* errorMessage
-)
+) -> bool
 {
     QFileInfo folderInfo(folderPath);
 
@@ -66,9 +66,9 @@ bool MovieManager::addMovieSource(
     return scanSource(absolutePath, errorMessage);
 }
 
-bool MovieManager::scanAllSources(
+auto MovieManager::scanAllSources(
     QString* errorMessage
-)
+) -> bool
 {
     QStringList sourcePaths;
     QSqlQuery query(database_);
@@ -121,9 +121,9 @@ bool MovieManager::scanAllSources(
     return true;
 }
 
-bool MovieManager::scanSource(
+auto MovieManager::scanSource(
     const QString& folderPath, QString* errorMessage
-)
+) -> bool
 {
     QFileInfo folderInfo(folderPath);
 
@@ -241,9 +241,9 @@ bool MovieManager::scanSource(
     return true;
 }
 
-bool MovieManager::saveMovie(
+auto MovieManager::saveMovie(
     int sourceId, const QString& filePath, const QString& scanToken, QString* errorMessage
-)
+) -> bool
 {
     QFileInfo info(filePath);
 
@@ -323,9 +323,9 @@ bool MovieManager::saveMovie(
     return true;
 }
 
-QList<Movie> MovieManager::getAllMovies(
+auto MovieManager::getAllMovies(
     QString* errorMessage
-)
+) -> QList<Movie>
 {
     QList<Movie> movies;
     QSqlQuery query(database_);

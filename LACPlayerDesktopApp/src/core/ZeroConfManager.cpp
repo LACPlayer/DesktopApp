@@ -11,7 +11,7 @@ ZeroConfManager::ZeroConfManager(
     process_ = new QProcess(this);
     process_->setProcessChannelMode(QProcess::MergedChannels);
 
-    connect(process_, &QProcess::readyReadStandardOutput, this, [this]() {
+    connect(process_, &QProcess::readyReadStandardOutput, this, [this]() -> void {
         const QByteArray output = process_->readAllStandardOutput();
 
         if (!output.isEmpty())
@@ -20,7 +20,7 @@ ZeroConfManager::ZeroConfManager(
         }
     });
 
-    connect(process_, &QProcess::errorOccurred, this, [this](QProcess::ProcessError error) {
+    connect(process_, &QProcess::errorOccurred, this, [this](QProcess::ProcessError error) -> void {
         Q_UNUSED(error);
 
         emit publicationFailed(process_->errorString());
@@ -30,7 +30,7 @@ ZeroConfManager::ZeroConfManager(
         process_,
         qOverload<int, QProcess::ExitStatus>(&QProcess::finished),
         this,
-        [this](int exitCode, QProcess::ExitStatus status) {
+        [this](int exitCode, QProcess::ExitStatus status) -> void {
             if (status == QProcess::CrashExit || exitCode != 0)
             {
                 qWarning() << "Avahi publication stopped unexpectedly."
@@ -45,9 +45,9 @@ ZeroConfManager::~ZeroConfManager()
     stop();
 }
 
-bool ZeroConfManager::start(
+auto ZeroConfManager::start(
     quint16 port
-)
+) -> bool
 {
     if (isRunning())
     {
@@ -98,7 +98,7 @@ void ZeroConfManager::stop()
     qDebug() << "ZeroConf service stopped.";
 }
 
-bool ZeroConfManager::isRunning() const
+auto ZeroConfManager::isRunning() const -> bool
 {
     return process_ && process_->state() == QProcess::Running;
 }

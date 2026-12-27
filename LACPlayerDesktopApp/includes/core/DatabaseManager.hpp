@@ -10,9 +10,9 @@ public:
 
     DatabaseManager();
 
-    bool initialize(QString* errorMessage = nullptr);
+    auto initialize(QString* errorMessage = nullptr) -> bool;
 
-    QSqlDatabase& database();
+    auto database() -> QSqlDatabase&;
 
 private:
 

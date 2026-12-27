@@ -15,16 +15,16 @@
 namespace
 {
 
-QString mpvError(
+auto mpvError(
     int code
-)
+) -> QString
 {
     return QString::fromUtf8(mpv_error_string(code));
 }
 
-qint64 milliseconds(
+auto milliseconds(
     double seconds
-)
+) -> qint64
 {
     if (!std::isfinite(seconds) || seconds <= 0)
         return 0;
@@ -45,7 +45,7 @@ PlayerManager::PlayerManager(
         error_ = "Unable to create the libmpv player.";
         return;
     }
-    const auto option = [this](const char* name, const char* value) {
+    const auto option = [this](const char* name, const char* value) -> void {
         const int result = mpv_set_option_string(mpv_, name, value);
         if (result < 0 && error_.isEmpty())
             error_ = QString("libmpv option %1: %2").arg(QString::fromUtf8(name), mpvError(result));
@@ -111,9 +111,9 @@ PlayerManager::~PlayerManager()
         mpv_terminate_destroy(mpv_);
 }
 
-PlayerManager* PlayerManager::create(
+auto PlayerManager::create(
     QQmlEngine* qmlEngine, QJSEngine* jsEngine
-)
+) -> PlayerManager*
 {
     Q_UNUSED(qmlEngine);
     Q_UNUSED(jsEngine)
@@ -541,9 +541,9 @@ void PlayerManager::resetPlayer(
     reportError(message);
 }
 
-bool PlayerManager::initializePersistence(
+auto PlayerManager::initializePersistence(
     const QSqlDatabase& database, QString* errorMessage
-)
+) -> bool
 {
     if (persistenceReady_)
         return true;
@@ -585,9 +585,9 @@ bool PlayerManager::initializePersistence(
     return true;
 }
 
-bool PlayerManager::setUserId(
+auto PlayerManager::setUserId(
     int userId
-)
+) -> bool
 {
     const int nextUser = qMax(0, userId);
 
@@ -650,9 +650,9 @@ bool PlayerManager::setUserId(
     return true;
 }
 
-QString PlayerManager::mediaType(
+auto PlayerManager::mediaType(
     const QVariantMap& metadata, bool videoMode
-) const
+) const -> QString
 {
     const QString type = metadata.value("type").toString();
 
@@ -662,9 +662,9 @@ QString PlayerManager::mediaType(
     return videoMode ? QStringLiteral("video") : QStringLiteral("audio");
 }
 
-QString PlayerManager::mediaKey(
+auto PlayerManager::mediaKey(
     const QUrl& source, const QVariantMap& metadata, bool videoMode
-) const
+) const -> QString
 {
     const QString type = mediaType(metadata, videoMode);
     const qlonglong id = metadata.value("id").toLongLong();
@@ -676,9 +676,9 @@ QString PlayerManager::mediaKey(
     return QStringLiteral("url:") + source.toString(QUrl::FullyEncoded);
 }
 
-qint64 PlayerManager::savedPosition(
+auto PlayerManager::savedPosition(
     const QString& key
-)
+) -> qint64
 {
     if (!persistenceReady_ || userId_ <= 0)
         return 0;
@@ -854,7 +854,7 @@ void PlayerManager::savePlaybackState()
     persistenceError_.clear();
 }
 
-bool PlayerManager::restoreSession()
+auto PlayerManager::restoreSession() -> bool
 {
     if (!persistenceReady_ || userId_ <= 0 || !ready() || hasMedia() || loading())
     {

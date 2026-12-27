@@ -66,17 +66,17 @@ void SmbConnectionDialog::setupUI()
     connect(buttonBox, &QDialogButtonBox::rejected, this, &QDialog::reject);
 }
 
-QString SmbConnectionDialog::serverAddress() const
+auto SmbConnectionDialog::serverAddress() const -> QString
 {
     return serverAddressInput_->text().trimmed();
 }
 
-QString SmbConnectionDialog::shareName() const
+auto SmbConnectionDialog::shareName() const -> QString
 {
     return shareNameInput_->text().trimmed();
 }
 
-QString SmbConnectionDialog::username() const
+auto SmbConnectionDialog::username() const -> QString
 {
     return usernameInput_->text().trimmed();
 }

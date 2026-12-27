@@ -10,15 +10,15 @@ public:
 
     explicit MusicProfileManager(const QSqlDatabase& database);
 
-    bool setFavorite(int userId, int trackId, bool favorite);
-    bool setPlayed(int userId, int trackId, bool played);
-    bool recordPlay(int userId, int trackId);
-    bool saveResume(int userId, int trackId, qint64 positionMs);
-    bool loadResume(int userId, int& trackId, qint64& positionMs) const;
+    auto setFavorite(int userId, int trackId, bool favorite) -> bool;
+    auto setPlayed(int userId, int trackId, bool played) -> bool;
+    auto recordPlay(int userId, int trackId) -> bool;
+    auto saveResume(int userId, int trackId, qint64 positionMs) -> bool;
+    auto loadResume(int userId, int& trackId, qint64& positionMs) const -> bool;
 
 private:
 
-    bool execUserTrack(const QString& sql, int userId, int trackId);
+    auto execUserTrack(const QString& sql, int userId, int trackId) -> bool;
     QSqlDatabase database_;
 };
 

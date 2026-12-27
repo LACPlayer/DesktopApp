@@ -11,9 +11,9 @@ MusicPlaylistManager::MusicPlaylistManager(
 {
 }
 
-QList<MusicPlaylist> MusicPlaylistManager::playlists(
+auto MusicPlaylistManager::playlists(
     int userId
-) const
+) const -> QList<MusicPlaylist>
 {
     QList<MusicPlaylist> result;
     QSqlQuery query(database_);
@@ -39,9 +39,9 @@ QList<MusicPlaylist> MusicPlaylistManager::playlists(
     return result;
 }
 
-QList<int> MusicPlaylistManager::playlistTrackIds(
+auto MusicPlaylistManager::playlistTrackIds(
     int playlistId
-) const
+) const -> QList<int>
 {
     QList<int> ids;
     QSqlQuery query(database_);
@@ -60,9 +60,9 @@ QList<int> MusicPlaylistManager::playlistTrackIds(
     return ids;
 }
 
-int MusicPlaylistManager::createPlaylist(
+auto MusicPlaylistManager::createPlaylist(
     int userId, const QString& name, QString* errorMessage
-)
+) -> int
 {
     const QString trimmed = name.trimmed();
 
@@ -88,9 +88,9 @@ int MusicPlaylistManager::createPlaylist(
     return query.lastInsertId().toInt();
 }
 
-bool MusicPlaylistManager::deletePlaylist(
+auto MusicPlaylistManager::deletePlaylist(
     int userId, int playlistId
-)
+) -> bool
 {
     QSqlQuery query(database_);
     query.prepare("DELETE FROM music_playlists WHERE id = :id AND user_id = :user");
@@ -99,9 +99,9 @@ bool MusicPlaylistManager::deletePlaylist(
     return query.exec();
 }
 
-bool MusicPlaylistManager::addToPlaylist(
+auto MusicPlaylistManager::addToPlaylist(
     int playlistId, int trackId
-)
+) -> bool
 {
     QSqlQuery query(database_);
     query.prepare(R"(
@@ -115,9 +115,9 @@ bool MusicPlaylistManager::addToPlaylist(
     return query.exec();
 }
 
-bool MusicPlaylistManager::removeFromPlaylist(
+auto MusicPlaylistManager::removeFromPlaylist(
     int playlistId, int trackId
-)
+) -> bool
 {
     QSqlQuery query(database_);
     query.prepare(

@@ -11,9 +11,9 @@ MusicProfileManager::MusicProfileManager(
 {
 }
 
-bool MusicProfileManager::execUserTrack(
+auto MusicProfileManager::execUserTrack(
     const QString& sql, int userId, int trackId
-)
+) -> bool
 {
     QSqlQuery query(database_);
     query.prepare(sql);
@@ -22,9 +22,9 @@ bool MusicProfileManager::execUserTrack(
     return query.exec();
 }
 
-bool MusicProfileManager::setFavorite(
+auto MusicProfileManager::setFavorite(
     int userId, int trackId, bool favorite
-)
+) -> bool
 {
     return execUserTrack(
         favorite
@@ -35,9 +35,9 @@ bool MusicProfileManager::setFavorite(
     );
 }
 
-bool MusicProfileManager::setPlayed(
+auto MusicProfileManager::setPlayed(
     int userId, int trackId, bool played
-)
+) -> bool
 {
     return execUserTrack(
         played ? "INSERT OR IGNORE INTO music_history (user_id, track_id, play_count, last_played) "
@@ -48,9 +48,9 @@ bool MusicProfileManager::setPlayed(
     );
 }
 
-bool MusicProfileManager::recordPlay(
+auto MusicProfileManager::recordPlay(
     int userId, int trackId
-)
+) -> bool
 {
     return execUserTrack(
         R"(
@@ -65,9 +65,9 @@ bool MusicProfileManager::recordPlay(
     );
 }
 
-bool MusicProfileManager::saveResume(
+auto MusicProfileManager::saveResume(
     int userId, int trackId, qint64 positionMs
-)
+) -> bool
 {
     QSqlQuery query(database_);
     query.prepare(
@@ -80,9 +80,9 @@ bool MusicProfileManager::saveResume(
     return query.exec();
 }
 
-bool MusicProfileManager::loadResume(
+auto MusicProfileManager::loadResume(
     int userId, int& trackId, qint64& positionMs
-) const
+) const -> bool
 {
     QSqlQuery query(database_);
     query.prepare("SELECT track_id, position_ms FROM music_resume WHERE user_id = :user");

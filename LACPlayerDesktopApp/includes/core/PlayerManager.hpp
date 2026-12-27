@@ -66,75 +66,75 @@ public:
 
     explicit PlayerManager(QObject* parent, const QString& audioOutput = QString());
     ~PlayerManager() override;
-    static PlayerManager* create(QQmlEngine* qmlEngine, QJSEngine* jsEngine);
+    static auto create(QQmlEngine* qmlEngine, QJSEngine* jsEngine) -> PlayerManager*;
     static void setInstance(PlayerManager* instance);
 
-    bool ready() const
+    auto ready() const -> bool
     {
         return mpv_ != nullptr;
     }
-    bool playing() const
+    auto playing() const -> bool
     {
         return loaded_ && !paused_;
     }
-    bool loading() const
+    auto loading() const -> bool
     {
         return loading_;
     }
-    bool hasMedia() const
+    auto hasMedia() const -> bool
     {
         return !source_.isEmpty();
     }
-    bool seekable() const
+    auto seekable() const -> bool
     {
         return loaded_ && seekable_;
     }
-    qint64 position() const
+    auto position() const -> qint64
     {
         return position_;
     }
-    qint64 duration() const
+    auto duration() const -> qint64
     {
         return duration_;
     }
-    double volume() const
+    auto volume() const -> double
     {
         return volume_;
     }
-    QString title() const
+    auto title() const -> QString
     {
         return metadata_.value("title").toString();
     }
-    QString artist() const
+    auto artist() const -> QString
     {
         return metadata_.value("artist").toString();
     }
-    QUrl cover() const
+    auto cover() const -> QUrl
     {
         return QUrl(metadata_.value("coverImageUrl").toString());
     }
-    QString lastError() const
+    auto lastError() const -> QString
     {
         return error_;
     }
-    QUrl source() const
+    auto source() const -> QUrl
     {
         return source_;
     }
-    QVariantMap metadata() const
+    auto metadata() const -> QVariantMap
     {
         return metadata_;
     }
-    quint64 playbackSession() const
+    auto playbackSession() const -> quint64
     {
         return sessionId_;
     }
-    bool videoMode() const
+    auto videoMode() const -> bool
     {
         return videoMode_;
     }
-    bool initializePersistence(const QSqlDatabase& database, QString* errorMessage = nullptr);
-    bool setUserId(int userId);
+    auto initializePersistence(const QSqlDatabase& database, QString* errorMessage = nullptr) -> bool;
+    auto setUserId(int userId) -> bool;
 
     Q_INVOKABLE void
     open(const QUrl& source, const QVariantMap& metadata = QVariantMap(), bool videoMode = true);
@@ -147,7 +147,7 @@ public:
     Q_INVOKABLE void clear();
     Q_INVOKABLE void dismissError();
     Q_INVOKABLE void reportError(const QString& message);
-    Q_INVOKABLE bool restoreSession();
+    Q_INVOKABLE auto restoreSession() -> bool;
     Q_INVOKABLE void savePlaybackState();
 
 signals:
@@ -199,9 +199,9 @@ private:
         bool resume,
         bool startPaused
     );
-    QString mediaType(const QVariantMap& metadata, bool videoMode) const;
-    QString mediaKey(const QUrl& source, const QVariantMap& metadata, bool videoMode) const;
-    qint64 savedPosition(const QString& key);
+    auto mediaType(const QVariantMap& metadata, bool videoMode) const -> QString;
+    auto mediaKey(const QUrl& source, const QVariantMap& metadata, bool videoMode) const -> QString;
+    auto savedPosition(const QString& key) -> qint64;
     void saveVolumePreference();
     void reportPersistenceError(const QString& message);
     bool videoMode_ = true;

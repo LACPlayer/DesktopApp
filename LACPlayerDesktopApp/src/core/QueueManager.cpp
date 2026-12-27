@@ -16,7 +16,7 @@ QueueManager::QueueManager(
 {
     connect(&player_, &PlayerManager::mediaChanged, this, &QueueManager::syncToPlayer);
     connect(&player_, &PlayerManager::stateChanged, this, &QueueManager::syncToPlayer);
-    connect(&player_, &PlayerManager::playbackFinished, this, [this]() {
+    connect(&player_, &PlayerManager::playbackFinished, this, [this]() -> void {
         if (!active_ || currentTrackSession_ != player_.playbackSession())
         {
             return;
@@ -25,7 +25,7 @@ QueueManager::QueueManager(
         const quint64 session = currentTrackSession_;
         const quint64 generation = generation_;
 
-        QTimer::singleShot(0, this, [this, session, generation]() {
+        QTimer::singleShot(0, this, [this, session, generation]() -> void {
             if (active_ && generation_ == generation && currentTrackSession_ == session &&
                 player_.playbackSession() == session)
             {
@@ -41,9 +41,9 @@ QueueManager::~QueueManager()
         s_instance = nullptr;
 }
 
-QueueManager* QueueManager::create(
+auto QueueManager::create(
     QQmlEngine* qmlEngine, QJSEngine* jsEngine
-)
+) -> QueueManager*
 {
     Q_UNUSED(jsEngine);
 
@@ -62,9 +62,9 @@ void QueueManager::setInstance(
     s_instance = instance;
 }
 
-bool QueueManager::normalize(
+auto QueueManager::normalize(
     const QVariantMap& input, QVariantMap& output
-)
+) -> bool
 {
     const QString type = input.value("type").toString();
     const QUrl url = input.value("source", input.value("fileUrl")).toUrl();
@@ -90,9 +90,9 @@ bool QueueManager::normalize(
     return true;
 }
 
-bool QueueManager::playTrack(
+auto QueueManager::playTrack(
     const QVariantMap& track, bool fromCollection
-)
+) -> bool
 {
     if (track.isEmpty() || !player_.ready() || player_.loading())
         return false;
@@ -165,9 +165,9 @@ void QueueManager::shuffleTail(
     }
 }
 
-bool QueueManager::enqueue(
+auto QueueManager::enqueue(
     const QVariantMap& media
-)
+) -> bool
 {
     QVariantMap track;
 
@@ -180,9 +180,9 @@ bool QueueManager::enqueue(
     return true;
 }
 
-bool QueueManager::enqueueAndPlay(
+auto QueueManager::enqueueAndPlay(
     const QVariantList& media
-)
+) -> bool
 {
     if (media.isEmpty() || !player_.ready() || player_.loading())
         return false;
@@ -217,9 +217,9 @@ bool QueueManager::enqueueAndPlay(
     return true;
 }
 
-bool QueueManager::playNow(
+auto QueueManager::playNow(
     const QVariantMap& media
-)
+) -> bool
 {
     QVariantMap track;
 
@@ -323,9 +323,9 @@ void QueueManager::clear()
     emit changed();
 }
 
-bool QueueManager::playQueueAt(
+auto QueueManager::playQueueAt(
     int index
-)
+) -> bool
 {
     if (index < 0 || index >= queueList_.size())
         return false;
@@ -341,9 +341,9 @@ bool QueueManager::playQueueAt(
     return true;
 }
 
-bool QueueManager::playNextUpAt(
+auto QueueManager::playNextUpAt(
     int index
-)
+) -> bool
 {
     if (index < 0 || index >= nextUpList_.size())
         return false;
@@ -378,7 +378,7 @@ void QueueManager::setShuffle(
         std::sort(
             nextUpList_.begin() + first,
             nextUpList_.end(),
-            [](const QVariant& a, const QVariant& b) {
+            [](const QVariant& a, const QVariant& b) -> bool {
                 return a.toMap().value("queueOrder").toLongLong() <
                        b.toMap().value("queueOrder").toLongLong();
             }

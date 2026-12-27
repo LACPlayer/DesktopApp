@@ -27,14 +27,14 @@ struct ScannedFile
     QString lyrics;
 };
 
-bool isAudioFile(const QString& path);
-QString extractLyrics(TagLib::File* file, const TagLib::PropertyMap& properties);
-QByteArray folderCover(const QString& folderPath);
-bool readTrack(const QString& path, ScannedFile& out);
-bool run(QSqlQuery& query, QString* errorMessage);
+auto isAudioFile(const QString& path) -> bool;
+auto extractLyrics(TagLib::File* file, const TagLib::PropertyMap& properties) -> QString;
+auto folderCover(const QString& folderPath) -> QByteArray;
+auto readTrack(const QString& path, ScannedFile& out) -> bool;
+auto run(QSqlQuery& query, QString* errorMessage) -> bool;
 void setError(QString* errorMessage, const QString& text);
-QVariant nullIfEmpty(const QString& value);
-QVariant nullIfZero(int value);
+auto nullIfEmpty(const QString& value) -> QVariant;
+auto nullIfZero(int value) -> QVariant;
 
 } // namespace MusicUtils
 

@@ -13,9 +13,9 @@
 #include <QSGRendererInterface>
 #include <clocale>
 
-int main(
+auto main(
     int argc, char* argv[]
-)
+) -> int
 {
     QQuickWindow::setGraphicsApi(QSGRendererInterface::OpenGL);
 
@@ -66,7 +66,7 @@ int main(
     if (engine.rootObjects().isEmpty())
         return 1;
 
-    const auto applyProfile = [&]() {
+    const auto applyProfile = [&]() -> void {
         queueManager.clear();
         const bool profileReady = playerManager.setUserId(authManager.currentUserId());
         musicManager.setUserId(authManager.currentUserId());

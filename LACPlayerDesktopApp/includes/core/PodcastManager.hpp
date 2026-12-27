@@ -12,17 +12,17 @@ class PodcastManager
 public:
 
     explicit PodcastManager(QSqlDatabase& database);
-    bool subscribePodcast(const PodcastFeed& feed, QString* errorMessage = nullptr);
-    bool updatePodcast(const PodcastFeed& feed, QString* errorMessage = nullptr);
-    bool unsubscribePodcast(int podcastId, QString* errorMessage = nullptr);
-    QList<PodcastFeed> getPodcasts(QString* errorMessage = nullptr);
+    auto subscribePodcast(const PodcastFeed& feed, QString* errorMessage = nullptr) -> bool;
+    auto updatePodcast(const PodcastFeed& feed, QString* errorMessage = nullptr) -> bool;
+    auto unsubscribePodcast(int podcastId, QString* errorMessage = nullptr) -> bool;
+    auto getPodcasts(QString* errorMessage = nullptr) -> QList<PodcastFeed>;
 
 private:
 
     QSqlDatabase database_;
-    bool saveEpisodes(
+    auto saveEpisodes(
         int podcastId, const QList<PodcastEpisode>& episodes, QString* errorMessage = nullptr
-    );
+    ) -> bool;
 };
 
 #endif

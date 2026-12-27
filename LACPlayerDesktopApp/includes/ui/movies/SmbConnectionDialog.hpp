@@ -12,9 +12,9 @@ class SmbConnectionDialog : public QDialog
 public:
 
     explicit SmbConnectionDialog(QWidget* parent = nullptr);
-    QString serverAddress() const;
-    QString shareName() const;
-    QString username() const;
+    auto serverAddress() const -> QString;
+    auto shareName() const -> QString;
+    auto username() const -> QString;
 
 private:
 

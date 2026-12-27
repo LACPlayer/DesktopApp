@@ -106,7 +106,7 @@ SubscribePodcastDialog::SubscribePodcastDialog(
     resetPreview();
 }
 
-PodcastFeed SubscribePodcastDialog::podcastFeed() const
+auto SubscribePodcastDialog::podcastFeed() const -> PodcastFeed
 {
     return podcastFeed_;
 }
@@ -209,7 +209,7 @@ void SubscribePodcastDialog::downloadCoverImage(
 
     QNetworkReply* reply = networkManager_.get(request);
 
-    connect(reply, &QNetworkReply::finished, this, [this, reply]() {
+    connect(reply, &QNetworkReply::finished, this, [this, reply]() -> void {
         if (reply->error() == QNetworkReply::NoError)
         {
             QPixmap cover;

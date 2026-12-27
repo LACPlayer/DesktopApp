@@ -57,56 +57,56 @@ public:
 
     explicit MusicManager(const QSqlDatabase& database, const QString& coverCacheDir = QString());
     ~MusicManager() override;
-    static MusicManager* create(QQmlEngine* qmlEngine, QJSEngine* jsEngine);
+    static auto create(QQmlEngine* qmlEngine, QJSEngine* jsEngine) -> MusicManager*;
     static void setInstance(MusicManager* instance);
 
-    QVariantList tracks() const;
-    bool scanning() const;
-    Q_INVOKABLE bool refreshTracks();
+    auto tracks() const -> QVariantList;
+    auto scanning() const -> bool;
+    Q_INVOKABLE auto refreshTracks() -> bool;
     Q_INVOKABLE void scanMusic();
-    Q_INVOKABLE int trackIndexForSource(const QUrl& source) const;
-    Q_INVOKABLE int trackIndexForId(int trackId) const;
+    Q_INVOKABLE auto trackIndexForSource(const QUrl& source) const -> int;
+    Q_INVOKABLE auto trackIndexForId(int trackId) const -> int;
 
-    int userId() const
+    auto userId() const -> int
     {
         return userId_;
     }
     void setUserId(int userId);
-    QVariantList playlistGroups() const
+    auto playlistGroups() const -> QVariantList
     {
         return playlistGroups_;
     }
-    int likedSongCount() const
+    auto likedSongCount() const -> int
     {
         return likedSongCount_;
     }
     Q_INVOKABLE void openPlaylist(int playlistId);
-    Q_INVOKABLE bool createPlaylist(const QString& name);
-    Q_INVOKABLE bool addToPlaylist(int playlistId, int trackId);
-    Q_INVOKABLE bool toggleFavorite(int trackId);
-    Q_INVOKABLE QVariantMap trackForSource(const QUrl& source) const;
+    Q_INVOKABLE auto createPlaylist(const QString& name) -> bool;
+    Q_INVOKABLE auto addToPlaylist(int playlistId, int trackId) -> bool;
+    Q_INVOKABLE auto toggleFavorite(int trackId) -> bool;
+    Q_INVOKABLE auto trackForSource(const QUrl& source) const -> QVariantMap;
 
-    QVariantList albums() const
+    auto albums() const -> QVariantList
     {
         return albums_;
     }
-    QVariantList artists() const
+    auto artists() const -> QVariantList
     {
         return artists_;
     }
-    QVariantList displayedTracks() const
+    auto displayedTracks() const -> QVariantList
     {
         return displayedTracks_;
     }
-    QString viewMode() const
+    auto viewMode() const -> QString
     {
         return viewMode_;
     }
-    QString selectionTitle() const
+    auto selectionTitle() const -> QString
     {
         return selectionTitle_;
     }
-    bool hasSelection() const
+    auto hasSelection() const -> bool
     {
         return !selectionKey_.isEmpty();
     }
@@ -116,19 +116,19 @@ public:
     Q_INVOKABLE void openArtist(const QString& key);
     Q_INVOKABLE void backToGroups();
 
-    bool addMusicSource(const QString& folderPath, QString* errorMessage = nullptr);
-    bool scanAllSources(
+    auto addMusicSource(const QString& folderPath, QString* errorMessage = nullptr) -> bool;
+    auto scanAllSources(
         QString* errorMessage = nullptr,
         MusicScanReport* report = nullptr,
         bool forceRefresh = false
-    );
-    bool scanSource(
+    ) -> bool;
+    auto scanSource(
         const QString& folderPath,
         QString* errorMessage = nullptr,
         MusicScanReport* report = nullptr,
         bool forceRefresh = false
-    );
-    QList<MusicTrack> getAllTracks(int userId = 0, QString* errorMessage = nullptr) const;
+    ) -> bool;
+    auto getAllTracks(int userId = 0, QString* errorMessage = nullptr) const -> QList<MusicTrack>;
 
 signals:
     void tracksChanged();
@@ -138,7 +138,7 @@ signals:
 
 private:
 
-    QString cacheCover(const QByteArray& imageData) const;
+    auto cacheCover(const QByteArray& imageData) const -> QString;
     void rebuildLibraryViews();
     void updateDisplayedTracks();
     void openGroup(const QString& mode, const QString& key);

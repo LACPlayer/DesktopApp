@@ -26,23 +26,23 @@ public:
 
     explicit MovieManager(QSqlDatabase& database);
 
-    bool addMovieSource(const QString& folderPath, QString* errorMessage = nullptr);
-    bool scanSource(const QString& folderPath, QString* errorMessage = nullptr);
-    bool scanAllSources(QString* errorMessage = nullptr);
+    auto addMovieSource(const QString& folderPath, QString* errorMessage = nullptr) -> bool;
+    auto scanSource(const QString& folderPath, QString* errorMessage = nullptr) -> bool;
+    auto scanAllSources(QString* errorMessage = nullptr) -> bool;
 
-    QList<Movie> getAllMovies(QString* errorMessage = nullptr);
+    auto getAllMovies(QString* errorMessage = nullptr) -> QList<Movie>;
 
 private:
 
     QSqlDatabase database_;
 
-    bool isVideoFile(const QString& filePath) const;
-    bool saveMovie(
+    auto isVideoFile(const QString& filePath) const -> bool;
+    auto saveMovie(
         int sourceId,
         const QString& filePath,
         const QString& scanToken,
         QString* errorMessage = nullptr
-    );
+    ) -> bool;
 };
 
 #endif

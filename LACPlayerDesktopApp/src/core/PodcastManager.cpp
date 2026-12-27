@@ -11,9 +11,9 @@ PodcastManager::PodcastManager(
 {
 }
 
-bool PodcastManager::subscribePodcast(
+auto PodcastManager::subscribePodcast(
     const PodcastFeed& feed, QString* errorMessage
-)
+) -> bool
 {
     if (!database_.transaction())
     {
@@ -78,9 +78,9 @@ bool PodcastManager::subscribePodcast(
     return true;
 }
 
-bool PodcastManager::updatePodcast(
+auto PodcastManager::updatePodcast(
     const PodcastFeed& feed, QString* errorMessage
-)
+) -> bool
 {
     if (!database_.transaction())
     {
@@ -162,9 +162,9 @@ bool PodcastManager::updatePodcast(
     return true;
 }
 
-bool PodcastManager::unsubscribePodcast(
+auto PodcastManager::unsubscribePodcast(
     int podcastId, QString* errorMessage
-)
+) -> bool
 {
     QSqlQuery query(database_);
 
@@ -182,9 +182,9 @@ bool PodcastManager::unsubscribePodcast(
     return true;
 }
 
-bool PodcastManager::saveEpisodes(
+auto PodcastManager::saveEpisodes(
     int podcastId, const QList<PodcastEpisode>& episodes, QString* errorMessage
-)
+) -> bool
 {
     QSqlQuery query(database_);
     query.prepare(R"(
@@ -240,9 +240,9 @@ bool PodcastManager::saveEpisodes(
     return true;
 }
 
-QList<PodcastFeed> PodcastManager::getPodcasts(
+auto PodcastManager::getPodcasts(
     QString* errorMessage
-)
+) -> QList<PodcastFeed>
 {
     QList<PodcastFeed> podcasts;
 

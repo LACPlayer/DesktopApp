@@ -86,6 +86,7 @@ fix_returns() {
 
     clang-tidy-22 \
         -p "$BUILD_DIR" \
+        --extra-arg="--gcc-install-dir=/usr/lib/gcc/x86_64-linux-gnu/13" \
         --checks='-*,modernize-use-trailing-return-type' \
         --warnings-as-errors='-*' \
         --header-filter='(^|/)(src|includes)/' \

@@ -44,51 +44,51 @@ public:
 
     explicit QueueManager(PlayerManager& player, QObject* parent = nullptr);
     ~QueueManager() override;
-    static QueueManager* create(QQmlEngine* qmlEngine, QJSEngine* jsEngine);
+    static auto create(QQmlEngine* qmlEngine, QJSEngine* jsEngine) -> QueueManager*;
     static void setInstance(QueueManager* instance);
 
-    QVariantList getQueueList() const
+    auto getQueueList() const -> QVariantList
     {
         return queueList_;
     }
-    QVariantList getNextUpList() const
+    auto getNextUpList() const -> QVariantList
     {
         return nextUpList_;
     }
-    int queueNumber() const
+    auto queueNumber() const -> int
     {
         return static_cast<int>(queueList_.size());
     }
-    int currentIndex() const
+    auto currentIndex() const -> int
     {
         return currentTrackIndex_;
     }
-    bool active() const
+    auto active() const -> bool
     {
         return active_;
     }
-    bool shuffle() const
+    auto shuffle() const -> bool
     {
         return shuffle_;
     }
-    int repeatMode() const
+    auto repeatMode() const -> int
     {
         return repeat_;
     }
-    bool hasCollection() const
+    auto hasCollection() const -> bool
     {
         return !firstTrack_.isEmpty();
     }
 
-    Q_INVOKABLE bool enqueue(const QVariantMap& media);
-    Q_INVOKABLE bool enqueueAndPlay(const QVariantList& media);
-    Q_INVOKABLE bool playNow(const QVariantMap& media);
+    Q_INVOKABLE auto enqueue(const QVariantMap& media) -> bool;
+    Q_INVOKABLE auto enqueueAndPlay(const QVariantList& media) -> bool;
+    Q_INVOKABLE auto playNow(const QVariantMap& media) -> bool;
     Q_INVOKABLE void next();
     Q_INVOKABLE void previous();
     Q_INVOKABLE void togglePlayback();
     Q_INVOKABLE void clear();
-    Q_INVOKABLE bool playQueueAt(int index);
-    Q_INVOKABLE bool playNextUpAt(int index);
+    Q_INVOKABLE auto playQueueAt(int index) -> bool;
+    Q_INVOKABLE auto playNextUpAt(int index) -> bool;
 
     void setShuffle(bool enabled);
     void setRepeatMode(int mode);
@@ -99,8 +99,8 @@ signals:
 
 private:
 
-    bool normalize(const QVariantMap& input, QVariantMap& output);
-    bool playTrack(const QVariantMap& track, bool fromCollection);
+    auto normalize(const QVariantMap& input, QVariantMap& output) -> bool;
+    auto playTrack(const QVariantMap& track, bool fromCollection) -> bool;
     void syncToPlayer();
     void finish();
     void shuffleTail(int first);

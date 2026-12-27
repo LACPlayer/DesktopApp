@@ -33,9 +33,9 @@ const QStringList audioExtensions = {
 const QStringList folderCoverNames = {
     "cover.jpg", "cover.png", "folder.jpg", "folder.png", "front.jpg", "front.png", "album.jpg"};
 
-bool isAudioFile(
+auto isAudioFile(
     const QString& path
-)
+) -> bool
 {
     return audioExtensions.contains(QFileInfo(path).suffix().toLower());
 }
@@ -61,7 +61,7 @@ struct TagPath
         : path_(QFile::encodeName(path))
     {
     }
-    TagLib::FileName get() const
+    auto get() const -> TagLib::FileName
     {
         return path_.constData();
     }
@@ -69,32 +69,32 @@ struct TagPath
 #endif
 };
 
-QString toQString(
+auto toQString(
     const TagLib::String& value
-)
+) -> QString
 {
     return QString::fromUtf8(value.toCString(true)).trimmed();
 }
 
-QByteArray toByteArray(
+auto toByteArray(
     const TagLib::ByteVector& data
-)
+) -> QByteArray
 {
     return QByteArray(data.data(), static_cast<qsizetype>(data.size()));
 }
 
-QByteArray firstXiphPicture(
+auto firstXiphPicture(
     TagLib::Ogg::XiphComment* comment
-)
+) -> QByteArray
 {
     if (!comment || comment->pictureList().isEmpty())
         return {};
     return toByteArray(comment->pictureList().front()->data());
 }
 
-QByteArray embeddedCover(
+auto embeddedCover(
     TagLib::File* file
-)
+) -> QByteArray
 {
     if (auto* mpeg = dynamic_cast<TagLib::MPEG::File*>(file))
     {
@@ -130,9 +130,9 @@ QByteArray embeddedCover(
     return {};
 }
 
-QString extractLyrics(
+auto extractLyrics(
     TagLib::File* file, const TagLib::PropertyMap& properties
-)
+) -> QString
 {
     const auto firstProperty = [&properties](const char* key) -> QString {
         if (!properties.contains(key))
@@ -179,9 +179,9 @@ QString extractLyrics(
     return {};
 }
 
-QByteArray folderCover(
+auto folderCover(
     const QString& folderPath
-)
+) -> QByteArray
 {
     const QDir folder(folderPath);
     const QStringList candidates = folder.entryList(folderCoverNames, QDir::Files);
@@ -193,9 +193,9 @@ QByteArray folderCover(
     return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
 }
 
-bool readTrack(
+auto readTrack(
     const QString& path, ScannedFile& out
-)
+) -> bool
 {
     const TagPath tagPath(path);
     TagLib::FileRef fileRef(tagPath.get());
@@ -217,7 +217,7 @@ bool readTrack(
     }
 
     const TagLib::PropertyMap properties = fileRef.file()->properties();
-    const auto firstValue = [&properties](const char* key) {
+    const auto firstValue = [&properties](const char* key) -> QString {
         if (!properties.contains(key))
             return QString();
         const TagLib::StringList values = properties[key];
@@ -237,9 +237,9 @@ bool readTrack(
     return true;
 }
 
-bool run(
+auto run(
     QSqlQuery& query, QString* errorMessage
-)
+) -> bool
 {
     if (query.exec())
         return true;
@@ -256,16 +256,16 @@ void setError(
         *errorMessage = text;
 }
 
-QVariant nullIfEmpty(
+auto nullIfEmpty(
     const QString& value
-)
+) -> QVariant
 {
     return value.isEmpty() ? QVariant() : QVariant(value);
 }
 
-QVariant nullIfZero(
+auto nullIfZero(
     int value
-)
+) -> QVariant
 {
     return value > 0 ? QVariant(value) : QVariant();
 }

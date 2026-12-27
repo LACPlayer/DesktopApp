@@ -28,7 +28,7 @@ struct AsyncResult
     GError* error = nullptr;
 };
 
-QString getGvfsDirectory()
+auto getGvfsDirectory() -> QString
 {
     QString runtimeDir = qEnvironmentVariable("XDG_RUNTIME_DIR");
 
@@ -40,9 +40,9 @@ QString getGvfsDirectory()
     return runtimeDir + "/gvfs";
 }
 
-QString findSMBMountPath(
+auto findSMBMountPath(
     const QString& server, const QString& share
-)
+) -> QString
 {
     QDir gvfsDir(getGvfsDirectory());
 
@@ -160,13 +160,13 @@ NetworkSourceManager::NetworkSourceManager(
 {
 }
 
-bool NetworkSourceManager::connectSMB(
+auto NetworkSourceManager::connectSMB(
     const QString& server,
     const QString& share,
     const QString& username,
     QString* mountPath,
     QString* errorMessage
-)
+) -> bool
 {
 #ifdef Q_OS_LINUX
 
@@ -322,9 +322,9 @@ bool NetworkSourceManager::connectSMB(
 #endif
 }
 
-bool NetworkSourceManager::disconnectSMB(
+auto NetworkSourceManager::disconnectSMB(
     const QString& mountPath, QString* errorMessage
-)
+) -> bool
 {
 #ifdef Q_OS_LINUX
 
@@ -395,9 +395,9 @@ bool NetworkSourceManager::disconnectSMB(
 #endif
 }
 
-bool NetworkSourceManager::isNetworkAvailable(
+auto NetworkSourceManager::isNetworkAvailable(
     const QString& mountPath
-) const
+) const -> bool
 {
 #ifdef Q_OS_LINUX
 

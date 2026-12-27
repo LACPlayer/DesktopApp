@@ -3,9 +3,9 @@
 #include <QUrl>
 #include <QXmlStreamReader>
 
-bool PodcastFeedParser::parse(
+auto PodcastFeedParser::parse(
     const QByteArray& xmlData, PodcastFeed& feed, QString* errorMessage
-)
+) -> bool
 {
     QXmlStreamReader xml(xmlData);
 

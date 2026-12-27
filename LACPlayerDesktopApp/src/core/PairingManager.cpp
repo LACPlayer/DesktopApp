@@ -4,7 +4,7 @@
 
 PairingManager::PairingManager() {}
 
-QString PairingManager::generateCode()
+auto PairingManager::generateCode() -> QString
 {
     int randomNumber = QRandomGenerator::system()->bounded(100000, 1000000);
 
@@ -15,9 +15,9 @@ QString PairingManager::generateCode()
     return currentCode_;
 }
 
-bool PairingManager::validateCode(
+auto PairingManager::validateCode(
     const QString& code
-)
+) -> bool
 {
     if (!isCodeActive())
     {
@@ -34,12 +34,12 @@ bool PairingManager::validateCode(
     return true;
 }
 
-bool PairingManager::isCodeActive() const
+auto PairingManager::isCodeActive() const -> bool
 {
     return !currentCode_.isEmpty() && QDateTime::currentDateTimeUtc() < expirationTime_;
 }
 
-int PairingManager::remainingSeconds() const
+auto PairingManager::remainingSeconds() const -> int
 {
     if (!isCodeActive())
     {

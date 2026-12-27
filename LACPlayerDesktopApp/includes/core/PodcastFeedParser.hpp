@@ -30,7 +30,7 @@ class PodcastFeedParser
 {
 public:
 
-    bool parse(const QByteArray& xmlData, PodcastFeed& feed, QString* errorMessage = nullptr);
+    auto parse(const QByteArray& xmlData, PodcastFeed& feed, QString* errorMessage = nullptr) -> bool;
 };
 
 #endif

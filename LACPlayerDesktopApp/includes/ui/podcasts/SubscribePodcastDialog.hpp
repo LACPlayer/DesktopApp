@@ -18,7 +18,7 @@ class SubscribePodcastDialog : public QDialog
 public:
 
     explicit SubscribePodcastDialog(QWidget* parent = nullptr);
-    PodcastFeed podcastFeed() const;
+    auto podcastFeed() const -> PodcastFeed;
 
 private:
 

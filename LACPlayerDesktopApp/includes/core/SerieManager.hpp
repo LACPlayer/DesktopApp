@@ -19,21 +19,21 @@ public:
 
     explicit SerieManager(QSqlDatabase& database);
 
-    bool addSeriesSource(const QString& folderPath, QString* errorMessage = nullptr);
-    bool scanAllSources(QString* errorMessage = nullptr);
-    bool scanSource(const QString& folderPath, QString* errorMessage = nullptr);
+    auto addSeriesSource(const QString& folderPath, QString* errorMessage = nullptr) -> bool;
+    auto scanAllSources(QString* errorMessage = nullptr) -> bool;
+    auto scanSource(const QString& folderPath, QString* errorMessage = nullptr) -> bool;
 
-    QList<Series> getAllSeries(QString* errorMessage = nullptr);
+    auto getAllSeries(QString* errorMessage = nullptr) -> QList<Series>;
 
 private:
 
-    bool scanEpisode(
+    auto scanEpisode(
         int seriesId,
         const QString& filePath,
         int seasonNumber,
         int episodeNumber,
         QString* errorMessage
-    );
+    ) -> bool;
 
     QSqlDatabase database_;
 };

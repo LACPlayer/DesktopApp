@@ -9,9 +9,9 @@
 namespace
 {
 
-bool execSql(
+auto execSql(
     const QSqlDatabase& database, const QString& sql, QString* errorMessage
-)
+) -> bool
 {
     QSqlQuery query(database);
 
@@ -27,14 +27,14 @@ bool execSql(
     return false;
 }
 
-bool ensureColumn(
+auto ensureColumn(
     const QSqlDatabase& database,
     const QString& table,
     const QString& column,
     const QString& definition,
     QString* errorMessage,
     bool* created = nullptr
-)
+) -> bool
 {
     QSqlQuery query(database);
 
@@ -242,9 +242,9 @@ DatabaseManager::DatabaseManager()
     database_.setDatabaseName(dataPath + "/lacplayer.db");
 }
 
-bool DatabaseManager::initialize(
+auto DatabaseManager::initialize(
     QString* errorMessage
-)
+) -> bool
 {
     if (!database_.open())
     {
@@ -282,7 +282,7 @@ bool DatabaseManager::initialize(
     return true;
 }
 
-QSqlDatabase& DatabaseManager::database()
+auto DatabaseManager::database() -> QSqlDatabase&
 {
     return database_;
 }

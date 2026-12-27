@@ -13,9 +13,9 @@ public:
     explicit ZeroConfManager(QObject* parent = nullptr);
     ~ZeroConfManager() override;
 
-    bool start(quint16 port);
+    auto start(quint16 port) -> bool;
     void stop();
-    bool isRunning() const;
+    auto isRunning() const -> bool;
 
 signals:
     void publicationFailed(const QString& message);

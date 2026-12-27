@@ -79,7 +79,7 @@ void Sidebar::setupUI()
         btn->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
         btn->setFixedHeight(38);
 
-        connect(btn, &QPushButton::clicked, this, [this, item]() {
+        connect(btn, &QPushButton::clicked, this, [this, item]() -> void {
             setActiveNav(item);
             emit navigationRequested(item);
         });
