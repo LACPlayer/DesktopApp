@@ -7,13 +7,15 @@
 class DatabaseManager
 {
 public:
+
     DatabaseManager();
 
-    bool initialize(QString *errorMessage = nullptr);
+    bool initialize(QString* errorMessage = nullptr);
 
     QSqlDatabase& database();
 
 private:
+
     QSqlDatabase database_;
 };
 

@@ -1,46 +1,38 @@
 #include "../../includes/core/ZeroConfManager.hpp"
 
-#include <QStandardPaths>
 #include <QDebug>
+#include <QStandardPaths>
 
-ZeroConfManager::ZeroConfManager(QObject *parent)
+ZeroConfManager::ZeroConfManager(
+    QObject* parent
+)
     : QObject(parent)
 {
     process_ = new QProcess(this);
     process_->setProcessChannelMode(QProcess::MergedChannels);
 
-    connect(
-        process_,
-        &QProcess::readyReadStandardOutput,
-        this,
-        [this]() {
-            const QByteArray output = process_->readAllStandardOutput();
+    connect(process_, &QProcess::readyReadStandardOutput, this, [this]() {
+        const QByteArray output = process_->readAllStandardOutput();
 
-            if (!output.isEmpty()) {
-                qDebug() << "Avahi:" << output.trimmed();
-            }
+        if (!output.isEmpty())
+        {
+            qDebug() << "Avahi:" << output.trimmed();
         }
-    );
+    });
 
-    connect(
-        process_,
-        &QProcess::errorOccurred,
-        this,
-        [this](QProcess::ProcessError error) {
-            Q_UNUSED(error);
+    connect(process_, &QProcess::errorOccurred, this, [this](QProcess::ProcessError error) {
+        Q_UNUSED(error);
 
-            emit publicationFailed(
-                process_->errorString()
-            );
-        }
-    );
+        emit publicationFailed(process_->errorString());
+    });
 
     connect(
         process_,
         qOverload<int, QProcess::ExitStatus>(&QProcess::finished),
         this,
         [this](int exitCode, QProcess::ExitStatus status) {
-            if (status == QProcess::CrashExit || exitCode != 0) {
+            if (status == QProcess::CrashExit || exitCode != 0)
+            {
                 qWarning() << "Avahi publication stopped unexpectedly."
                            << "Exit code:" << exitCode;
             }
@@ -53,15 +45,19 @@ ZeroConfManager::~ZeroConfManager()
     stop();
 }
 
-bool ZeroConfManager::start(quint16 port)
+bool ZeroConfManager::start(
+    quint16 port
+)
 {
-    if (isRunning()) {
+    if (isRunning())
+    {
         return true;
     }
 
     const QString executable = QStandardPaths::findExecutable("avahi-publish-service");
 
-    if (executable.isEmpty()) {
+    if (executable.isEmpty())
+    {
         emit publicationFailed(
             "avahi-publish-service was not found. "
             "Install the avahi-utils package."
@@ -69,18 +65,13 @@ bool ZeroConfManager::start(quint16 port)
         return false;
     }
 
-    const QStringList arguments = {
-        "LACPlayer",
-        "_lacplayer._tcp",
-        QString::number(port)
-    };
+    const QStringList arguments = {"LACPlayer", "_lacplayer._tcp", QString::number(port)};
 
     process_->start(executable, arguments);
 
-    if (!process_->waitForStarted(3000)) {
-        emit publicationFailed(
-            "Unable to start Avahi: " + process_->errorString()
-        );
+    if (!process_->waitForStarted(3000))
+    {
+        emit publicationFailed("Unable to start Avahi: " + process_->errorString());
         return false;
     }
 
@@ -91,13 +82,15 @@ bool ZeroConfManager::start(quint16 port)
 
 void ZeroConfManager::stop()
 {
-    if (!process_ || process_->state() == QProcess::NotRunning) {
+    if (!process_ || process_->state() == QProcess::NotRunning)
+    {
         return;
     }
 
     process_->terminate();
 
-    if (!process_->waitForFinished(1500)) {
+    if (!process_->waitForFinished(1500))
+    {
         process_->kill();
         process_->waitForFinished(1000);
     }
@@ -107,6 +100,5 @@ void ZeroConfManager::stop()
 
 bool ZeroConfManager::isRunning() const
 {
-    return process_ &&
-           process_->state() == QProcess::Running;
+    return process_ && process_->state() == QProcess::Running;
 }

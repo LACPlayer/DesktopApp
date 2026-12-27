@@ -1,10 +1,11 @@
 #ifndef PODCASTFEEDPARSER_HPP
 #define PODCASTFEEDPARSER_HPP
 
-#include <QString>
 #include <QList>
+#include <QString>
 
-struct PodcastEpisode {
+struct PodcastEpisode
+{
     QString guid;
     QString title;
     QString description;
@@ -14,7 +15,8 @@ struct PodcastEpisode {
     QString duration;
 };
 
-struct PodcastFeed {
+struct PodcastFeed
+{
     QString feedUrl;
     QString title;
     QString description;
@@ -27,7 +29,8 @@ struct PodcastFeed {
 class PodcastFeedParser
 {
 public:
-    bool parse(const QByteArray &xmlData, PodcastFeed &feed, QString *errorMessage = nullptr);
+
+    bool parse(const QByteArray& xmlData, PodcastFeed& feed, QString* errorMessage = nullptr);
 };
 
 #endif

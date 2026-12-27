@@ -1,12 +1,12 @@
 #include "core/musicManager/MusicUtils.hpp"
 
+#include <QDebug>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QSqlError>
 #include <QSqlQuery>
 #include <QStringList>
-
 #include <taglib/attachedpictureframe.h>
 #include <taglib/audioproperties.h>
 #include <taglib/fileref.h>
@@ -20,23 +20,22 @@
 #include <taglib/opusfile.h>
 #include <taglib/tag.h>
 #include <taglib/tpropertymap.h>
+#include <taglib/unsynchronizedlyricsframe.h>
 #include <taglib/vorbisfile.h>
 #include <taglib/xiphcomment.h>
-#include <taglib/unsynchronizedlyricsframe.h>
-#include <QDebug>
-
 
 namespace MusicUtils
 {
+
 const QStringList audioExtensions = {
-    "mp3", "flac", "m4a", "mp4", "wav", "ogg", "oga", "opus", "aac", "wma", "aiff", "aif"
-};
+    "mp3", "flac", "m4a", "mp4", "wav", "ogg", "oga", "opus", "aac", "wma", "aiff", "aif"};
 
 const QStringList folderCoverNames = {
-    "cover.jpg", "cover.png", "folder.jpg", "folder.png", "front.jpg", "front.png", "album.jpg"
-};
+    "cover.jpg", "cover.png", "folder.jpg", "folder.png", "front.jpg", "front.png", "album.jpg"};
 
-bool isAudioFile(const QString &path)
+bool isAudioFile(
+    const QString& path
+)
 {
     return audioExtensions.contains(QFileInfo(path).suffix().toLower());
 }
@@ -44,69 +43,98 @@ bool isAudioFile(const QString &path)
 struct TagPath
 {
 #ifdef Q_OS_WIN
-    explicit TagPath(const QString &path) : path_(path) {}
-    TagLib::FileName get() const { return reinterpret_cast<const wchar_t *>(path_.utf16()); }
+    explicit TagPath(
+        const QString& path
+    )
+        : path_(path)
+    {
+    }
+    TagLib::FileName get() const
+    {
+        return reinterpret_cast<const wchar_t*>(path_.utf16());
+    }
     QString path_;
 #else
-    explicit TagPath(const QString &path) : path_(QFile::encodeName(path)) {}
-    TagLib::FileName get() const { return path_.constData(); }
+    explicit TagPath(
+        const QString& path
+    )
+        : path_(QFile::encodeName(path))
+    {
+    }
+    TagLib::FileName get() const
+    {
+        return path_.constData();
+    }
     QByteArray path_;
 #endif
 };
 
-QString toQString(const TagLib::String &value)
+QString toQString(
+    const TagLib::String& value
+)
 {
     return QString::fromUtf8(value.toCString(true)).trimmed();
 }
 
-QByteArray toByteArray(const TagLib::ByteVector &data)
+QByteArray toByteArray(
+    const TagLib::ByteVector& data
+)
 {
     return QByteArray(data.data(), static_cast<qsizetype>(data.size()));
 }
 
-QByteArray firstXiphPicture(TagLib::Ogg::XiphComment *comment)
+QByteArray firstXiphPicture(
+    TagLib::Ogg::XiphComment* comment
+)
 {
     if (!comment || comment->pictureList().isEmpty())
         return {};
     return toByteArray(comment->pictureList().front()->data());
 }
 
-QByteArray embeddedCover(TagLib::File *file)
+QByteArray embeddedCover(
+    TagLib::File* file
+)
 {
-    if (auto *mpeg = dynamic_cast<TagLib::MPEG::File *>(file)) {
+    if (auto* mpeg = dynamic_cast<TagLib::MPEG::File*>(file))
+    {
         if (!mpeg->ID3v2Tag())
             return {};
         const auto frames = mpeg->ID3v2Tag()->frameList("APIC");
         if (frames.isEmpty())
             return {};
-        auto *picture = dynamic_cast<TagLib::ID3v2::AttachedPictureFrame *>(frames.front());
+        auto* picture = dynamic_cast<TagLib::ID3v2::AttachedPictureFrame*>(frames.front());
         return picture ? toByteArray(picture->picture()) : QByteArray();
     }
 
-    if (auto *flac = dynamic_cast<TagLib::FLAC::File *>(file)) {
+    if (auto* flac = dynamic_cast<TagLib::FLAC::File*>(file))
+    {
         const auto pictures = flac->pictureList();
         return pictures.isEmpty() ? QByteArray() : toByteArray(pictures.front()->data());
     }
 
-    if (auto *mp4 = dynamic_cast<TagLib::MP4::File *>(file)) {
+    if (auto* mp4 = dynamic_cast<TagLib::MP4::File*>(file))
+    {
         if (!mp4->tag() || !mp4->tag()->contains("covr"))
             return {};
         const auto covers = mp4->tag()->item("covr").toCoverArtList();
         return covers.isEmpty() ? QByteArray() : toByteArray(covers.front().data());
     }
 
-    if (auto *vorbis = dynamic_cast<TagLib::Ogg::Vorbis::File *>(file))
+    if (auto* vorbis = dynamic_cast<TagLib::Ogg::Vorbis::File*>(file))
         return firstXiphPicture(vorbis->tag());
 
-    if (auto *opus = dynamic_cast<TagLib::Ogg::Opus::File *>(file))
+    if (auto* opus = dynamic_cast<TagLib::Ogg::Opus::File*>(file))
         return firstXiphPicture(opus->tag());
 
     return {};
 }
 
-QString extractLyrics(TagLib::File *file, const TagLib::PropertyMap &properties)
+QString extractLyrics(
+    TagLib::File* file, const TagLib::PropertyMap& properties
+)
 {
-    const auto firstProperty = [&properties](const char *key) -> QString {
+    const auto firstProperty = [&properties](const char* key) -> QString {
         if (!properties.contains(key))
             return {};
         const TagLib::StringList values = properties[key];
@@ -121,11 +149,15 @@ QString extractLyrics(TagLib::File *file, const TagLib::PropertyMap &properties)
     if (!lyrics.isEmpty())
         return lyrics;
 
-    if (auto *mpeg = dynamic_cast<TagLib::MPEG::File *>(file)) {
-        if (auto *id3v2 = mpeg->ID3v2Tag()) {
+    if (auto* mpeg = dynamic_cast<TagLib::MPEG::File*>(file))
+    {
+        if (auto* id3v2 = mpeg->ID3v2Tag())
+        {
             const auto frames = id3v2->frameList("USLT");
-            for (TagLib::ID3v2::Frame *frame : frames) {
-                if (auto *uslt = dynamic_cast<TagLib::ID3v2::UnsynchronizedLyricsFrame *>(frame)) {
+            for (TagLib::ID3v2::Frame* frame : frames)
+            {
+                if (auto* uslt = dynamic_cast<TagLib::ID3v2::UnsynchronizedLyricsFrame*>(frame))
+                {
                     const QString text = toQString(uslt->text());
                     if (!text.isEmpty())
                         return text;
@@ -134,8 +166,10 @@ QString extractLyrics(TagLib::File *file, const TagLib::PropertyMap &properties)
         }
     }
 
-    if (auto *mp4 = dynamic_cast<TagLib::MP4::File *>(file)) {
-        if (mp4->tag() && mp4->tag()->contains("\xA9lyr")) {
+    if (auto* mp4 = dynamic_cast<TagLib::MP4::File*>(file))
+    {
+        if (mp4->tag() && mp4->tag()->contains("\xA9lyr"))
+        {
             const QString text = toQString(mp4->tag()->item("\xA9lyr").toStringList().toString());
             if (!text.isEmpty())
                 return text;
@@ -145,7 +179,9 @@ QString extractLyrics(TagLib::File *file, const TagLib::PropertyMap &properties)
     return {};
 }
 
-QByteArray folderCover(const QString &folderPath)
+QByteArray folderCover(
+    const QString& folderPath
+)
 {
     const QDir folder(folderPath);
     const QStringList candidates = folder.entryList(folderCoverNames, QDir::Files);
@@ -157,7 +193,9 @@ QByteArray folderCover(const QString &folderPath)
     return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
 }
 
-bool readTrack(const QString &path, ScannedFile &out)
+bool readTrack(
+    const QString& path, ScannedFile& out
+)
 {
     const TagPath tagPath(path);
     TagLib::FileRef fileRef(tagPath.get());
@@ -165,10 +203,11 @@ bool readTrack(const QString &path, ScannedFile &out)
     if (fileRef.isNull())
         return false;
 
-    MusicTrack &track = out.track;
+    MusicTrack& track = out.track;
     track.filePath = path;
 
-    if (TagLib::Tag *tag = fileRef.tag()) {
+    if (TagLib::Tag* tag = fileRef.tag())
+    {
         track.title = toQString(tag->title());
         track.artist = toQString(tag->artist());
         track.album = toQString(tag->album());
@@ -178,7 +217,7 @@ bool readTrack(const QString &path, ScannedFile &out)
     }
 
     const TagLib::PropertyMap properties = fileRef.file()->properties();
-    const auto firstValue = [&properties](const char *key) {
+    const auto firstValue = [&properties](const char* key) {
         if (!properties.contains(key))
             return QString();
         const TagLib::StringList values = properties[key];
@@ -188,7 +227,7 @@ bool readTrack(const QString &path, ScannedFile &out)
     track.albumArtist = firstValue("ALBUMARTIST");
     out.lyrics = MusicUtils::extractLyrics(fileRef.file(), properties);
 
-    if (TagLib::AudioProperties *audio = fileRef.audioProperties())
+    if (TagLib::AudioProperties* audio = fileRef.audioProperties())
         track.durationMs = audio->lengthInMilliseconds();
 
     if (track.title.isEmpty())
@@ -198,7 +237,9 @@ bool readTrack(const QString &path, ScannedFile &out)
     return true;
 }
 
-bool run(QSqlQuery &query, QString *errorMessage)
+bool run(
+    QSqlQuery& query, QString* errorMessage
+)
 {
     if (query.exec())
         return true;
@@ -207,19 +248,26 @@ bool run(QSqlQuery &query, QString *errorMessage)
     return false;
 }
 
-void setError(QString *errorMessage, const QString &text)
+void setError(
+    QString* errorMessage, const QString& text
+)
 {
     if (errorMessage)
         *errorMessage = text;
 }
 
-QVariant nullIfEmpty(const QString &value)
+QVariant nullIfEmpty(
+    const QString& value
+)
 {
     return value.isEmpty() ? QVariant() : QVariant(value);
 }
 
-QVariant nullIfZero(int value)
+QVariant nullIfZero(
+    int value
+)
 {
     return value > 0 ? QVariant(value) : QVariant();
 }
-}
+
+} // namespace MusicUtils

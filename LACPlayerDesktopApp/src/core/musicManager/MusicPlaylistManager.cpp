@@ -1,15 +1,19 @@
 #include "core/musicManager/MusicPlaylistManager.hpp"
 
-#include <QSqlQuery>
 #include <QSqlError>
+#include <QSqlQuery>
 #include <QVariant>
 
-MusicPlaylistManager::MusicPlaylistManager(const QSqlDatabase &database)
+MusicPlaylistManager::MusicPlaylistManager(
+    const QSqlDatabase& database
+)
     : database_(database)
 {
 }
 
-QList<MusicPlaylist> MusicPlaylistManager::playlists(int userId) const
+QList<MusicPlaylist> MusicPlaylistManager::playlists(
+    int userId
+) const
 {
     QList<MusicPlaylist> result;
     QSqlQuery query(database_);
@@ -24,23 +28,31 @@ QList<MusicPlaylist> MusicPlaylistManager::playlists(int userId) const
     )");
     query.bindValue(":user", userId);
 
-    if (query.exec()) {
+    if (query.exec())
+    {
         while (query.next())
-            result.append({query.value(0).toInt(), query.value(1).toString(), query.value(2).toInt()});
+            result.append(
+                {query.value(0).toInt(), query.value(1).toString(), query.value(2).toInt()}
+            );
     }
 
     return result;
 }
 
-QList<int> MusicPlaylistManager::playlistTrackIds(int playlistId) const
+QList<int> MusicPlaylistManager::playlistTrackIds(
+    int playlistId
+) const
 {
     QList<int> ids;
     QSqlQuery query(database_);
 
-    query.prepare("SELECT track_id FROM music_playlist_tracks WHERE playlist_id = :id ORDER BY position");
+    query.prepare(
+        "SELECT track_id FROM music_playlist_tracks WHERE playlist_id = :id ORDER BY position"
+    );
     query.bindValue(":id", playlistId);
 
-    if (query.exec()) {
+    if (query.exec())
+    {
         while (query.next())
             ids.append(query.value(0).toInt());
     }
@@ -48,11 +60,14 @@ QList<int> MusicPlaylistManager::playlistTrackIds(int playlistId) const
     return ids;
 }
 
-int MusicPlaylistManager::createPlaylist(int userId, const QString &name, QString *errorMessage)
+int MusicPlaylistManager::createPlaylist(
+    int userId, const QString& name, QString* errorMessage
+)
 {
     const QString trimmed = name.trimmed();
 
-    if (trimmed.isEmpty()) {
+    if (trimmed.isEmpty())
+    {
         if (errorMessage)
             *errorMessage = "Please enter a playlist name.";
         return 0;
@@ -63,7 +78,8 @@ int MusicPlaylistManager::createPlaylist(int userId, const QString &name, QStrin
     query.bindValue(":user", userId);
     query.bindValue(":name", trimmed);
 
-    if (!query.exec()) {
+    if (!query.exec())
+    {
         if (errorMessage)
             *errorMessage = QString("A playlist named \"%1\" already exists.").arg(trimmed);
         return 0;
@@ -72,7 +88,9 @@ int MusicPlaylistManager::createPlaylist(int userId, const QString &name, QStrin
     return query.lastInsertId().toInt();
 }
 
-bool MusicPlaylistManager::deletePlaylist(int userId, int playlistId)
+bool MusicPlaylistManager::deletePlaylist(
+    int userId, int playlistId
+)
 {
     QSqlQuery query(database_);
     query.prepare("DELETE FROM music_playlists WHERE id = :id AND user_id = :user");
@@ -81,7 +99,9 @@ bool MusicPlaylistManager::deletePlaylist(int userId, int playlistId)
     return query.exec();
 }
 
-bool MusicPlaylistManager::addToPlaylist(int playlistId, int trackId)
+bool MusicPlaylistManager::addToPlaylist(
+    int playlistId, int trackId
+)
 {
     QSqlQuery query(database_);
     query.prepare(R"(
@@ -95,10 +115,14 @@ bool MusicPlaylistManager::addToPlaylist(int playlistId, int trackId)
     return query.exec();
 }
 
-bool MusicPlaylistManager::removeFromPlaylist(int playlistId, int trackId)
+bool MusicPlaylistManager::removeFromPlaylist(
+    int playlistId, int trackId
+)
 {
     QSqlQuery query(database_);
-    query.prepare("DELETE FROM music_playlist_tracks WHERE playlist_id = :playlist AND track_id = :track");
+    query.prepare(
+        "DELETE FROM music_playlist_tracks WHERE playlist_id = :playlist AND track_id = :track"
+    );
     query.bindValue(":playlist", playlistId);
     query.bindValue(":track", trackId);
     return query.exec();

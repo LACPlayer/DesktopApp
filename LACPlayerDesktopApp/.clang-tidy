@@ -50,7 +50,6 @@ CheckOptions:
   readability-identifier-naming.EnumConstantCase: CamelCase
   readability-identifier-naming.ScopedEnumConstantCase: CamelCase
   readability-identifier-naming.FunctionCase: camelBack
-  readability-identifier-naming.FunctionIgnoredRegexp: '^ufeel_.*$'
   readability-identifier-naming.ClassMethodCase: camelBack
   readability-identifier-naming.PublicMethodCase: camelBack
   readability-identifier-naming.ProtectedMethodCase: camelBack

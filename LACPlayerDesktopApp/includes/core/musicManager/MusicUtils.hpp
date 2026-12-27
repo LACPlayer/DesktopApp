@@ -8,8 +8,11 @@
 #include <QVariant>
 #include <taglib/tpropertymap.h>
 
-namespace TagLib {
+namespace TagLib
+{
+
 class File;
+
 }
 
 class QSqlQuery;
@@ -24,15 +27,15 @@ struct ScannedFile
     QString lyrics;
 };
 
-bool isAudioFile(const QString &path);
-QString extractLyrics(TagLib::File *file, const TagLib::PropertyMap &properties);
-QByteArray folderCover(const QString &folderPath);
-bool readTrack(const QString &path, ScannedFile &out);
-bool run(QSqlQuery &query, QString *errorMessage);
-void setError(QString *errorMessage, const QString &text);
-QVariant nullIfEmpty(const QString &value);
+bool isAudioFile(const QString& path);
+QString extractLyrics(TagLib::File* file, const TagLib::PropertyMap& properties);
+QByteArray folderCover(const QString& folderPath);
+bool readTrack(const QString& path, ScannedFile& out);
+bool run(QSqlQuery& query, QString* errorMessage);
+void setError(QString* errorMessage, const QString& text);
+QVariant nullIfEmpty(const QString& value);
 QVariant nullIfZero(int value);
 
-}
+} // namespace MusicUtils
 
 #endif

@@ -1,34 +1,38 @@
 #include "../../../includes/ui/settings/SettingsPage.hpp"
-#include "../../../includes/ui/common/SideBar.hpp"
+
 #include "../../../includes/core/MovieManager.hpp"
-#include "../../../includes/core/SerieManager.hpp"
 #include "../../../includes/core/MusicManager.hpp"
 #include "../../../includes/core/NetworkSourceManager.hpp"
+#include "../../../includes/core/SerieManager.hpp"
+#include "../../../includes/ui/common/SideBar.hpp"
 #include "../../../includes/ui/movies/SmbConnectionDialog.hpp"
 
+#include <QCursor>
+#include <QDialog>
+#include <QDir>
+#include <QFileDialog>
+#include <QFileInfo>
+#include <QFrame>
+#include <QHBoxLayout>
+#include <QIcon>
+#include <QLabel>
+#include <QLayoutItem>
+#include <QMessageBox>
 #include <QPushButton>
+#include <QScrollArea>
+#include <QSize>
+#include <QSizePolicy>
+#include <QSqlError>
+#include <QSqlQuery>
 #include <QToolButton>
 #include <QVBoxLayout>
-#include <QHBoxLayout>
-#include <QLabel>
-#include <QScrollArea>
-#include <QFileDialog>
-#include <QMessageBox>
-#include <QFrame>
-#include <QSqlQuery>
-#include <QSqlError>
 #include <QVariant>
-#include <QCursor>
-#include <QDir>
-#include <QSizePolicy>
-#include <QFileInfo>
-#include <QDialog>
-#include <QIcon>
-#include <QLayoutItem>
-#include <QSize>
 
-SettingsPage::SettingsPage(QSqlDatabase &database, QWidget *parent)
-    : QWidget(parent), database_(database)
+SettingsPage::SettingsPage(
+    QSqlDatabase& database, QWidget* parent
+)
+    : QWidget(parent)
+    , database_(database)
 {
     movieManager_ = new MovieManager(database_);
     serieManager_ = new SerieManager(database_);
@@ -39,20 +43,18 @@ SettingsPage::SettingsPage(QSqlDatabase &database, QWidget *parent)
     refreshSources();
 }
 
-QWidget *SettingsPage::createAccordionSection(
-    const QString &title,
-    QWidget *content,
-    bool expanded
+QWidget* SettingsPage::createAccordionSection(
+    const QString& title, QWidget* content, bool expanded
 )
 {
-    auto *section = new QFrame();
+    auto* section = new QFrame();
     section->setObjectName("accordionSection");
 
-    auto *sectionLayout = new QVBoxLayout(section);
+    auto* sectionLayout = new QVBoxLayout(section);
     sectionLayout->setContentsMargins(0, 0, 0, 0);
     sectionLayout->setSpacing(0);
 
-    auto *headerButton = new QToolButton(section);
+    auto* headerButton = new QToolButton(section);
     headerButton->setText(title);
     headerButton->setCheckable(true);
     headerButton->setChecked(expanded);
@@ -82,8 +84,8 @@ QWidget *SettingsPage::createAccordionSection(
         }
     )");
 
-    auto *contentContainer = new QWidget(section);
-    auto *contentLayout = new QVBoxLayout(contentContainer);
+    auto* contentContainer = new QWidget(section);
+    auto* contentLayout = new QVBoxLayout(contentContainer);
     contentLayout->setContentsMargins(20, 16, 20, 20);
     contentLayout->setSpacing(12);
     contentLayout->addWidget(content);
@@ -99,10 +101,7 @@ QWidget *SettingsPage::createAccordionSection(
     contentContainer->setVisible(expanded);
 
     connect(
-        headerButton,
-        &QToolButton::toggled,
-        this,
-        [headerButton, contentContainer](bool checked) {
+        headerButton, &QToolButton::toggled, this, [headerButton, contentContainer](bool checked) {
             contentContainer->setVisible(checked);
             headerButton->setArrowType(checked ? Qt::DownArrow : Qt::RightArrow);
         }
@@ -114,33 +113,33 @@ QWidget *SettingsPage::createAccordionSection(
     return section;
 }
 
-QWidget *SettingsPage::createSourceGroup(
-    const QString &title,
-    const QString &description,
-    QPushButton *&addLocalButton,
-    QPushButton *&addNetworkButton,
-    QLabel *&sourceCountLabel,
-    QWidget *&sourcesContainer,
-    QVBoxLayout *&sourcesLayout,
-    const std::function<void()> &addLocalAction,
-    const std::function<void()> &addNetworkAction
+QWidget* SettingsPage::createSourceGroup(
+    const QString& title,
+    const QString& description,
+    QPushButton*& addLocalButton,
+    QPushButton*& addNetworkButton,
+    QLabel*& sourceCountLabel,
+    QWidget*& sourcesContainer,
+    QVBoxLayout*& sourcesLayout,
+    const std::function<void()>& addLocalAction,
+    const std::function<void()>& addNetworkAction
 )
 {
-    auto *group = new QWidget();
-    auto *groupLayout = new QVBoxLayout(group);
+    auto* group = new QWidget();
+    auto* groupLayout = new QVBoxLayout(group);
     groupLayout->setContentsMargins(0, 0, 0, 0);
     groupLayout->setSpacing(12);
 
-    auto *titleLabel = new QLabel(title, group);
+    auto* titleLabel = new QLabel(title, group);
     titleLabel->setObjectName("sectionTitle");
     groupLayout->addWidget(titleLabel);
 
-    auto *descriptionLabel = new QLabel(description, group);
+    auto* descriptionLabel = new QLabel(description, group);
     descriptionLabel->setObjectName("pageSubtitle");
     descriptionLabel->setWordWrap(true);
     groupLayout->addWidget(descriptionLabel);
 
-    auto *buttonsLayout = new QHBoxLayout();
+    auto* buttonsLayout = new QHBoxLayout();
     buttonsLayout->setSpacing(12);
 
     addLocalButton = new QPushButton("Add Local Folder", group);
@@ -161,8 +160,8 @@ QWidget *SettingsPage::createSourceGroup(
     buttonsLayout->addStretch(1);
     groupLayout->addLayout(buttonsLayout);
 
-    auto *sourcesTitleLayout = new QHBoxLayout();
-    auto *sourcesTitle = new QLabel("Registered Sources", group);
+    auto* sourcesTitleLayout = new QHBoxLayout();
+    auto* sourcesTitle = new QLabel("Registered Sources", group);
     sourcesTitle->setObjectName("sectionTitle");
 
     sourceCountLabel = new QLabel("0 sources", group);
@@ -187,7 +186,7 @@ QWidget *SettingsPage::createSourceGroup(
 
 void SettingsPage::setupUI()
 {
-    auto *rootLayout = new QHBoxLayout(this);
+    auto* rootLayout = new QHBoxLayout(this);
     rootLayout->setContentsMargins(0, 0, 0, 0);
     rootLayout->setSpacing(0);
 
@@ -200,7 +199,7 @@ void SettingsPage::setupUI()
     sidebar_->setActiveSection("Settings");
     rootLayout->addWidget(sidebar_);
 
-    auto *pageScrollArea = new QScrollArea(this);
+    auto* pageScrollArea = new QScrollArea(this);
     pageScrollArea->setWidgetResizable(true);
     pageScrollArea->setFrameShape(QFrame::NoFrame);
     pageScrollArea->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
@@ -228,7 +227,7 @@ void SettingsPage::setupUI()
         }
     )");
 
-    auto *contentWidget = new QWidget();
+    auto* contentWidget = new QWidget();
     contentWidget->setObjectName("settingsContent");
     contentWidget->setStyleSheet(R"(
         QWidget#settingsContent {
@@ -302,18 +301,18 @@ void SettingsPage::setupUI()
         }
     )");
 
-    auto *mainLayout = new QVBoxLayout(contentWidget);
+    auto* mainLayout = new QVBoxLayout(contentWidget);
     mainLayout->setContentsMargins(36, 32, 36, 36);
     mainLayout->setSpacing(20);
 
-    auto *headerLayout = new QHBoxLayout();
-    auto *titleBox = new QVBoxLayout();
+    auto* headerLayout = new QHBoxLayout();
+    auto* titleBox = new QVBoxLayout();
     titleBox->setSpacing(5);
 
-    auto *titleLabel = new QLabel("Settings", contentWidget);
+    auto* titleLabel = new QLabel("Settings", contentWidget);
     titleLabel->setObjectName("pageTitle");
 
-    auto *subtitleLabel = new QLabel("Manage your LACPlayer configuration.", contentWidget);
+    auto* subtitleLabel = new QLabel("Manage your LACPlayer configuration.", contentWidget);
     subtitleLabel->setObjectName("pageSubtitle");
 
     titleBox->addWidget(titleLabel);
@@ -322,12 +321,12 @@ void SettingsPage::setupUI()
     headerLayout->addStretch(1);
     mainLayout->addLayout(headerLayout);
 
-    auto *mediaSourcesContent = new QWidget();
-    auto *mediaLayout = new QVBoxLayout(mediaSourcesContent);
+    auto* mediaSourcesContent = new QWidget();
+    auto* mediaLayout = new QVBoxLayout(mediaSourcesContent);
     mediaLayout->setContentsMargins(0, 0, 0, 0);
     mediaLayout->setSpacing(24);
 
-    auto *movieGroup = createSourceGroup(
+    auto* movieGroup = createSourceGroup(
         "Movie Sources",
         "Manage the folders used by LACPlayer to find your movies.",
         addMovieLocalButton_,
@@ -339,7 +338,7 @@ void SettingsPage::setupUI()
         [this]() { addNetworkFolder("movie"); }
     );
 
-    auto *seriesGroup = createSourceGroup(
+    auto* seriesGroup = createSourceGroup(
         "Series Sources",
         "Manage the folders used by LACPlayer to find your series and episodes.",
         addSeriesLocalButton_,
@@ -351,7 +350,7 @@ void SettingsPage::setupUI()
         [this]() { addNetworkFolder("series"); }
     );
 
-    auto *musicGroup = createSourceGroup(
+    auto* musicGroup = createSourceGroup(
         "Music Sources",
         "Manage the folders used by LACPlayer to find your music tracks.",
         addMusicLocalButton_,
@@ -367,14 +366,12 @@ void SettingsPage::setupUI()
     mediaLayout->addWidget(seriesGroup);
     mediaLayout->addWidget(musicGroup);
 
-    auto *appearanceContent = new QWidget();
-    auto *appearanceLayout = new QVBoxLayout(appearanceContent);
+    auto* appearanceContent = new QWidget();
+    auto* appearanceLayout = new QVBoxLayout(appearanceContent);
     appearanceLayout->setContentsMargins(0, 0, 0, 0);
 
-    auto *appearanceLabel = new QLabel(
-        "Appearance customization options will be available here.",
-        appearanceContent
-    );
+    auto* appearanceLabel =
+        new QLabel("Appearance customization options will be available here.", appearanceContent);
     appearanceLabel->setWordWrap(true);
     appearanceLabel->setStyleSheet("color: #9BA3B8; font-size: 13px; background: transparent;");
     appearanceLayout->addWidget(appearanceLabel);
@@ -387,23 +384,27 @@ void SettingsPage::setupUI()
     rootLayout->addWidget(pageScrollArea, 1);
 }
 
-void SettingsPage::addLocalFolder(const QString &sourceType)
+void SettingsPage::addLocalFolder(
+    const QString& sourceType
+)
 {
     QString folderTitle;
 
-    if (sourceType == "series") {
+    if (sourceType == "series")
+    {
         folderTitle = "Select a folder containing series";
-    } else if (sourceType == "music") {
+    }
+    else if (sourceType == "music")
+    {
         folderTitle = "Select a folder containing music";
-    } else {
+    }
+    else
+    {
         folderTitle = "Select a folder containing movies";
     }
 
     const QString folderPath = QFileDialog::getExistingDirectory(
-        this,
-        folderTitle,
-        QDir::homePath(),
-        QFileDialog::ShowDirsOnly
+        this, folderTitle, QDir::homePath(), QFileDialog::ShowDirsOnly
     );
 
     if (folderPath.isEmpty())
@@ -412,24 +413,30 @@ void SettingsPage::addLocalFolder(const QString &sourceType)
     QString errorMessage;
     bool success = false;
 
-    if (sourceType == "series") {
+    if (sourceType == "series")
+    {
         success = serieManager_->addSeriesSource(folderPath, &errorMessage);
-    } else if (sourceType == "music") {
+    }
+    else if (sourceType == "music")
+    {
         success = musicManager_->addMusicSource(folderPath, &errorMessage);
-    } else {
+    }
+    else
+    {
         success = movieManager_->addMovieSource(folderPath, &errorMessage);
     }
 
-    if (!success) {
+    if (!success)
+    {
         QMessageBox::warning(this, "Folder Registration Failed", errorMessage);
         return;
     }
 
     refreshSources();
 
-    QString mediaName = sourceType == "series"
-        ? "series"
-        : sourceType == "music" ? "music" : "movies";
+    QString mediaName = sourceType == "series"  ? "series"
+                        : sourceType == "music" ? "music"
+                                                : "movies";
 
     QMessageBox::information(
         this,
@@ -438,7 +445,9 @@ void SettingsPage::addLocalFolder(const QString &sourceType)
     );
 }
 
-void SettingsPage::addNetworkFolder(const QString &sourceType)
+void SettingsPage::addNetworkFolder(
+    const QString& sourceType
+)
 {
     SmbConnectionDialog dialog(this);
 
@@ -449,36 +458,39 @@ void SettingsPage::addNetworkFolder(const QString &sourceType)
     QString errorMessage;
 
     if (!networkSourceManager_->connectSMB(
-            dialog.serverAddress(),
-            dialog.shareName(),
-            dialog.username(),
-            &mountPath,
-            &errorMessage
-        )) {
+            dialog.serverAddress(), dialog.shareName(), dialog.username(), &mountPath, &errorMessage
+        ))
+    {
         QMessageBox::warning(this, "SMB Connection Failed", errorMessage);
         return;
     }
 
     bool success = false;
 
-    if (sourceType == "series") {
+    if (sourceType == "series")
+    {
         success = serieManager_->addSeriesSource(mountPath, &errorMessage);
-    } else if (sourceType == "music") {
+    }
+    else if (sourceType == "music")
+    {
         success = musicManager_->addMusicSource(mountPath, &errorMessage);
-    } else {
+    }
+    else
+    {
         success = movieManager_->addMovieSource(mountPath, &errorMessage);
     }
 
-    if (!success) {
+    if (!success)
+    {
         QMessageBox::warning(this, "Network Folder Registration Failed", errorMessage);
         return;
     }
 
     refreshSources();
 
-    QString mediaName = sourceType == "series"
-        ? "series"
-        : sourceType == "music" ? "music" : "movies";
+    QString mediaName = sourceType == "series"  ? "series"
+                        : sourceType == "music" ? "music"
+                                                : "movies";
 
     QMessageBox::information(
         this,
@@ -520,14 +532,15 @@ void SettingsPage::displaySources()
 }
 
 void SettingsPage::displaySourceList(
-    const QString &tableName,
-    const QString &sourceType,
-    QWidget *sourcesContainer,
-    QVBoxLayout *sourcesLayout,
-    QLabel *sourceCountLabel
+    const QString& tableName,
+    const QString& sourceType,
+    QWidget* sourcesContainer,
+    QVBoxLayout* sourcesLayout,
+    QLabel* sourceCountLabel
 )
 {
-    while (QLayoutItem *item = sourcesLayout->takeAt(0)) {
+    while (QLayoutItem* item = sourcesLayout->takeAt(0))
+    {
         if (item->widget())
             item->widget()->deleteLater();
 
@@ -537,44 +550,46 @@ void SettingsPage::displaySourceList(
     QSqlQuery query(database_);
     query.prepare(QString("SELECT id, folder_path FROM %1 ORDER BY id").arg(tableName));
 
-    if (!query.exec()) {
+    if (!query.exec())
+    {
         QMessageBox::warning(this, "Database Error", query.lastError().text());
         return;
     }
 
     int sourceCount = 0;
 
-    while (query.next()) {
+    while (query.next())
+    {
         ++sourceCount;
 
         const int sourceId = query.value("id").toInt();
         const QString folderPath = query.value("folder_path").toString();
 
-        auto *card = new QFrame(sourcesContainer);
+        auto* card = new QFrame(sourcesContainer);
         card->setObjectName("sourceCard");
 
-        auto *cardLayout = new QHBoxLayout(card);
+        auto* cardLayout = new QHBoxLayout(card);
         cardLayout->setContentsMargins(18, 14, 18, 14);
         cardLayout->setSpacing(16);
 
-        auto *infoLayout = new QVBoxLayout();
+        auto* infoLayout = new QVBoxLayout();
         infoLayout->setSpacing(5);
 
-        auto *sourceName = new QLabel(QFileInfo(folderPath).fileName(), card);
+        auto* sourceName = new QLabel(QFileInfo(folderPath).fileName(), card);
 
         if (sourceName->text().isEmpty())
             sourceName->setText(folderPath);
 
         sourceName->setObjectName("sourceName");
 
-        auto *sourcePath = new QLabel(folderPath, card);
+        auto* sourcePath = new QLabel(folderPath, card);
         sourcePath->setObjectName("sourcePath");
         sourcePath->setWordWrap(true);
 
         infoLayout->addWidget(sourceName);
         infoLayout->addWidget(sourcePath);
 
-        auto *removeButton = new QPushButton(card);
+        auto* removeButton = new QPushButton(card);
         removeButton->setObjectName("removeButton");
         removeButton->setIcon(QIcon("assets/icons/lightTrash.png"));
         removeButton->setIconSize(QSize(20, 20));
@@ -583,10 +598,7 @@ void SettingsPage::displaySourceList(
         removeButton->setToolTip("Remove source");
 
         connect(
-            removeButton,
-            &QPushButton::clicked,
-            this,
-            [this, sourceType, sourceId, folderPath]() {
+            removeButton, &QPushButton::clicked, this, [this, sourceType, sourceId, folderPath]() {
                 removeSource(sourceType, sourceId, folderPath);
             }
         );
@@ -599,8 +611,9 @@ void SettingsPage::displaySourceList(
     query.finish();
     sourceCountLabel->setText(QString("%1 sources").arg(sourceCount));
 
-    if (sourceCount == 0) {
-        auto *emptyLabel = new QLabel(
+    if (sourceCount == 0)
+    {
+        auto* emptyLabel = new QLabel(
             "No sources registered yet.\nAdd a local or network folder to get started.",
             sourcesContainer
         );
@@ -620,25 +633,29 @@ void SettingsPage::displaySourceList(
 }
 
 void SettingsPage::removeSource(
-    const QString &sourceType,
-    int sourceId,
-    const QString &folderPath
+    const QString& sourceType, int sourceId, const QString& folderPath
 )
 {
     QString mediaName;
 
-    if (sourceType == "series") {
+    if (sourceType == "series")
+    {
         mediaName = "series";
-    } else if (sourceType == "music") {
+    }
+    else if (sourceType == "music")
+    {
         mediaName = "music";
-    } else {
+    }
+    else
+    {
         mediaName = "movie";
     }
 
     const QString confirmationText = QString(
-        "Are you sure you want to remove this %1 source?\n\n%2\n\n"
-        "Its indexed media will also be removed from the library."
-    ).arg(mediaName, folderPath);
+                                         "Are you sure you want to remove this %1 source?\n\n%2\n\n"
+                                         "Its indexed media will also be removed from the library."
+    )
+                                         .arg(mediaName, folderPath);
 
     const auto confirmation = QMessageBox::question(
         this,
@@ -651,7 +668,8 @@ void SettingsPage::removeSource(
     if (confirmation != QMessageBox::Yes)
         return;
 
-    if (!database_.transaction()) {
+    if (!database_.transaction())
+    {
         QMessageBox::warning(this, "Database Error", database_.lastError().text());
         return;
     }
@@ -660,82 +678,100 @@ void SettingsPage::removeSource(
     bool success = true;
     QString errorMessage;
 
-    if (sourceType == "series") {
+    if (sourceType == "series")
+    {
         query.prepare(
             "DELETE FROM episodes WHERE series_id IN "
             "(SELECT id FROM series WHERE source_id = :sourceId)"
         );
         query.bindValue(":sourceId", sourceId);
 
-        if (!query.exec()) {
+        if (!query.exec())
+        {
             success = false;
             errorMessage = query.lastError().text();
         }
 
-        if (success) {
+        if (success)
+        {
             query.prepare("DELETE FROM series WHERE source_id = :sourceId");
             query.bindValue(":sourceId", sourceId);
 
-            if (!query.exec()) {
+            if (!query.exec())
+            {
                 success = false;
                 errorMessage = query.lastError().text();
             }
         }
 
-        if (success) {
+        if (success)
+        {
             query.prepare("DELETE FROM series_sources WHERE id = :sourceId");
             query.bindValue(":sourceId", sourceId);
 
-            if (!query.exec()) {
+            if (!query.exec())
+            {
                 success = false;
                 errorMessage = query.lastError().text();
             }
         }
-    } else if (sourceType == "music") {
+    }
+    else if (sourceType == "music")
+    {
         query.prepare("DELETE FROM music_tracks WHERE source_id = :sourceId");
         query.bindValue(":sourceId", sourceId);
 
-        if (!query.exec()) {
+        if (!query.exec())
+        {
             success = false;
             errorMessage = query.lastError().text();
         }
 
-        if (success) {
+        if (success)
+        {
             query.prepare("DELETE FROM music_sources WHERE id = :sourceId");
             query.bindValue(":sourceId", sourceId);
 
-            if (!query.exec()) {
+            if (!query.exec())
+            {
                 success = false;
                 errorMessage = query.lastError().text();
             }
         }
-    } else {
+    }
+    else
+    {
         query.prepare("DELETE FROM movies WHERE source_id = :sourceId");
         query.bindValue(":sourceId", sourceId);
 
-        if (!query.exec()) {
+        if (!query.exec())
+        {
             success = false;
             errorMessage = query.lastError().text();
         }
 
-        if (success) {
+        if (success)
+        {
             query.prepare("DELETE FROM movie_sources WHERE id = :sourceId");
             query.bindValue(":sourceId", sourceId);
 
-            if (!query.exec()) {
+            if (!query.exec())
+            {
                 success = false;
                 errorMessage = query.lastError().text();
             }
         }
     }
 
-    if (!success) {
+    if (!success)
+    {
         database_.rollback();
         QMessageBox::warning(this, "Removal Failed", errorMessage);
         return;
     }
 
-    if (!database_.commit()) {
+    if (!database_.commit())
+    {
         database_.rollback();
         QMessageBox::warning(this, "Database Error", database_.lastError().text());
         return;
@@ -744,13 +780,13 @@ void SettingsPage::removeSource(
     refreshSources();
 
     QMessageBox::information(
-        this,
-        "Source Removed",
-        "The media source has been removed from your library."
+        this, "Source Removed", "The media source has been removed from your library."
     );
 }
 
-void SettingsPage::setActiveSection(const QString &section)
+void SettingsPage::setActiveSection(
+    const QString& section
+)
 {
     if (sidebar_)
         sidebar_->setActiveSection(section);

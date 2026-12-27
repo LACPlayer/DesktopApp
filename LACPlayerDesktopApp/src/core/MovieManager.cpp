@@ -3,40 +3,41 @@
 #include <QDir>
 #include <QDirIterator>
 #include <QFileInfo>
-#include <QSqlQuery>
 #include <QSqlError>
-#include <QVariant>
+#include <QSqlQuery>
 #include <QUuid>
+#include <QVariant>
 
-MovieManager::MovieManager(QSqlDatabase &database)
+MovieManager::MovieManager(
+    QSqlDatabase& database
+)
     : database_(database)
 {
 }
 
-bool MovieManager::isVideoFile(const QString &filePath) const
+bool MovieManager::isVideoFile(
+    const QString& filePath
+) const
 {
     static const QStringList extensions = {
-        "mp4", "mkv", "avi", "mov",
-        "wmv", "webm", "m4v", "mpeg", "mpg"
-    };
+        "mp4", "mkv", "avi", "mov", "wmv", "webm", "m4v", "mpeg", "mpg"};
 
     QFileInfo info(filePath);
 
     return extensions.contains(info.suffix().toLower());
 }
 
-
 bool MovieManager::addMovieSource(
-    const QString &folderPath,
-    QString *errorMessage)
+    const QString& folderPath, QString* errorMessage
+)
 {
     QFileInfo folderInfo(folderPath);
 
-    if (!folderInfo.exists() ||
-        !folderInfo.isDir() ||
-        !folderInfo.isReadable()) {
+    if (!folderInfo.exists() || !folderInfo.isDir() || !folderInfo.isReadable())
+    {
 
-        if (errorMessage) {
+        if (errorMessage)
+        {
             *errorMessage = "The selected folder does not exist or is not accessible.";
         }
         return false;
@@ -53,8 +54,10 @@ bool MovieManager::addMovieSource(
 
     query.bindValue(":folderPath", absolutePath);
 
-    if (!query.exec()) {
-        if (errorMessage) {
+    if (!query.exec())
+    {
+        if (errorMessage)
+        {
             *errorMessage = query.lastError().text();
         }
         return false;
@@ -63,7 +66,9 @@ bool MovieManager::addMovieSource(
     return scanSource(absolutePath, errorMessage);
 }
 
-bool MovieManager::scanAllSources(QString *errorMessage)
+bool MovieManager::scanAllSources(
+    QString* errorMessage
+)
 {
     QStringList sourcePaths;
     QSqlQuery query(database_);
@@ -72,35 +77,42 @@ bool MovieManager::scanAllSources(QString *errorMessage)
         SELECT folder_path
         FROM movie_sources
         ORDER BY id
-    )")) {
-        if (errorMessage) {
+    )"))
+    {
+        if (errorMessage)
+        {
             *errorMessage = query.lastError().text();
         }
         return false;
     }
 
-    while (query.next()) {
+    while (query.next())
+    {
         sourcePaths.append(query.value(0).toString());
     }
 
     query.finish();
 
-    if (sourcePaths.isEmpty()) {
-        if (errorMessage) {
+    if (sourcePaths.isEmpty())
+    {
+        if (errorMessage)
+        {
             *errorMessage = "No movie sources have been registered yet.";
         }
         return false;
     }
 
-    for (const QString &folderPath : sourcePaths) {
+    for (const QString& folderPath : sourcePaths)
+    {
 
         QString scanError;
 
-        if (!scanSource(folderPath, &scanError)) {
-            if (errorMessage) {
+        if (!scanSource(folderPath, &scanError))
+        {
+            if (errorMessage)
+            {
                 *errorMessage =
-                    QString("Failed to scan source:\n%1\n\n%2")
-                        .arg(folderPath, scanError);
+                    QString("Failed to scan source:\n%1\n\n%2").arg(folderPath, scanError);
             }
             return false;
         }
@@ -110,22 +122,21 @@ bool MovieManager::scanAllSources(QString *errorMessage)
 }
 
 bool MovieManager::scanSource(
-    const QString &folderPath,
-    QString *errorMessage)
+    const QString& folderPath, QString* errorMessage
+)
 {
     QFileInfo folderInfo(folderPath);
 
-    if (!folderInfo.exists() ||
-        !folderInfo.isDir() ||
-        !folderInfo.isReadable()) {
+    if (!folderInfo.exists() || !folderInfo.isDir() || !folderInfo.isReadable())
+    {
 
-        if (errorMessage) {
+        if (errorMessage)
+        {
             *errorMessage = "The movie source is unavailable or not readable.";
         }
 
         return false;
     }
-
 
     QSqlQuery sourceQuery(database_);
 
@@ -134,21 +145,22 @@ bool MovieManager::scanSource(
         WHERE folder_path = :folderPath
     )");
 
-    sourceQuery.bindValue(
-        ":folderPath",
-        folderInfo.absoluteFilePath()
-    );
+    sourceQuery.bindValue(":folderPath", folderInfo.absoluteFilePath());
 
-    if (!sourceQuery.exec()) {
-        if (errorMessage) {
+    if (!sourceQuery.exec())
+    {
+        if (errorMessage)
+        {
             *errorMessage = sourceQuery.lastError().text();
         }
 
         return false;
     }
 
-    if (!sourceQuery.next()) {
-        if (errorMessage) {
+    if (!sourceQuery.next())
+    {
+        if (errorMessage)
+        {
             *errorMessage = "Movie source not found in the database.";
         }
 
@@ -159,28 +171,31 @@ bool MovieManager::scanSource(
 
     const QString scanToken = QUuid::createUuid().toString(QUuid::WithoutBraces);
 
-    if (!database_.transaction()) {
-        if (errorMessage) {
+    if (!database_.transaction())
+    {
+        if (errorMessage)
+        {
             *errorMessage = database_.lastError().text();
         }
         return false;
     }
 
     QDirIterator iterator(
-        folderInfo.absoluteFilePath(),
-        QDir::Files | QDir::Readable,
-        QDirIterator::Subdirectories
+        folderInfo.absoluteFilePath(), QDir::Files | QDir::Readable, QDirIterator::Subdirectories
     );
 
-    while (iterator.hasNext()) {
+    while (iterator.hasNext())
+    {
 
         const QString filePath = iterator.next();
 
-        if (!isVideoFile(filePath)) {
+        if (!isVideoFile(filePath))
+        {
             continue;
         }
 
-        if (!saveMovie(sourceId, filePath, scanToken, errorMessage)) {
+        if (!saveMovie(sourceId, filePath, scanToken, errorMessage))
+        {
             database_.rollback();
             return false;
         }
@@ -201,8 +216,10 @@ bool MovieManager::scanSource(
     unavailableQuery.bindValue(":sourceId", sourceId);
     unavailableQuery.bindValue(":scanToken", scanToken);
 
-    if (!unavailableQuery.exec()) {
-        if (errorMessage) {
+    if (!unavailableQuery.exec())
+    {
+        if (errorMessage)
+        {
             *errorMessage = unavailableQuery.lastError().text();
         }
 
@@ -210,8 +227,10 @@ bool MovieManager::scanSource(
         return false;
     }
 
-    if (!database_.commit()) {
-        if (errorMessage) {
+    if (!database_.commit())
+    {
+        if (errorMessage)
+        {
             *errorMessage = database_.lastError().text();
         }
 
@@ -223,15 +242,15 @@ bool MovieManager::scanSource(
 }
 
 bool MovieManager::saveMovie(
-    int sourceId,
-    const QString &filePath,
-    const QString &scanToken,
-    QString *errorMessage)
+    int sourceId, const QString& filePath, const QString& scanToken, QString* errorMessage
+)
 {
     QFileInfo info(filePath);
 
-    if (!info.exists() || !info.isFile()) {
-        if (errorMessage) {
+    if (!info.exists() || !info.isFile())
+    {
+        if (errorMessage)
+        {
             *errorMessage = "A movie file became unavailable during scanning.";
         }
 
@@ -288,16 +307,15 @@ bool MovieManager::saveMovie(
     query.bindValue(":extension", info.suffix().toLower());
     query.bindValue(":fileSize", info.size());
 
-    query.bindValue(
-        ":lastModified",
-        info.lastModified().toString(Qt::ISODateWithMs)
-    );
+    query.bindValue(":lastModified", info.lastModified().toString(Qt::ISODateWithMs));
 
     query.bindValue(":title", info.completeBaseName());
     query.bindValue(":scanToken", scanToken);
 
-    if (!query.exec()) {
-        if (errorMessage) {
+    if (!query.exec())
+    {
+        if (errorMessage)
+        {
             *errorMessage = query.lastError().text();
         }
         return false;
@@ -306,7 +324,8 @@ bool MovieManager::saveMovie(
 }
 
 QList<Movie> MovieManager::getAllMovies(
-    QString *errorMessage)
+    QString* errorMessage
+)
 {
     QList<Movie> movies;
     QSqlQuery query(database_);
@@ -325,15 +344,18 @@ QList<Movie> MovieManager::getAllMovies(
             is_available
         FROM movies
         ORDER BY title COLLATE NOCASE
-    )")) {
+    )"))
+    {
 
-        if (errorMessage) {
+        if (errorMessage)
+        {
             *errorMessage = query.lastError().text();
         }
         return movies;
     }
 
-    while (query.next()) {
+    while (query.next())
+    {
 
         Movie movie;
 

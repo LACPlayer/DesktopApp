@@ -1,20 +1,24 @@
 #include "../../includes/core/PodcastManager.hpp"
 
-#include <QSqlQuery>
 #include <QSqlError>
+#include <QSqlQuery>
 #include <QVariant>
 
-PodcastManager::PodcastManager(QSqlDatabase &database)
+PodcastManager::PodcastManager(
+    QSqlDatabase& database
+)
     : database_(database)
 {
 }
 
 bool PodcastManager::subscribePodcast(
-    const PodcastFeed &feed,
-    QString *errorMessage
-) {
-    if (!database_.transaction()) {
-        if (errorMessage) {
+    const PodcastFeed& feed, QString* errorMessage
+)
+{
+    if (!database_.transaction())
+    {
+        if (errorMessage)
+        {
             *errorMessage = database_.lastError().text();
         }
         return false;
@@ -44,8 +48,10 @@ bool PodcastManager::subscribePodcast(
     query.bindValue(":author", feed.author);
     query.bindValue(":image_url", feed.imageUrl);
 
-    if (!query.exec()) {
-        if (errorMessage) {
+    if (!query.exec())
+    {
+        if (errorMessage)
+        {
             *errorMessage = query.lastError().text();
         }
         database_.rollback();
@@ -54,13 +60,16 @@ bool PodcastManager::subscribePodcast(
 
     const int podcastId = query.lastInsertId().toInt();
 
-    if (!saveEpisodes(podcastId, feed.episodes, errorMessage)) {
+    if (!saveEpisodes(podcastId, feed.episodes, errorMessage))
+    {
         database_.rollback();
         return false;
     }
 
-    if (!database_.commit()) {
-        if (errorMessage) {
+    if (!database_.commit())
+    {
+        if (errorMessage)
+        {
             *errorMessage = database_.lastError().text();
         }
         database_.rollback();
@@ -69,10 +78,14 @@ bool PodcastManager::subscribePodcast(
     return true;
 }
 
-bool PodcastManager::updatePodcast(const PodcastFeed &feed, QString *errorMessage)
+bool PodcastManager::updatePodcast(
+    const PodcastFeed& feed, QString* errorMessage
+)
 {
-    if (!database_.transaction()) {
-        if (errorMessage) {
+    if (!database_.transaction())
+    {
+        if (errorMessage)
+        {
             *errorMessage = database_.lastError().text();
         }
         return false;
@@ -95,16 +108,20 @@ bool PodcastManager::updatePodcast(const PodcastFeed &feed, QString *errorMessag
     query.bindValue(":image_url", feed.imageUrl);
     query.bindValue(":feed_url", feed.feedUrl);
 
-    if (!query.exec()) {
-        if (errorMessage) {
+    if (!query.exec())
+    {
+        if (errorMessage)
+        {
             *errorMessage = query.lastError().text();
         }
         database_.rollback();
         return false;
     }
 
-    if (query.numRowsAffected() == 0) {
-        if (errorMessage) {
+    if (query.numRowsAffected() == 0)
+    {
+        if (errorMessage)
+        {
             *errorMessage = "Podcast not found.";
         }
         database_.rollback();
@@ -112,13 +129,13 @@ bool PodcastManager::updatePodcast(const PodcastFeed &feed, QString *errorMessag
     }
 
     QSqlQuery idQuery(database_);
-    idQuery.prepare(
-        "SELECT id FROM podcasts WHERE feed_url = :feed_url"
-    );
+    idQuery.prepare("SELECT id FROM podcasts WHERE feed_url = :feed_url");
     idQuery.bindValue(":feed_url", feed.feedUrl);
 
-    if (!idQuery.exec() || !idQuery.next()) {
-        if (errorMessage) {
+    if (!idQuery.exec() || !idQuery.next())
+    {
+        if (errorMessage)
+        {
             *errorMessage = idQuery.lastError().text();
         }
         database_.rollback();
@@ -127,13 +144,16 @@ bool PodcastManager::updatePodcast(const PodcastFeed &feed, QString *errorMessag
 
     const int podcastId = idQuery.value(0).toInt();
 
-    if (!saveEpisodes(podcastId, feed.episodes, errorMessage)) {
+    if (!saveEpisodes(podcastId, feed.episodes, errorMessage))
+    {
         database_.rollback();
         return false;
     }
 
-    if (!database_.commit()) {
-        if (errorMessage) {
+    if (!database_.commit())
+    {
+        if (errorMessage)
+        {
             *errorMessage = database_.lastError().text();
         }
         database_.rollback();
@@ -142,17 +162,19 @@ bool PodcastManager::updatePodcast(const PodcastFeed &feed, QString *errorMessag
     return true;
 }
 
-bool PodcastManager::unsubscribePodcast(int podcastId, QString *errorMessage)
+bool PodcastManager::unsubscribePodcast(
+    int podcastId, QString* errorMessage
+)
 {
     QSqlQuery query(database_);
 
-    query.prepare(
-        "DELETE FROM podcasts WHERE id = :id"
-    );
+    query.prepare("DELETE FROM podcasts WHERE id = :id");
     query.bindValue(":id", podcastId);
 
-    if (!query.exec()) {
-        if (errorMessage) {
+    if (!query.exec())
+    {
+        if (errorMessage)
+        {
             *errorMessage = query.lastError().text();
         }
         return false;
@@ -161,10 +183,9 @@ bool PodcastManager::unsubscribePodcast(int podcastId, QString *errorMessage)
 }
 
 bool PodcastManager::saveEpisodes(
-    int podcastId,
-    const QList<PodcastEpisode> &episodes,
-    QString *errorMessage
-) {
+    int podcastId, const QList<PodcastEpisode>& episodes, QString* errorMessage
+)
+{
     QSqlQuery query(database_);
     query.prepare(R"(
         INSERT INTO podcast_episodes (
@@ -196,7 +217,8 @@ bool PodcastManager::saveEpisodes(
             duration = excluded.duration
     )");
 
-    for (const PodcastEpisode &episode : episodes) {
+    for (const PodcastEpisode& episode : episodes)
+    {
         query.bindValue(":podcast_id", podcastId);
         query.bindValue(":guid", episode.guid);
         query.bindValue(":title", episode.title);
@@ -206,8 +228,10 @@ bool PodcastManager::saveEpisodes(
         query.bindValue(":publication_date", episode.publicationDate);
         query.bindValue(":duration", episode.duration);
 
-        if (!query.exec()) {
-            if (errorMessage) {
+        if (!query.exec())
+        {
+            if (errorMessage)
+            {
                 *errorMessage = query.lastError().text();
             }
             return false;
@@ -216,7 +240,9 @@ bool PodcastManager::saveEpisodes(
     return true;
 }
 
-QList<PodcastFeed> PodcastManager::getPodcasts(QString *errorMessage)
+QList<PodcastFeed> PodcastManager::getPodcasts(
+    QString* errorMessage
+)
 {
     QList<PodcastFeed> podcasts;
 
@@ -225,14 +251,17 @@ QList<PodcastFeed> PodcastManager::getPodcasts(QString *errorMessage)
         SELECT id, feed_url, title, description, author, image_url
         FROM podcasts
         ORDER BY date_subscribed DESC
-    )")) {
-        if (errorMessage) {
+    )"))
+    {
+        if (errorMessage)
+        {
             *errorMessage = query.lastError().text();
         }
         return podcasts;
     }
 
-    while (query.next()) {
+    while (query.next())
+    {
         PodcastFeed feed;
         const int podcastId = query.value("id").toInt();
 
@@ -252,14 +281,17 @@ QList<PodcastFeed> PodcastManager::getPodcasts(QString *errorMessage)
         )");
         episodeQuery.bindValue(":podcast_id", podcastId);
 
-        if (!episodeQuery.exec()) {
-            if (errorMessage) {
+        if (!episodeQuery.exec())
+        {
+            if (errorMessage)
+            {
                 *errorMessage = episodeQuery.lastError().text();
             }
             return {};
         }
 
-        while (episodeQuery.next()) {
+        while (episodeQuery.next())
+        {
             PodcastEpisode episode;
             episode.guid = episodeQuery.value("guid").toString();
             episode.title = episodeQuery.value("title").toString();

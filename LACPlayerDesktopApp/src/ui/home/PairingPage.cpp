@@ -1,15 +1,17 @@
 #include "../../../includes/ui/home/PairingPage.hpp"
+
 #include "../../../includes/core/PairingManager.hpp"
 
-#include <QVBoxLayout>
 #include <QLabel>
 #include <QPushButton>
 #include <QTimer>
+#include <QVBoxLayout>
 
-PairingPage::PairingPage(PairingManager &pairingManager,
-                             QWidget *parent)
-    : QDialog(parent),
-      pairingManager_(pairingManager)
+PairingPage::PairingPage(
+    PairingManager& pairingManager, QWidget* parent
+)
+    : QDialog(parent)
+    , pairingManager_(pairingManager)
 {
     setWindowTitle("Join Remote");
     setFixedSize(380, 300);
@@ -57,25 +59,18 @@ void PairingPage::setupUI()
         }
     )");
 
-    auto *layout = new QVBoxLayout(this);
+    auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(28, 24, 28, 24);
     layout->setSpacing(16);
 
-    auto *titleLabel = new QLabel("Connect your mobile device", this);
+    auto* titleLabel = new QLabel("Connect your mobile device", this);
     titleLabel->setAlignment(Qt::AlignCenter);
-    titleLabel->setStyleSheet(
-        "font-size: 18px; font-weight: 700;"
-    );
+    titleLabel->setStyleSheet("font-size: 18px; font-weight: 700;");
 
-    auto *descriptionLabel = new QLabel(
-        "Enter this code on your mobile application.",
-        this
-    );
+    auto* descriptionLabel = new QLabel("Enter this code on your mobile application.", this);
     descriptionLabel->setAlignment(Qt::AlignCenter);
     descriptionLabel->setWordWrap(true);
-    descriptionLabel->setStyleSheet(
-        "font-size: 12px; color: #C7C9D3;"
-    );
+    descriptionLabel->setStyleSheet("font-size: 12px; color: #C7C9D3;");
 
     codeLabel_ = new QLabel(this);
     codeLabel_->setAlignment(Qt::AlignCenter);
@@ -93,24 +88,19 @@ void PairingPage::setupUI()
 
     countdownLabel_ = new QLabel(this);
     countdownLabel_->setAlignment(Qt::AlignCenter);
-    countdownLabel_->setStyleSheet(
-        "font-size: 13px; color: #C7C9D3;"
-    );
+    countdownLabel_->setStyleSheet("font-size: 13px; color: #C7C9D3;");
 
     statusLabel_ = new QLabel(this);
     statusLabel_->setAlignment(Qt::AlignCenter);
     statusLabel_->setWordWrap(true);
-    statusLabel_->setStyleSheet(
-        "font-size: 12px; color: #C7C9D3;"
-    );
+    statusLabel_->setStyleSheet("font-size: 12px; color: #C7C9D3;");
 
     regenerateButton_ = new QPushButton("Generate a new code", this);
     regenerateButton_->setVisible(false);
 
-    auto *closeButton = new QPushButton("Close", this);
+    auto* closeButton = new QPushButton("Close", this);
 
-    connect(closeButton, &QPushButton::clicked,
-            this, &QDialog::reject);
+    connect(closeButton, &QPushButton::clicked, this, &QDialog::reject);
 
     layout->addWidget(titleLabel);
     layout->addWidget(descriptionLabel);
@@ -141,12 +131,11 @@ void PairingPage::updateCountdown()
 {
     const int remaining = pairingManager_.remainingSeconds();
 
-    if (remaining <= 0) {
+    if (remaining <= 0)
+    {
         codeLabel_->setText("------");
         countdownLabel_->setText("Code expired");
-        statusLabel_->setText(
-            "Generate a new code to try again."
-        );
+        statusLabel_->setText("Generate a new code to try again.");
 
         regenerateButton_->setVisible(true);
         return;
@@ -156,8 +145,6 @@ void PairingPage::updateCountdown()
     const int seconds = remaining % 60;
 
     countdownLabel_->setText(
-        QString("Expires in %1:%2")
-            .arg(minutes)
-            .arg(seconds, 2, 10, QChar('0'))
+        QString("Expires in %1:%2").arg(minutes).arg(seconds, 2, 10, QChar('0'))
     );
 }

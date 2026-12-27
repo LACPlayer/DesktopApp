@@ -1,19 +1,21 @@
-//#include <QGuiApplication>
+// #include <QGuiApplication>
+#include "core/AuthManager.hpp"
+#include "core/DatabaseManager.hpp"
+#include "core/PlayerManager.hpp"
+#include "core/QueueManager.hpp"
+#include "core/musicManager/MusicManager.hpp"
+
 #include <QApplication>
-#include <QQmlApplicationEngine>
 #include <QMessageBox>
+#include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickWindow>
-#include <QSGRendererInterface>  
+#include <QSGRendererInterface>
 #include <clocale>
 
-#include "core/DatabaseManager.hpp"
-#include "core/AuthManager.hpp"
-#include "core/PlayerManager.hpp"
-#include "core/musicManager/MusicManager.hpp"
-#include "core/QueueManager.hpp"
-
-int main(int argc, char *argv[])
+int main(
+    int argc, char* argv[]
+)
 {
     QQuickWindow::setGraphicsApi(QSGRendererInterface::OpenGL);
 
@@ -28,13 +30,11 @@ int main(int argc, char *argv[])
 
     QString errorMessage;
 
-    if (!database.initialize(&errorMessage)) {
+    if (!database.initialize(&errorMessage))
+    {
         QMessageBox::critical(
-            nullptr,
-            "Database Error",
-            "Fail to initialize database :\n"
-                + errorMessage
-            );
+            nullptr, "Database Error", "Fail to initialize database :\n" + errorMessage
+        );
 
         return 1;
     }
@@ -44,7 +44,8 @@ int main(int argc, char *argv[])
 
     PlayerManager playerManager(nullptr);
     PlayerManager::setInstance(&playerManager);
-    if (!playerManager.initializePersistence(database.database(), &errorMessage)) {
+    if (!playerManager.initializePersistence(database.database(), &errorMessage))
+    {
         QMessageBox::critical(nullptr, "Playback Database Error", errorMessage);
         return 1;
     }
@@ -57,8 +58,8 @@ int main(int argc, char *argv[])
 
     QQmlApplicationEngine engine;
 
-    //MainWindow window(authManager, database.database());
-    //window.show();
+    // MainWindow window(authManager, database.database());
+    // window.show();
 
     engine.loadFromModule("LACPlayerModule", "Main");
 
@@ -75,17 +76,11 @@ int main(int argc, char *argv[])
     };
 
     QObject::connect(
-        &authManager,
-        &AuthManager::currentUserIdChanged,
-        &playerManager,
-        applyProfile
+        &authManager, &AuthManager::currentUserIdChanged, &playerManager, applyProfile
     );
 
     QObject::connect(
-        &app,
-        &QCoreApplication::aboutToQuit,
-        &playerManager,
-        &PlayerManager::savePlaybackState
+        &app, &QCoreApplication::aboutToQuit, &playerManager, &PlayerManager::savePlaybackState
     );
 
     applyProfile();

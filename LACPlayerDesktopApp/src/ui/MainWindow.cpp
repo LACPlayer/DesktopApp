@@ -1,68 +1,73 @@
-//#include "ui/MainWindow.hpp"
+// #include "ui/MainWindow.hpp"
 
-//#include "../../includes/core/AuthManager.hpp"
-//#include "../../includes/core/PairingManager.hpp"
-//#include "../../includes/core/ZeroConfManager.hpp"
-//#include "../../includes/ui/auth/LoginPage.hpp"
-//#include "../../includes/ui/auth/RegisterPage.hpp"
-//#include "../../includes/ui/home/HomePage.hpp"
-//#include "../../includes/ui/home/PairingPage.hpp"
-//#include "../../includes/ui/movies/MoviesPage.hpp"
-//#include "../../includes/ui/series/SeriesPage.hpp"
-//#include "../../includes/ui/music/MusicPage.hpp"
-//#include "../../includes/ui/podcasts/PodcastsPage.hpp"
-//#include "../../includes/ui/settings/SettingsPage.hpp"
+// #include "../../includes/core/AuthManager.hpp"
+// #include "../../includes/core/PairingManager.hpp"
+// #include "../../includes/core/ZeroConfManager.hpp"
+// #include "../../includes/ui/auth/LoginPage.hpp"
+// #include "../../includes/ui/auth/RegisterPage.hpp"
+// #include "../../includes/ui/home/HomePage.hpp"
+// #include "../../includes/ui/home/PairingPage.hpp"
+// #include "../../includes/ui/movies/MoviesPage.hpp"
+// #include "../../includes/ui/series/SeriesPage.hpp"
+// #include "../../includes/ui/music/MusicPage.hpp"
+// #include "../../includes/ui/podcasts/PodcastsPage.hpp"
+// #include "../../includes/ui/settings/SettingsPage.hpp"
 
-//#include <QStackedWidget>
+// #include <QStackedWidget>
 #include <QSqlDatabase>
-//#include <QMessageBox>
+// #include <QMessageBox>
 
-MainWindow::MainWindow(AuthManager &authManager, QSqlDatabase &database, QWidget *parent)
-    : QMainWindow(parent), authManager_(authManager), database_(database)
+MainWindow::MainWindow(
+    AuthManager& authManager, QSqlDatabase& database, QWidget* parent
+)
+    : QMainWindow(parent)
+    , authManager_(authManager)
+    , database_(database)
 {
-    //setWindowTitle("LACPlayer");
-    //resize(1120, 720);
-    //setMinimumSize(900, 600);
+    // setWindowTitle("LACPlayer");
+    // resize(1120, 720);
+    // setMinimumSize(900, 600);
 
-    //stackedWidget_ = new QStackedWidget(this);
-    //setCentralWidget(stackedWidget_);
-    //stackedWidget_->setStyleSheet("background-color: #1D202C;");
+    // stackedWidget_ = new QStackedWidget(this);
+    // setCentralWidget(stackedWidget_);
+    // stackedWidget_->setStyleSheet("background-color: #1D202C;");
 
     zeroConfManager_ = new ZeroConfManager(this);
     pairingManager_ = new PairingManager();
 
-    //loginPage_ = new LoginPage(this);
-    //registerPage_ = new RegisterPage(this);
-    //homePage_ = new HomePage(this);
-    //moviesPage_ = new MoviesPage(database_, this);
-    //seriesPage_ = new SeriesPage(database_, this);
-    //musicPage_ = new MusicPage(this);
-    //podcastsPage_ = new PodcastsPage(database_, this);
-    //settingsPage_ = new SettingsPage(database_, this);
+    // loginPage_ = new LoginPage(this);
+    // registerPage_ = new RegisterPage(this);
+    // homePage_ = new HomePage(this);
+    // moviesPage_ = new MoviesPage(database_, this);
+    // seriesPage_ = new SeriesPage(database_, this);
+    // musicPage_ = new MusicPage(this);
+    // podcastsPage_ = new PodcastsPage(database_, this);
+    // settingsPage_ = new SettingsPage(database_, this);
 
-    //stackedWidget_->addWidget(loginPage_);
-    //stackedWidget_->addWidget(registerPage_);
-    //stackedWidget_->addWidget(homePage_);
-    //stackedWidget_->addWidget(moviesPage_);
-    //stackedWidget_->addWidget(seriesPage_);
-    //stackedWidget_->addWidget(musicPage_);
-    //stackedWidget_->addWidget(podcastsPage_);
-    //stackedWidget_->addWidget(settingsPage_);
+    // stackedWidget_->addWidget(loginPage_);
+    // stackedWidget_->addWidget(registerPage_);
+    // stackedWidget_->addWidget(homePage_);
+    // stackedWidget_->addWidget(moviesPage_);
+    // stackedWidget_->addWidget(seriesPage_);
+    // stackedWidget_->addWidget(musicPage_);
+    // stackedWidget_->addWidget(podcastsPage_);
+    // stackedWidget_->addWidget(settingsPage_);
 
-    //connect(loginPage_, &LoginPage::loginRequested, this, &MainWindow::handleLogin);
-    //connect(loginPage_, &LoginPage::registerRequested, this, [this]() {
-    //    registerPage_->clearError();
-    //    stackedWidget_->setCurrentWidget(registerPage_);
-    //});
+    // connect(loginPage_, &LoginPage::loginRequested, this, &MainWindow::handleLogin);
+    // connect(loginPage_, &LoginPage::registerRequested, this, [this]() {
+    //     registerPage_->clearError();
+    //     stackedWidget_->setCurrentWidget(registerPage_);
+    // });
 
-    //connect(registerPage_, &RegisterPage::registerRequested, this, &MainWindow::handleRegister);
-    //connect(registerPage_, &RegisterPage::loginRequested, this, [this]() {
-    //    loginPage_->clearError();
-    //    stackedWidget_->setCurrentWidget(loginPage_);
-    //});
+    // connect(registerPage_, &RegisterPage::registerRequested, this, &MainWindow::handleRegister);
+    // connect(registerPage_, &RegisterPage::loginRequested, this, [this]() {
+    //     loginPage_->clearError();
+    //     stackedWidget_->setCurrentWidget(loginPage_);
+    // });
 
     connect(homePage_, &HomePage::joinRemoteRequested, this, [this]() {
-        if (!zeroConfManager_->start(8090)) {
+        if (!zeroConfManager_->start(8090))
+        {
             QMessageBox::warning(
                 this,
                 "ZeroConf",
@@ -72,12 +77,10 @@ MainWindow::MainWindow(AuthManager &authManager, QSqlDatabase &database, QWidget
             return;
         }
 
-        auto *pairingPage = new PairingPage(*pairingManager_, this);
+        auto* pairingPage = new PairingPage(*pairingManager_, this);
         pairingPage->setAttribute(Qt::WA_DeleteOnClose);
 
-        connect(pairingPage, &QDialog::finished, this, [this]() {
-            zeroConfManager_->stop();
-        });
+        connect(pairingPage, &QDialog::finished, this, [this]() { zeroConfManager_->stop(); });
 
         pairingPage->exec();
     });
@@ -89,7 +92,7 @@ MainWindow::MainWindow(AuthManager &authManager, QSqlDatabase &database, QWidget
     connect(podcastsPage_, &PodcastsPage::logoutRequested, this, &MainWindow::handleLogout);
     connect(settingsPage_, &SettingsPage::logoutRequested, this, &MainWindow::handleLogout);
 
-    auto navigateToSection = [this](const QString &section) {
+    auto navigateToSection = [this](const QString& section) {
         homePage_->setActiveSection(section);
         moviesPage_->setActiveSection(section);
         seriesPage_->setActiveSection(section);
@@ -97,18 +100,29 @@ MainWindow::MainWindow(AuthManager &authManager, QSqlDatabase &database, QWidget
         podcastsPage_->setActiveSection(section);
         settingsPage_->setActiveSection(section);
 
-        if (section == "Home") { // TODO: change string to enum and if section to switch case
+        if (section == "Home")
+        { // TODO: change string to enum and if section to switch case
             stackedWidget_->setCurrentWidget(homePage_);
-        } else if (section == "Movies") {
+        }
+        else if (section == "Movies")
+        {
             moviesPage_->refreshMovies();
             stackedWidget_->setCurrentWidget(moviesPage_);
-        } else if (section == "Series") {
+        }
+        else if (section == "Series")
+        {
             stackedWidget_->setCurrentWidget(seriesPage_);
-        } else if (section == "Music") {
+        }
+        else if (section == "Music")
+        {
             stackedWidget_->setCurrentWidget(musicPage_);
-        } else if (section == "Podcasts") {
+        }
+        else if (section == "Podcasts")
+        {
             stackedWidget_->setCurrentWidget(podcastsPage_);
-        } else if (section == "Settings") {
+        }
+        else if (section == "Settings")
+        {
             stackedWidget_->setCurrentWidget(settingsPage_);
         }
     };
@@ -120,7 +134,7 @@ MainWindow::MainWindow(AuthManager &authManager, QSqlDatabase &database, QWidget
     connect(podcastsPage_, &PodcastsPage::navigationRequested, this, navigateToSection);
     connect(settingsPage_, &SettingsPage::navigationRequested, this, navigateToSection);
 
-    //stackedWidget_->setCurrentWidget(loginPage_);
+    // stackedWidget_->setCurrentWidget(loginPage_);
 }
 
 /*

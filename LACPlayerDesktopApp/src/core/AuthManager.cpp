@@ -1,44 +1,50 @@
 #include "core/AuthManager.hpp"
 
-#include <QSqlQuery>
-#include <QSqlError>
-#include <QVariant>
 #include <QByteArray>
 #include <QRegularExpression>
-
+#include <QSqlError>
+#include <QSqlQuery>
+#include <QVariant>
 #include <sodium.h>
 
-AuthManager::AuthManager(DatabaseManager& database)
+AuthManager::AuthManager(
+    DatabaseManager& database
+)
     : database_(database)
 {
 }
 
-void AuthManager::setInstance(AuthManager *instance)
+void AuthManager::setInstance(
+    AuthManager* instance
+)
 {
     s_instance = instance;
 }
 
-AuthManager *AuthManager::create(QQmlEngine *qmlEngine, QJSEngine *jsEngine)
+AuthManager* AuthManager::create(
+    QQmlEngine* qmlEngine, QJSEngine* jsEngine
+)
 {
     Q_UNUSED(qmlEngine)
     Q_UNUSED(jsEngine)
-    
+
     QJSEngine::setObjectOwnership(s_instance, QJSEngine::CppOwnership);
 
     return s_instance;
 }
 
-bool AuthManager::userExists(const QString& username)
+bool AuthManager::userExists(
+    const QString& username
+)
 {
     QSqlQuery query(database_.database());
 
-    query.prepare(
-        "SELECT id FROM users WHERE username = :username"
-        );
+    query.prepare("SELECT id FROM users WHERE username = :username");
 
     query.bindValue(":username", username.trimmed());
 
-    if (!query.exec()) {
+    if (!query.exec())
+    {
         return false;
     }
     return query.next();
@@ -50,7 +56,7 @@ QString AuthManager::registerUser(
     const QString& email,
     const QString& username,
     const QString& password
-    )
+)
 {
     QString errorMessage = "";
     QString cleanFirstName = firstName.trimmed();
@@ -58,26 +64,20 @@ QString AuthManager::registerUser(
     QString cleanEmail = email.trimmed().toLower();
     QString cleanUsername = username.trimmed();
 
-    if (cleanFirstName.isEmpty() ||
-        cleanLastName.isEmpty() ||
-        cleanEmail.isEmpty() ||
-        cleanUsername.isEmpty() ||
-        password.isEmpty())
+    if (cleanFirstName.isEmpty() || cleanLastName.isEmpty() || cleanEmail.isEmpty() ||
+        cleanUsername.isEmpty() || password.isEmpty())
     {
 
         return "Please fill in all fields.";
     }
 
-    if (cleanUsername.length() < 3 ||
-        cleanUsername.length() > 32)
+    if (cleanUsername.length() < 3 || cleanUsername.length() > 32)
     {
 
         return "Username must contain between 3 and 32 characters.";
     }
 
-    QRegularExpression emailRegex(
-        R"(^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$)"
-        );
+    QRegularExpression emailRegex(R"(^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$)");
 
     if (!emailRegex.match(cleanEmail).hasMatch())
     {
@@ -96,9 +96,7 @@ QString AuthManager::registerUser(
 
     QSqlQuery emailQuery(database_.database());
 
-    emailQuery.prepare(
-        "SELECT id FROM users WHERE email = :email"
-        );
+    emailQuery.prepare("SELECT id FROM users WHERE email = :email");
 
     emailQuery.bindValue(":email", cleanEmail);
 
@@ -126,7 +124,7 @@ QString AuthManager::registerUser(
             static_cast<unsigned long long>(passwordBytes.size()),
             crypto_pwhash_OPSLIMIT_INTERACTIVE,
             crypto_pwhash_MEMLIMIT_INTERACTIVE
-            ) != 0)
+        ) != 0)
     {
 
         sodium_memzero(passwordBytes.data(), passwordBytes.size());
@@ -172,9 +170,8 @@ QString AuthManager::registerUser(
 }
 
 QString AuthManager::loginUser(
-    const QString& username,
-    const QString& password
-    )
+    const QString& username, const QString& password
+)
 {
     QString errorMessage = "";
     QString cleanUsername = username.trimmed();
@@ -184,7 +181,8 @@ QString AuthManager::loginUser(
         return "Please fill out all fields.";
     }
 
-    if (sodium_init() < 0) {
+    if (sodium_init() < 0)
+    {
         return "Fail to initialize security system";
     }
 
@@ -193,7 +191,7 @@ QString AuthManager::loginUser(
     query.prepare(
         "SELECT id, password FROM users "
         "WHERE username = :username"
-        );
+    );
 
     query.bindValue(":username", cleanUsername);
 
@@ -217,7 +215,7 @@ QString AuthManager::loginUser(
                      storedHash.constData(),
                      passwordBytes.constData(),
                      static_cast<unsigned long long>(passwordBytes.size())
-                     ) == 0;
+                 ) == 0;
 
     sodium_memzero(passwordBytes.data(), passwordBytes.size());
 
@@ -226,7 +224,8 @@ QString AuthManager::loginUser(
         errorMessage = "Incorrect username or password.";
     }
 
-    if (currentUserId_ != userId) {
+    if (currentUserId_ != userId)
+    {
         currentUserId_ = userId;
         emit currentUserIdChanged();
     }
