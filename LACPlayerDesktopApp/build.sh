@@ -24,7 +24,7 @@ build() {
 
 
 format() {
-    echo "Formatting C/C++ files"
+    echo "Formatting C++ files"
     find . \( -name '*.cpp' -o -name '*.hpp' -o -name '*.h' \) -not -path './build/*' -exec clang-format-22 -i {} +
 }
 
@@ -33,10 +33,18 @@ tidy() {
         configure
     fi
 
+    local -a sources=()
+    mapfile -d '' -t sources < <(
+        find "$PROJECT_DIR/src" -type f -name '*.cpp' -print0
+    )
+
+    if [ "${#sources[@]}" -eq 0 ]; then
+        echo "No C++ source files found"
+        return 0
+    fi
+
     echo "Running clang-tidy-22"
-    clang-tidy-22 \
-        -p build \
-        $(find . -name '*.cpp' -not -path './build/*')
+    clang-tidy-22 -p "$BUILD_DIR" "${sources[@]}"
 }
 
 run() {
@@ -58,6 +66,31 @@ rebuild() {
     clean
     configure
     build
+}
+
+fix_returns() {
+    configure
+    build
+
+    echo "Converting function signatures to trailing return types"
+
+    local -a sources=()
+    mapfile -d '' -t sources < <(
+        find "$PROJECT_DIR/src" -type f -name '*.cpp' -print0
+    )
+
+    if [ "${#sources[@]}" -eq 0 ]; then
+        echo "No C++ source files found"
+        return 0
+    fi
+
+    clang-tidy-22 \
+        -p "$BUILD_DIR" \
+        --checks='-*,modernize-use-trailing-return-type' \
+        --warnings-as-errors='-*' \
+        --header-filter='(^|/)(src|includes)/' \
+        --fix \
+        "${sources[@]}"
 }
 
 case "$1" in
@@ -90,6 +123,9 @@ case "$1" in
         ;;
     rebuild)
         rebuild
+        ;;
+    fix-returns)
+        fix_returns
         ;;
     *)
         echo "LACPlayer Build System"

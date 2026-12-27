@@ -1,13 +1,16 @@
+// clang-format off
+#include <gio/gio.h>
+#include <QThread>
 #include "core/NetworkSourceManager.hpp"
 
 #include <QDir>
-#include <QElapsedTimer>
 #include <QFileInfo>
 #include <QInputDialog>
 #include <QLineEdit>
-#include <QThread>
-#include <gio/gio.h>
+#include <QElapsedTimer>
+
 #include <unistd.h>
+// clang-format on
 
 namespace
 {

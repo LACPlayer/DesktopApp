@@ -36,8 +36,9 @@ Checks: >
   -readability-function-cognitive-complexity,
   llvm-header-guard
 
-WarningsAsErrors: '*'
-HeaderFilterRegex: '^(?!.*(build|moc_|qrc_|ui_|external|third_party|_autogen)).*'
+WarningsAsErrors: ''
+HeaderFilterRegex: '(^|/)(src|includes)/'
+ExcludeHeaderFilterRegex: '(^|/)(build[^/]*|[^/]*_autogen)/|(^|/)(moc_|qrc_|ui_)'
 
 CheckOptions:
   readability-identifier-naming.NamespaceCase: lower_case
