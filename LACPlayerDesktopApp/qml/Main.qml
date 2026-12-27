@@ -6,10 +6,9 @@ import LACPlayerModule
 ApplicationWindow {
     id: mainWindow
 
-    color: "#1D202C"
-
     title: "LACPlayer"
     visible: true
+    color: "#1D202C"
     width: 1120
     height: 720
     minimumWidth: 900
@@ -27,7 +26,7 @@ ApplicationWindow {
     StackLayout {
         id: mainStack
         anchors.fill: parent
-        currentIndex: Enum.PageIndex.Home
+        currentIndex: Globals.PageIndex.Home
 
         RegisterPage {
             backgroundColor: mainWindow.color

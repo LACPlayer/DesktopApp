@@ -15,6 +15,9 @@ QtObject {
         Music,
         Podcasts,
         Extensions,
-        Settings
+        Settings,
+        Profile
     }
+
+    property string username: "User"
 }

@@ -82,14 +82,14 @@ MainWindow::MainWindow(AuthManager &authManager, QSqlDatabase &database, QWidget
         pairingPage->exec();
     });
 
-    connect(homePage_, &HomePage::logoutRequested, this, &MainWindow::handleLogout);
+    /*connect(homePage_, &HomePage::logoutRequested, this, &MainWindow::handleLogout);
     connect(moviesPage_, &MoviesPage::logoutRequested, this, &MainWindow::handleLogout);
     connect(seriesPage_, &SeriesPage::logoutRequested, this, &MainWindow::handleLogout);
     connect(musicPage_, &MusicPage::logoutRequested, this, &MainWindow::handleLogout);
     connect(podcastsPage_, &PodcastsPage::logoutRequested, this, &MainWindow::handleLogout);
-    connect(settingsPage_, &SettingsPage::logoutRequested, this, &MainWindow::handleLogout);
+    connect(settingsPage_, &SettingsPage::logoutRequested, this, &MainWindow::handleLogout);*/
 
-    auto navigateToSection = [this](const QString &section) {
+    /*auto navigateToSection = [this](const QString &section) {
         homePage_->setActiveSection(section);
         moviesPage_->setActiveSection(section);
         seriesPage_->setActiveSection(section);
@@ -111,14 +111,14 @@ MainWindow::MainWindow(AuthManager &authManager, QSqlDatabase &database, QWidget
         } else if (section == "Settings") {
             stackedWidget_->setCurrentWidget(settingsPage_);
         }
-    };
+    };*/
 
-    connect(homePage_, &HomePage::navigationRequested, this, navigateToSection);
+    /*connect(homePage_, &HomePage::navigationRequested, this, navigateToSection);
     connect(moviesPage_, &MoviesPage::navigationRequested, this, navigateToSection);
     connect(seriesPage_, &SeriesPage::navigationRequested, this, navigateToSection);
     connect(musicPage_, &MusicPage::navigationRequested, this, navigateToSection);
     connect(podcastsPage_, &PodcastsPage::navigationRequested, this, navigateToSection);
-    connect(settingsPage_, &SettingsPage::navigationRequested, this, navigateToSection);
+    connect(settingsPage_, &SettingsPage::navigationRequested, this, navigateToSection);*/
 
     //stackedWidget_->setCurrentWidget(loginPage_);
 }
@@ -178,6 +178,7 @@ void MainWindow::handleRegister(
 }
 */
 
+/*
 void MainWindow::handleLogout()
 {
     loginPage_->clearError();
@@ -192,3 +193,4 @@ void MainWindow::handleLogout()
 
     stackedWidget_->setCurrentWidget(loginPage_);
 }
+*/

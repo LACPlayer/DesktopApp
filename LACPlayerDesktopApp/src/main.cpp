@@ -3,9 +3,13 @@
 #include <QQmlApplicationEngine>
 #include <QMessageBox>
 #include <QQmlContext>
+#include <QHttpServer>
+#include <QTcpServer>
 
 #include "core/DatabaseManager.hpp"
 #include "core/AuthManager.hpp"
+#include "WebServer.hpp"
+#include "InternalAPIManager.hpp"
 
 int main(int argc, char *argv[])
 {
@@ -33,8 +37,13 @@ int main(int argc, char *argv[])
     AuthManager authManager(database);
     AuthManager::setInstance(&authManager);
 
-    //MainWindow window(authManager, database.database());
-    //window.show();
+    QHttpServer server;
+    WebServer webServer;
+    QTcpServer tcp;
+
+    webServer.loadHashesFromFile();
+    
+    createAPIRoutes(server, webServer, tcp);
 
     engine.loadFromModule("LACPlayerModule", "Main");
 

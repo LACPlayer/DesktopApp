@@ -22,9 +22,9 @@ HomePage::HomePage(QWidget *parent)
     //setObjectName("homePage");
     //sidebar_ = new Sidebar(this);
 
-    connect(sidebar_, &Sidebar::navigationRequested, this, &HomePage::navigationRequested);
-    connect(sidebar_, &Sidebar::profileRequested, this, &HomePage::profileRequested);
-    connect(sidebar_, &Sidebar::logoutRequested, this, &HomePage::logoutRequested);
+    //connect(sidebar_, &Sidebar::navigationRequested, this, &HomePage::navigationRequested);
+    //connect(sidebar_, &Sidebar::profileRequested, this, &HomePage::profileRequested);
+    //connect(sidebar_, &Sidebar::logoutRequested, this, &HomePage::logoutRequested);
 
     //rootLayout->addWidget(sidebar_);
 
@@ -104,14 +104,14 @@ QWidget* HomePage::buildMainContent()
         //}
     //)");
 
-    connect(joinRemoteBtn, &QPushButton::clicked, this, &HomePage::joinRemoteRequested);
+    //connect(joinRemoteBtn, &QPushButton::clicked, this, &HomePage::joinRemoteRequested);
 
     //headerLayout->addLayout(titleBox);
     //headerLayout->addStretch(1);
     //headerLayout->addWidget(joinRemoteBtn, 0, Qt::AlignVCenter);
 
     //mainLayout->addLayout(headerLayout);
-    mainLayout->addWidget(buildNowPlayingBanner());
+    //mainLayout->addWidget(buildNowPlayingBanner());
 
     //auto *sectionHeader = new QHBoxLayout();    
     //auto *sectionTitle = new QLabel("Progress", container);
@@ -137,7 +137,7 @@ QWidget* HomePage::buildMainContent()
     //    }
     //)");
 
-    connect(viewAllBtn, &QPushButton::clicked, this, &HomePage::viewAllActivityRequested);
+    //connect(viewAllBtn, &QPushButton::clicked, this, &HomePage::viewAllActivityRequested);
 
     //sectionHeader->addWidget(sectionTitle);
     //sectionHeader->addStretch(1);
@@ -152,106 +152,107 @@ QWidget* HomePage::buildMainContent()
 
 QWidget* HomePage::buildNowPlayingBanner()
 {
-    auto *banner = new QFrame(this);
-    banner->setObjectName("nowPlayingBanner");
-    banner->setFixedHeight(175);
+    //auto *banner = new QFrame(this);
+    //banner->setObjectName("nowPlayingBanner");
+    //banner->setFixedHeight(175);
 
-    banner->setStyleSheet(R"(
-        #nowPlayingBanner {
-           background-color: #2b2d42;
-           border: 1px solid #353B4F;
-           border-radius: 14px;
-        }
-    )");
+    //banner->setStyleSheet(R"(
+        //#nowPlayingBanner {
+        //   background-color: #2b2d42;
+           //border: 1px solid #353B4F;
+           //border-radius: 14px;
+        //}
+    //)");
 
-    auto *layout = new QHBoxLayout(banner);
-    layout->setContentsMargins(24, 20, 24, 20);
-    layout->setSpacing(20);
+    //auto *layout = new QHBoxLayout(banner);
+    //layout->setContentsMargins(24, 20, 24, 20);
+    //layout->setSpacing(20);
 
-    auto *playBtn = new QPushButton("▶", banner);
-    playBtn->setCursor(Qt::PointingHandCursor);
-    playBtn->setFixedSize(46, 46);
+    //auto *playBtn = new QPushButton("▶", banner);
+    //playBtn->setCursor(Qt::PointingHandCursor);
+    //playBtn->setFixedSize(46, 46);
 
-    playBtn->setStyleSheet(R"(
-        QPushButton {
-           background-color: #C7C9D3;
-           color: #1D202C;
-           border: none;
-           border-radius: 23px;
-           font-size: 15px;
-           padding-left: 2px;
-        }
-        QPushButton:hover {
-            background-color: #FFFFFF;
-        }
-        QPushButton:pressed {
-            background-color: #757E93;
-        }
-    )");
+    //playBtn->setStyleSheet(R"(
+        //QPushButton {
+           //background-color: #C7C9D3;
+           //color: #1D202C;
+           //border: none;
+           //border-radius: 23px;
+           //font-size: 15px;
+           //padding-left: 2px;
+        //}
+        //QPushButton:hover {
+            //background-color: #FFFFFF;
+        //}
+        //QPushButton:pressed {
+        //    background-color: #757E93;
+        //}
+    //)");
 
-    connect(playBtn, &QPushButton::clicked,
-            this, &HomePage::playNowRequested);
+    //connect(playBtn, &QPushButton::clicked,
+    //        this, &HomePage::playNowRequested);
 
-    auto *textLayout = new QVBoxLayout();
-    textLayout->setSpacing(4);
+    //auto *textLayout = new QVBoxLayout();
+    //textLayout->setSpacing(4);
 
-    nowPlayingCategory_ = new QLabel(
-        "CONTINUE WATCHING", banner
-    );
+    //nowPlayingCategory_ = new QLabel(
+    //    "CONTINUE WATCHING", banner
+    //);
 
-    nowPlayingCategory_->setStyleSheet(
-        "font-size: 10px;"
-        "font-weight: 700;"
-        "letter-spacing: 1px;"
-        "color: #C7C9D3;"
-        "background: transparent;"
-    );
+    //nowPlayingCategory_->setStyleSheet(
+        //"font-size: 10px;"
+        //"font-weight: 700;"
+        //"letter-spacing: 1px;"
+        //"color: #C7C9D3;"
+        //"background: transparent;"
+    //);
 
-    nowPlayingTitle_ = new QLabel("Now Playing", banner);
+    //nowPlayingTitle_ = new QLabel("Now Playing", banner);
 
-    nowPlayingTitle_->setStyleSheet(
-        "font-size: 24px;"
-        "font-weight: 700;"
-        "color: #FFFFFF;"
-        "background: transparent;"
-    );
+    //nowPlayingTitle_->setStyleSheet(
+        //"font-size: 24px;"
+        //"font-weight: 700;"
+        //"color: #FFFFFF;"
+        //"background: transparent;"
+    //);
 
-    nowPlayingMeta_ = new QLabel(
-        "Beyond the Peaks · 42 min remaining", banner
-    );
+    //nowPlayingMeta_ = new QLabel(
+    //    "Beyond the Peaks · 42 min remaining", banner
+    //);
 
-    nowPlayingMeta_->setStyleSheet(
-        "font-size: 12px;"
-        "color: #C7C9D3;"
-        "background: transparent;"
-    );
+    //nowPlayingMeta_->setStyleSheet(
+        //"font-size: 12px;"
+        //"color: #C7C9D3;"
+        //"background: transparent;"
+    //);
 
-    textLayout->addStretch(1);
-    textLayout->addWidget(nowPlayingCategory_);
-    textLayout->addWidget(nowPlayingTitle_);
-    textLayout->addWidget(nowPlayingMeta_);
-    textLayout->addStretch(1);
+    //textLayout->addStretch(1);
+    //textLayout->addWidget(nowPlayingCategory_);
+    //textLayout->addWidget(nowPlayingTitle_);
+    //textLayout->addWidget(nowPlayingMeta_);
+    //textLayout->addStretch(1);
 
-    nowPlayingBg_ = new QLabel(banner);
-    nowPlayingBg_->setFixedSize(260, 125);
-    nowPlayingBg_->setAlignment(Qt::AlignCenter);
+    //nowPlayingBg_ = new QLabel(banner);
+    //nowPlayingBg_->setFixedSize(260, 125);
+    //nowPlayingBg_->setAlignment(Qt::AlignCenter);
 
-    nowPlayingBg_->setStyleSheet(
-        "background-color: #353B4F;"
-        "color: #C7C9D3;"
-        "border-radius: 10px;"
-        "font-size: 11px;"
-    );
+    //nowPlayingBg_->setStyleSheet(
+        //"background-color: #353B4F;"
+        //"color: #C7C9D3;"
+        //"border-radius: 10px;"
+        //"font-size: 11px;"
+    //);
 
-    nowPlayingBg_->setText("BANNER PREVIEW");
+    //nowPlayingBg_->setText("BANNER PREVIEW");
 
-    layout->addWidget(playBtn, 0, Qt::AlignVCenter);
-    layout->addLayout(textLayout, 1);
-    layout->addWidget(nowPlayingBg_, 0, Qt::AlignVCenter);
+    //layout->addWidget(playBtn, 0, Qt::AlignVCenter);
+    //layout->addLayout(textLayout, 1);
+    //layout->addWidget(nowPlayingBg_, 0, Qt::AlignVCenter);
 
-    return banner;
+    //return banner;
 }
 
+/*
 void HomePage::setUsername(const QString &username)
 {
     if (!greetingLabel_) {
@@ -266,7 +267,7 @@ void HomePage::setUsername(const QString &username)
             : QString("Hello %1").arg(clean)
     );
 }
-
+*/
 
 void HomePage::setNowPlaying(
     const QString &category,
@@ -303,9 +304,11 @@ void HomePage::setNowPlaying(
     }
 }
 
+/*
 void HomePage::setActiveSection(const QString &section)
 {
     if (sidebar_) {
         sidebar_->setActiveSection(section);
     }
 }
+*/
