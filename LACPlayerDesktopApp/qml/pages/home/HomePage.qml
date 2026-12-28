@@ -59,7 +59,7 @@ Page {
                             verticalAlignment: Text.AlignVCenter
                         }
 
-                        onClicked: contentStack.currentIndex = index
+                        onClicked: StackController.goToPage(index)
                     }
                 }
 
@@ -94,7 +94,7 @@ Page {
                         verticalAlignment: Text.AlignVCenter
                     }
 
-                    onClicked: contentStack.currentIndex = Globals.CategoryIndex.Settings
+                    onClicked: StackController.goToPage(Globals.CategoryIndex.Settings)
                 }
 
                 Button {
@@ -124,7 +124,7 @@ Page {
                         verticalAlignment: Text.AlignVCenter
                     }
 
-                    onClicked: contentStack.currentIndex = Globals.CategoryIndex.Profile
+                    onClicked: StackController.goToPage(Globals.CategoryIndex.Profile)
                 }
             }
         }
@@ -134,7 +134,7 @@ Page {
             
             Layout.fillWidth: true
             Layout.fillHeight: true
-            currentIndex: Globals.CategoryIndex.Home
+            currentIndex: StackController.currentPageIndex
 
             LACScrollView {
                 id: homePageContentScrollView

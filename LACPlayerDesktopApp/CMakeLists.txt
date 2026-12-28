@@ -23,6 +23,7 @@ qt_add_executable(
     LACPlayer
     src/main.cpp
 
+    includes/core/Enums.hpp
     includes/core/DatabaseManager.hpp
     includes/core/AuthManager.hpp
     includes/core/MovieManager.hpp
@@ -32,6 +33,7 @@ qt_add_executable(
     includes/core/PodcastManager.hpp
     includes/core/PodcastFeedParser.hpp
     includes/core/SerieManager.hpp
+    includes/core/StackController.hpp
 
     includes/core/InternalAPIManager.hpp
     includes/routes/ChangePageRoutes.hpp
@@ -49,6 +51,7 @@ qt_add_executable(
     src/core/PodcastManager.cpp
     src/core/PodcastFeedParser.cpp
     src/core/SerieManager.cpp
+    src/core/StackController.cpp
 
     src/core/InternalAPIManager.cpp
     src/routes/ChangePageRoutes.cpp

@@ -2,6 +2,8 @@
 #include <QHttpServerRequest>
 
 #include "WebServer.hpp"
+#include "StackController.hpp"
+#include "Enums.hpp"
 
 QHttpServerResponse goHome(const QHttpServerRequest &request, const WebServer &webServer)
 {
@@ -11,7 +13,7 @@ QHttpServerResponse goHome(const QHttpServerRequest &request, const WebServer &w
     {
         json["code"] = HTTP_ACCEPTED;
 
-        // TODO: set QML category to Home
+        StackController::instance()->goToPage(CategoryIndex::Home);
     }
     else
     {
