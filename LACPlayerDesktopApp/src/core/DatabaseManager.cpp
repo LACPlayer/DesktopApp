@@ -1,51 +1,60 @@
 #include "../../includes/core/DatabaseManager.hpp"
 
-#include <QDir>
-#include <QStandardPaths>
-#include <QSqlQuery>
-#include <QSqlError>
 #include <QDebug>
+#include <QDir>
+#include <QSqlError>
+#include <QSqlQuery>
+#include <QStandardPaths>
 
 namespace
 {
-bool execSql(const QSqlDatabase &database, const QString &sql, QString *errorMessage)
+
+auto execSql(
+    const QSqlDatabase& database, const QString& sql, QString* errorMessage
+) -> bool
 {
     QSqlQuery query(database);
 
-    if (query.exec(sql)) {
+    if (query.exec(sql))
+    {
         return true;
     }
 
-    if (errorMessage) {
+    if (errorMessage)
+    {
         *errorMessage = query.lastError().text();
     }
     return false;
 }
 
-bool ensureColumn(
-    const QSqlDatabase &database,
-    const QString &table,
-    const QString &column,
-    const QString &definition,
-    QString *errorMessage,
-    bool *created = nullptr
-)
+auto ensureColumn(
+    const QSqlDatabase& database,
+    const QString& table,
+    const QString& column,
+    const QString& definition,
+    QString* errorMessage,
+    bool* created = nullptr
+) -> bool
 {
     QSqlQuery query(database);
 
-    if (!query.exec(QString("PRAGMA table_info(%1)").arg(table))) {
+    if (!query.exec(QString("PRAGMA table_info(%1)").arg(table)))
+    {
         if (errorMessage)
             *errorMessage = query.lastError().text();
         return false;
     }
 
-    while (query.next()) {
-        if (query.value("name").toString() == column) {
+    while (query.next())
+    {
+        if (query.value("name").toString() == column)
+        {
             return true;
         }
     }
 
-    if (created) {
+    if (created)
+    {
         *created = true;
     }
 
@@ -220,7 +229,8 @@ const QStringList lacPlayerTables = {
         updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
         PRIMARY KEY (user_id, media_key)))",
 };
-}
+
+} // namespace
 
 DatabaseManager::DatabaseManager()
 {
@@ -232,40 +242,47 @@ DatabaseManager::DatabaseManager()
     database_.setDatabaseName(dataPath + "/lacplayer.db");
 }
 
-bool DatabaseManager::initialize(QString *errorMessage)
+auto DatabaseManager::initialize(
+    QString* errorMessage
+) -> bool
 {
-    if (!database_.open()) {
+    if (!database_.open())
+    {
         if (errorMessage)
             *errorMessage = database_.lastError().text();
         return false;
     }
 
-    for (const char *pragma : {"PRAGMA foreign_keys = ON",
-                               "PRAGMA journal_mode = WAL",
-                               "PRAGMA busy_timeout = 5000"}) {
+    for (const char* pragma :
+         {"PRAGMA foreign_keys = ON", "PRAGMA journal_mode = WAL", "PRAGMA busy_timeout = 5000"})
+    {
         if (!execSql(database_, pragma, errorMessage))
             return false;
     }
 
-    for (const QString &statement : lacPlayerTables) {
+    for (const QString& statement : lacPlayerTables)
+    {
         if (!execSql(database_, statement, errorMessage))
             return false;
     }
-    
-    const bool migrated =
-        ensureColumn(database_, "movies", "is_available", "INTEGER NOT NULL DEFAULT 1", errorMessage)
-        && ensureColumn(database_, "movies", "last_scanned", "TEXT", errorMessage)
-        && ensureColumn(database_, "music_tracks", "lyrics", "TEXT", errorMessage)
-        && ensureColumn(database_, "music_tracks", "cover_path", "TEXT", errorMessage)
-        && ensureColumn(database_, "playback_preferences", "last_media_key", "TEXT", errorMessage);
 
-    if (!migrated) {
+    const bool migrated =
+        ensureColumn(
+            database_, "movies", "is_available", "INTEGER NOT NULL DEFAULT 1", errorMessage
+        ) &&
+        ensureColumn(database_, "movies", "last_scanned", "TEXT", errorMessage) &&
+        ensureColumn(database_, "music_tracks", "lyrics", "TEXT", errorMessage) &&
+        ensureColumn(database_, "music_tracks", "cover_path", "TEXT", errorMessage) &&
+        ensureColumn(database_, "playback_preferences", "last_media_key", "TEXT", errorMessage);
+
+    if (!migrated)
+    {
         return false;
     }
     return true;
 }
 
-QSqlDatabase &DatabaseManager::database()
+auto DatabaseManager::database() -> QSqlDatabase&
 {
     return database_;
 }

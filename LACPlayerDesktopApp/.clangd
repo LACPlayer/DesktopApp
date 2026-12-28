@@ -1,0 +1,22 @@
+CompileFlags:
+  CompilationDatabase: build
+  Remove:
+    - -fno-lifetime-dse
+    - -fconcepts-diagnostics-depth=*
+
+Diagnostics:
+  UnusedIncludes: Strict
+  MissingIncludes: Strict
+
+---
+If:
+  PathMatch:
+    - 'build/.*'
+    - '.*_autogen/.*'
+    - '(.*/)?(moc_|qrc_|ui_).*'
+
+Index:
+  Background: Skip
+
+Diagnostics:
+  Suppress: '*'

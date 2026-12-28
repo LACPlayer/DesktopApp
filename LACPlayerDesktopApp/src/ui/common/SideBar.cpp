@@ -1,12 +1,14 @@
 #include "../../../includes/ui/common/SideBar.hpp"
 
-#include <QVBoxLayout>
+#include <QFrame>
 #include <QLabel>
 #include <QPushButton>
-#include <QFrame>
 #include <QSizePolicy>
+#include <QVBoxLayout>
 
-Sidebar::Sidebar(QWidget *parent)
+Sidebar::Sidebar(
+    QWidget* parent
+)
     : QWidget(parent)
 {
     setupUI();
@@ -29,12 +31,12 @@ void Sidebar::setupUI()
             background: transparent;
         }
     )");
-    
-    auto *layout = new QVBoxLayout(this);
+
+    auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(20, 28, 20, 24);
     layout->setSpacing(6);
 
-    auto *brandLabel = new QLabel("LACPlayer", this);
+    auto* brandLabel = new QLabel("LACPlayer", this);
     brandLabel->setStyleSheet(
         "font-size: 20px;"
         "font-weight: 700;"
@@ -42,14 +44,14 @@ void Sidebar::setupUI()
         "background: transparent;"
     );
 
-    auto *accentBar = new QFrame(this);
+    auto* accentBar = new QFrame(this);
     accentBar->setFixedSize(22, 3);
     accentBar->setStyleSheet(
         "background-color: #C7C9D3;"
         "border-radius: 1px;"
     );
 
-    auto *libraryHeader = new QLabel("LIBRARY", this);
+    auto* libraryHeader = new QLabel("LIBRARY", this);
     libraryHeader->setStyleSheet(
         "font-size: 10px;"
         "font-weight: 700;"
@@ -65,29 +67,19 @@ void Sidebar::setupUI()
     layout->addWidget(libraryHeader);
 
     const QStringList navItems = {
-        "Home",
-        "Movies",
-        "Series",
-        "Music",
-        "Podcasts",
-        "Extensions",
-        "Settings"
-    };
+        "Home", "Movies", "Series", "Music", "Podcasts", "Extensions", "Settings"};
 
-    for (const QString &item : navItems) {
+    for (const QString& item : navItems)
+    {
 
-        auto *btn = new QPushButton(item, this);
+        auto* btn = new QPushButton(item, this);
 
         btn->setProperty("navName", item);
         btn->setCursor(Qt::PointingHandCursor);
-        btn->setSizePolicy(
-            QSizePolicy::Expanding,
-            QSizePolicy::Fixed
-        );
+        btn->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
         btn->setFixedHeight(38);
 
-        connect(btn, &QPushButton::clicked,
-                this, [this, item]() {
+        connect(btn, &QPushButton::clicked, this, [this, item]() -> void {
             setActiveNav(item);
             emit navigationRequested(item);
         });
@@ -98,7 +90,7 @@ void Sidebar::setupUI()
 
     layout->addStretch(1);
 
-    auto *profileBtn = new QPushButton("Profile", this);
+    auto* profileBtn = new QPushButton("Profile", this);
 
     profileBtn->setCursor(Qt::PointingHandCursor);
     profileBtn->setStyleSheet(R"(
@@ -117,7 +109,7 @@ void Sidebar::setupUI()
 
     connect(profileBtn, &QPushButton::clicked, this, &Sidebar::profileRequested);
 
-    auto *logoutBtn = new QPushButton("Logout", this);
+    auto* logoutBtn = new QPushButton("Logout", this);
 
     logoutBtn->setCursor(Qt::PointingHandCursor);
     logoutBtn->setStyleSheet(R"(
@@ -140,14 +132,18 @@ void Sidebar::setupUI()
     layout->addWidget(logoutBtn);
 }
 
-void Sidebar::setActiveNav(const QString &section)
+void Sidebar::setActiveNav(
+    const QString& section
+)
 {
     currentSection_ = section;
 
-    for (QPushButton *btn : navButtons_) {
+    for (QPushButton* btn : navButtons_)
+    {
         const bool active = btn->property("navName").toString() == section;
 
-        if (active) {
+        if (active)
+        {
             btn->setStyleSheet(R"(
                 QPushButton {
                    text-align: left;
@@ -161,8 +157,9 @@ void Sidebar::setActiveNav(const QString &section)
                    font-weight: 600;
                 }
             )");
-
-        } else {
+        }
+        else
+        {
             btn->setStyleSheet(R"(
                 QPushButton {
                    text-align: left;
@@ -182,7 +179,9 @@ void Sidebar::setActiveNav(const QString &section)
     }
 }
 
-void Sidebar::setActiveSection(const QString &section)
+void Sidebar::setActiveSection(
+    const QString& section
+)
 {
     setActiveNav(section);
 }

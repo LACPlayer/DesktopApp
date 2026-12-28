@@ -1,10 +1,10 @@
 #ifndef MOVIEMANAGER_HPP
 #define MOVIEMANAGER_HPP
 
-#include <QString>
-#include <QStringList>
 #include <QList>
 #include <QSqlDatabase>
+#include <QString>
+#include <QStringList>
 
 struct Movie
 {
@@ -23,24 +23,26 @@ struct Movie
 class MovieManager
 {
 public:
-    explicit MovieManager(QSqlDatabase &database);
 
-    bool addMovieSource(const QString &folderPath, QString *errorMessage = nullptr);
-    bool scanSource(const QString &folderPath,QString *errorMessage = nullptr);
-    bool scanAllSources(QString *errorMessage = nullptr);
+    explicit MovieManager(QSqlDatabase& database);
 
-    QList<Movie> getAllMovies(QString *errorMessage = nullptr);
+    auto addMovieSource(const QString& folderPath, QString* errorMessage = nullptr) -> bool;
+    auto scanSource(const QString& folderPath, QString* errorMessage = nullptr) -> bool;
+    auto scanAllSources(QString* errorMessage = nullptr) -> bool;
+
+    auto getAllMovies(QString* errorMessage = nullptr) -> QList<Movie>;
 
 private:
+
     QSqlDatabase database_;
 
-    bool isVideoFile(const QString &filePath) const;
-    bool saveMovie(
+    auto isVideoFile(const QString& filePath) const -> bool;
+    auto saveMovie(
         int sourceId,
-        const QString &filePath,
-        const QString &scanToken,
-        QString *errorMessage = nullptr
-    );
+        const QString& filePath,
+        const QString& scanToken,
+        QString* errorMessage = nullptr
+    ) -> bool;
 };
 
 #endif

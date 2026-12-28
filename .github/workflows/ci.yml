@@ -42,10 +42,33 @@ jobs:
           target: 'desktop'
           arch: 'linux_gcc_64'
 
+      - name: Install clang-tidy 22
+        id: install-tidy
+        continue-on-error: true
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y wget ca-certificates gnupg
+
+          wget -qO- https://apt.llvm.org/llvm-snapshot.gpg.key \
+            | gpg --dearmor \
+            | sudo tee /usr/share/keyrings/llvm.gpg > /dev/null
+
+          echo "deb [signed-by=/usr/share/keyrings/llvm.gpg] https://apt.llvm.org/noble/ llvm-toolchain-noble-22 main" \
+            | sudo tee /etc/apt/sources.list.d/llvm-22.list > /dev/null
+
+          sudo apt-get update
+          sudo apt-get install -y clang-tidy-22
+
       - name: Configure and build
         run: |
           cd LACPlayerDesktopApp
           ./build.sh all
+
+      - name: Run Clang-Tidy
+        if: steps.install-tidy.outcome == 'success'
+        continue-on-error: true
+        working-directory: LACPlayerDesktopApp
+        run: ./build.sh tidy
 
       - name: Run application
         run: |
