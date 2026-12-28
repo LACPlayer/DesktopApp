@@ -44,7 +44,89 @@ tidy() {
     fi
 
     echo "Running clang-tidy-22"
-    clang-tidy-22 -p "$BUILD_DIR" "${sources[@]}"
+    clang-tidy-22 \
+        -p "$BUILD_DIR" \
+        --extra-arg="--gcc-install-dir=/usr/lib/gcc/x86_64-linux-gnu/13" \
+        "${sources[@]}"
+}
+
+tidy_report() {
+    mkdir -p "$BUILD_DIR"
+
+    local log_file="$BUILD_DIR/clang-tidy.log"
+    local status=0
+
+    echo "Running analysis — full log: $log_file"
+
+    if tidy > "$log_file" 2>&1; then
+        status=0
+    else
+        status=$?
+    fi
+
+    python3 - "$log_file" "$PROJECT_DIR" "$status" <<'PY'
+import re
+import sys
+from pathlib import Path
+
+log_path = Path(sys.argv[1])
+project_prefix = sys.argv[2].rstrip("/") + "/"
+status = int(sys.argv[3])
+
+text = log_path.read_text(encoding="utf-8", errors="replace")
+text = re.sub(r"\x1b\[[0-9;]*m", "", text)
+
+errors = 0
+warnings = 0
+
+PURPLE = "\033[35m"
+BLUE = "\033[34m"
+RED = "\033[31m"
+RESET = "\033[0m"
+
+def colorize(text, color):
+    return f"{color}{text}{RESET}"
+
+notes = 0
+
+for line in text.splitlines():
+    display_line = line.replace(project_prefix, "")
+    match = re.search(r"\b(fatal error|error|warning|note):", display_line)
+
+    if match:
+        severity = match.group(1)
+
+        if severity in ("error", "fatal error"):
+            errors += 1
+            color = RED
+        elif severity == "warning":
+            warnings += 1
+            color = PURPLE
+        else:
+            notes += 1
+            color = BLUE
+
+        print(
+            display_line[:match.start(1)]
+            + colorize(severity, color)
+            + display_line[match.end(1):]
+        )
+
+    elif re.search(
+        r"\b(?:warnings?|errors?) generated\b"
+        r"|\bSuppressed \d+ warnings?\b",
+        line,
+    ):
+        print()    
+        print(display_line)
+
+print(colorize(f"Warnings: {warnings}", PURPLE))
+print(colorize(f"Errors:   {errors}", RED))
+print(colorize(f"Notes:    {notes}", BLUE))
+print(f"Total warnings and errors: {warnings + errors}")
+
+PY
+    return "$status"
 }
 
 run() {
@@ -110,11 +192,11 @@ case "$1" in
         format
         ;;
     tidy)
-        tidy
+        tidy_report
         ;;
     lint)
         format
-        tidy
+        tidy_report
         ;;
     run)
         run
