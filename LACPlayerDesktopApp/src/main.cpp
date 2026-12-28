@@ -4,6 +4,7 @@
 #include "core/PlayerManager.hpp"
 #include "core/QueueManager.hpp"
 #include "core/musicManager/MusicManager.hpp"
+#include "core/PodcastManager.hpp"
 
 #include <QApplication>
 #include <QMessageBox>
@@ -55,6 +56,9 @@ auto main(
 
     QueueManager queueManager(playerManager);
     QueueManager::setInstance(&queueManager);
+
+    PodcastManager podcastManager(database.database());
+    PodcastManager::setInstance(&podcastManager);
 
     QQmlApplicationEngine engine;
 

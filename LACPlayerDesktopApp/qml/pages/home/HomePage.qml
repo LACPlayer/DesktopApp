@@ -160,45 +160,13 @@ Page {
                 }
             }
 
-            //MusicContent {}
-            // LACScrollView {
-            //     id: musicPageScrollView
-
-            //     contentHeight: musicPageContentColumn.implicitHeight
-
-            //     ColumnLayout {
-            //         id: musicPageContentColumn
-
-            //         width: musicPageScrollView.availableWidth
-            //         spacing: 16
-
-            //         Label {
-            //             text: "Music Page"
-            //             color: "white"
-            //         }
-            //     }
-            // }
             MusicPage {
                 id: musicPageContent
             }
 
             //PodcastsContent {}
-            LACScrollView {
-                id: podcastsPageScrollView
-
-                contentHeight: podcastsPageContentColumn.implicitHeight
-
-                ColumnLayout {
-                    id: podcastsPageContentColumn
-
-                    width: podcastsPageScrollView.availableWidth
-                    spacing: 16
-
-                    Label {
-                        text: "Podcasts Page"
-                        color: "white"
-                    }
-                }
+            PodcastPage {
+                id: podcastPageContent
             }
 
             //ExtensionsContent {}

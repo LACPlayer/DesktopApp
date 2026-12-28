@@ -3,6 +3,8 @@
 
 #include <QList>
 #include <QString>
+#include <QList>
+#include <QByteArray>
 
 struct PodcastEpisode
 {
@@ -13,6 +15,9 @@ struct PodcastEpisode
     QString imageUrl;
     QString publicationDate;
     QString duration;
+    int id = -1;
+    bool isDownloaded = false;
+    QString localFilePath;
 };
 
 struct PodcastFeed
@@ -22,6 +27,7 @@ struct PodcastFeed
     QString description;
     QString author;
     QString imageUrl;
+    int id = -1;
 
     QList<PodcastEpisode> episodes;
 };

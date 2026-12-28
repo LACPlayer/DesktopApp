@@ -1,14 +1,47 @@
-#include "../../includes/core/PodcastManager.hpp"
+#include "core/PodcastManager.hpp"
 
 #include <QSqlError>
 #include <QSqlQuery>
 #include <QVariant>
+#include <QFileInfo>
+#include <QJSEngine>
+#include <QNetworkReply>
+#include <QNetworkRequest>
+#include <QUrl>
+#include <QRegularExpression>
+#include <QTextDocumentFragment>
 
 PodcastManager::PodcastManager(
-    QSqlDatabase& database
+    QSqlDatabase& database,
+    QObject* parent
 )
-    : database_(database)
+    : QObject(parent),
+      database_(database)
 {
+}
+
+PodcastManager::~PodcastManager()
+{
+    if (s_instance == this)
+        s_instance = nullptr;
+}
+
+void PodcastManager::setInstance(PodcastManager* instance)
+{
+    s_instance = instance;
+}
+
+auto PodcastManager::create(
+    QQmlEngine* qmlEngine,
+    QJSEngine* jsEngine
+) -> PodcastManager*
+{
+    Q_UNUSED(qmlEngine);
+    Q_UNUSED(jsEngine);
+
+    QJSEngine::setObjectOwnership(s_instance, QJSEngine::CppOwnership);
+
+    return s_instance;
 }
 
 auto PodcastManager::subscribePodcast(
@@ -263,8 +296,8 @@ auto PodcastManager::getPodcasts(
     while (query.next())
     {
         PodcastFeed feed;
-        const int podcastId = query.value("id").toInt();
 
+        feed.id = query.value("id").toInt();
         feed.feedUrl = query.value("feed_url").toString();
         feed.title = query.value("title").toString();
         feed.description = query.value("description").toString();
@@ -273,13 +306,14 @@ auto PodcastManager::getPodcasts(
 
         QSqlQuery episodeQuery(database_);
         episodeQuery.prepare(R"(
-            SELECT guid, title, description, audio_url,
-                   image_url, publication_date, duration
+            SELECT id, guid, title, description, audio_url,
+                image_url, publication_date, duration,
+                is_downloaded, local_file_path
             FROM podcast_episodes
             WHERE podcast_id = :podcast_id
-            ORDER BY publication_date DESC
+            ORDER BY publication_date ASC
         )");
-        episodeQuery.bindValue(":podcast_id", podcastId);
+        episodeQuery.bindValue(":podcast_id", feed.id);
 
         if (!episodeQuery.exec())
         {
@@ -293,6 +327,9 @@ auto PodcastManager::getPodcasts(
         while (episodeQuery.next())
         {
             PodcastEpisode episode;
+            episode.id = episodeQuery.value("id").toInt();
+            episode.isDownloaded = episodeQuery.value("is_downloaded").toBool();
+            episode.localFilePath = episodeQuery.value("local_file_path").toString();
             episode.guid = episodeQuery.value("guid").toString();
             episode.title = episodeQuery.value("title").toString();
             episode.description = episodeQuery.value("description").toString();
@@ -306,4 +343,211 @@ auto PodcastManager::getPodcasts(
         podcasts.append(feed);
     }
     return podcasts;
+}
+
+auto PodcastManager::feedToVariant(const PodcastFeed& feed) -> QVariantMap
+{
+    QString description = feed.description;
+
+    static const QRegularExpression acastFooter(
+        QStringLiteral(
+            R"(<hr\b[^>]*>\s*<p\b[^>]*>\s*(?:Hébergé par Acast|Hosted on Acast)\b)"
+        ),
+        QRegularExpression::CaseInsensitiveOption
+    );
+
+    const auto footerMatch = acastFooter.match(description);
+
+    if (footerMatch.hasMatch())
+        description.truncate(footerMatch.capturedStart());
+    description = QTextDocumentFragment::fromHtml(description).toPlainText().trimmed();
+                    
+    QVariantList episodes;
+
+    for (const PodcastEpisode& episode : feed.episodes)
+    {
+        QUrl source(episode.audioUrl);
+
+        const QFileInfo localFile(episode.localFilePath);
+
+        if (episode.isDownloaded
+            && localFile.isFile()
+            && localFile.isReadable())
+        {
+            source = QUrl::fromLocalFile(localFile.absoluteFilePath());
+        }
+
+        const bool remoteSource =
+            (source.scheme() == "https" || source.scheme() == "http")
+            && !source.host().isEmpty();
+
+        const bool playable =
+            source.isValid()
+            && !source.isEmpty()
+            && (source.isLocalFile() || remoteSource);
+
+        episodes.append(QVariantMap {
+            {"id", episode.id},
+            {"podcastId", feed.id},
+            {"guid", episode.guid},
+            {"feedUrl", feed.feedUrl},
+            {"type", "podcast"},
+            {"source", source},
+            {"title", episode.title},
+            {"artist", feed.author},
+            {"album", feed.title},
+            {"description", episode.description},
+            {"coverImageUrl", episode.imageUrl.isEmpty() ? feed.imageUrl : episode.imageUrl},
+            {"duration", episode.duration},
+            {"publicationDate", episode.publicationDate},
+            {"playable", playable}
+        });
+    }
+
+    return {
+        {"id", feed.id},
+        {"feedUrl", feed.feedUrl},
+        {"title", feed.title},
+        {"author", feed.author},
+        {"description", description},
+        {"coverImageUrl", feed.imageUrl},
+        {"episodeCount", episodes.size()},
+        {"episodes", episodes}
+    };
+}
+
+bool PodcastManager::refreshPodcasts()
+{
+    QString errorMessage;
+    const QList<PodcastFeed> feeds = getPodcasts(&errorMessage);
+
+    if (!errorMessage.isEmpty())
+    {
+        emit errorOccurred(errorMessage);
+        return false;
+    }
+
+    QVariantList result;
+    result.reserve(feeds.size());
+
+    for (const PodcastFeed& feed : feeds)
+        result.append(feedToVariant(feed));
+
+    podcasts_ = result;
+    emit podcastsChanged();
+
+    return true;
+}
+
+void PodcastManager::resetPreview()
+{
+    if (busy_)
+        return;
+
+    pendingFeed_ = PodcastFeed {};
+    preview_.clear();
+    status_.clear();
+
+    emit previewChanged();
+    emit stateChanged();
+}
+
+void PodcastManager::checkFeed(const QString& input)
+{
+    if (busy_)
+        return;
+
+    resetPreview();
+
+    const QUrl url(input.trimmed());
+
+    if (!url.isValid()
+        || url.host().isEmpty()
+        || (url.scheme() != "http" && url.scheme() != "https"))
+    {
+        status_ = "Please enter a valid HTTP or HTTPS RSS URL.";
+        emit stateChanged();
+        return;
+    }
+
+    busy_ = true;
+    status_ = "Downloading RSS feed...";
+    emit stateChanged();
+
+    QNetworkRequest request(url);
+    request.setHeader(QNetworkRequest::UserAgentHeader, "LACPlayer/1.0");
+    request.setTransferTimeout(30000);
+
+    QNetworkReply* reply = networkManager_.get(request);
+
+    connect(reply, &QNetworkReply::finished, this, [this, reply, url]() {
+        busy_ = false;
+
+        if (reply->error() != QNetworkReply::NoError)
+        {
+            status_ = "Download failed: " + reply->errorString();
+            reply->deleteLater();
+            emit stateChanged();
+            return;
+        }
+
+        const QByteArray data = reply->readAll();
+        const QUrl baseUrl = reply->url();
+
+        reply->deleteLater();
+
+        PodcastFeed feed;
+        QString errorMessage;
+
+        if (!parser_.parse(data, feed, &errorMessage))
+        {
+            status_ = "Unable to read RSS feed: " + errorMessage;
+            emit stateChanged();
+            return;
+        }
+
+        feed.feedUrl = url.toString();
+
+        if (!feed.imageUrl.isEmpty())
+            feed.imageUrl = baseUrl.resolved(QUrl(feed.imageUrl)).toString();
+
+        for (PodcastEpisode& episode : feed.episodes)
+        {
+            if (!episode.audioUrl.isEmpty())
+                episode.audioUrl =
+                    baseUrl.resolved(QUrl(episode.audioUrl)).toString();
+
+            if (!episode.imageUrl.isEmpty())
+                episode.imageUrl =
+                    baseUrl.resolved(QUrl(episode.imageUrl)).toString();
+        }
+
+        pendingFeed_ = feed;
+        preview_ = feedToVariant(feed);
+        status_ = "RSS feed successfully loaded.";
+
+        emit previewChanged();
+        emit stateChanged();
+    });
+}
+
+bool PodcastManager::subscribePreview()
+{
+    if (busy_ || !canSubscribe())
+        return false;
+
+    QString errorMessage;
+
+    if (!subscribePodcast(pendingFeed_, &errorMessage))
+    {
+        status_ = "Subscription failed: " + errorMessage;
+        emit stateChanged();
+        return false;
+    }
+
+    resetPreview();
+    refreshPodcasts();
+
+    emit subscriptionSucceeded();
+    return true;
 }
