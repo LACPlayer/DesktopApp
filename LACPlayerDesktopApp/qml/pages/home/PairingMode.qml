@@ -8,29 +8,6 @@ Item {
         addRemoteDialog.open()
     }
 
-    function getCurrentCountdown()
-    {
-        /*const int remaining = pairingManager_.remainingSeconds();
-
-        if (remaining <= 0) {
-            codeLabel_->setText("------");
-            countdownLabel_->setText("Code expired");
-            statusLabel_->setText(
-                "Generate a new code to try again."
-            );
-
-            regenerateButton_->setVisible(true);
-            return;
-        }
-
-        const int minutes = remaining / 60;
-        const int seconds = remaining % 60;
-
-        QString("Expires in %1:%2")
-            .arg(minutes)
-            .arg(seconds, 2, 10, QChar('0'))*/
-    }
-
     component ButtonTemplate : Button {
         id: btnRoot
         Layout.fillWidth: true
@@ -58,20 +35,41 @@ Item {
     Timer {
         id: pairingTimer
 
-        interval: 120000
-        repeat: false
+        property int remainingSeconds: 120
+        property bool hasOpened: false
+
+        interval: 1000
+        repeat: true
         running: false
 
+        function resetAndStart() {
+            remainingSeconds = 120
+            restart()
+        }
+
         onTriggered: {
-            console.log("TIMER IS DONE")
+            if (remainingSeconds > 0)
+            {
+                remainingSeconds--
+            }
+            else
+            {
+                stop()
+            }
         }
     }
 
     Dialog {
         id: addRemoteDialog
 
-        onAboutToShow: pairingTimer.restart()
-        onClosed: pairingTimer.stop()
+        onAboutToShow: {
+            if (!pairingTimer.hasOpened)
+            {
+                pairingTimer.hasOpened = true
+                pairingTimer.resetAndStart()
+                QrController.fetchQrContent()
+            }
+        }
 
         modal: true
         anchors.centerIn: Overlay.overlay
@@ -119,38 +117,41 @@ Item {
                 font.pixelSize: 12
             }
 
-            Label {
-                Layout.fillWidth: true
-                text: "aaa"
-                color: "#FFFFFF"
+            Image {
+                Layout.preferredWidth: 200
+                Layout.preferredHeight: 200
+                Layout.alignment: Qt.AlignHCenter
+                Layout.topMargin: 12
+                Layout.bottomMargin: 12
 
-                background: Rectangle {
-                    color: "#2b2d42"
-                    border.width: 1
-                    border.color: "#353B4F"
-                    radius: 12
-                }
-
-                font.pixelSize: 34
-                font.weight: 700
-                font.letterSpacing: 8
-                padding: 18
-                horizontalAlignment: Text.AlignHCenter
-                verticalAlignment: Text.AlignVCenter
+                visible: QrController.qrData !== ""
+                source: QrController.qrData !== ""
+                        ? "image://qrcode/" + encodeURIComponent(QrController.qrData) 
+                        : ""
+                sourceSize: Qt.size(200, 200)
+                smooth: false
             }
 
             Label {
                 Layout.fillWidth: true
-                text: "Expires in ..."
                 font.pixelSize: 13
-                color: "#C7C9D3"
+                color: pairingTimer.remainingSeconds > 0 ? "#C7C9D3" : "#FF5555"
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
+
+                text: {
+                    if (pairingTimer.remainingSeconds <= 0)
+                        return "Code expired"
+
+                    let minutes = Math.floor(pairingTimer.remainingSeconds / 60)
+                    let seconds = pairingTimer.remainingSeconds % 60
+                    return "Expires in " + minutes + ":" + seconds.toString().padStart(2, '0')
+                }
             }
 
             Label {
                 Layout.fillWidth: true
-                text: "Waiting for your mobile device..."
+                text: "Waiting for your mobile device"
                 font.pixelSize: 12
                 color: "#C7C9D3"
                 horizontalAlignment: Text.AlignHCenter
@@ -161,6 +162,11 @@ Item {
             ButtonTemplate {
                 text: "Generate a new code"
                 visible: true
+                enabled: pairingTimer.remainingSeconds === 0
+                onClicked: {
+                    pairingTimer.resetAndStart()
+                    QrController.fetchQrContent()
+                }
             }
 
             ButtonTemplate {

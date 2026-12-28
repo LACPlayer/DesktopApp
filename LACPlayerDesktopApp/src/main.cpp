@@ -10,6 +10,7 @@
 #include "core/AuthManager.hpp"
 #include "WebServer.hpp"
 #include "InternalAPIManager.hpp"
+#include "QrController.hpp"
 
 int main(int argc, char *argv[])
 {
@@ -45,6 +46,7 @@ int main(int argc, char *argv[])
     
     createAPIRoutes(server, webServer, tcp);
 
+    engine.addImageProvider("qrcode", QrController::instance());
     engine.loadFromModule("LACPlayerModule", "Main");
 
     return app.exec();

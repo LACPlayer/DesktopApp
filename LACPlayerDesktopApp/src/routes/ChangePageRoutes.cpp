@@ -30,6 +30,8 @@ QHttpServerResponse goSettings(const QHttpServerRequest &request, const WebServe
     if (webServer.isTokenValid(request))
     {
         json["code"] = HTTP_ACCEPTED;
+
+        StackController::instance()->goToPage(CategoryIndex::Settings);
     }
     else
     {
@@ -48,6 +50,8 @@ QHttpServerResponse goBack(const QHttpServerRequest &request, const WebServer &w
     if (webServer.isTokenValid(request))
     {
         json["code"] = HTTP_ACCEPTED;
+
+        // TODO: go to last stackview
     }
     else
     {

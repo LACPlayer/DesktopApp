@@ -23,6 +23,19 @@ qt_add_executable(
     LACPlayer
     src/main.cpp
 
+    # 3rd parties
+
+    ../3rdparty/qrcodegen/qrcodegen.hpp
+    ../3rdparty/qrcodegen/qrcodegen.cpp
+
+    # API server submodule
+
+    ../InternalAPI/includes/WebServer.hpp
+    ../InternalAPI/src/routes/DeviceManagement.cpp
+    ../InternalAPI/src/WebServer.cpp
+
+    # current software
+
     includes/core/Enums.hpp
     includes/core/DatabaseManager.hpp
     includes/core/AuthManager.hpp
@@ -34,6 +47,7 @@ qt_add_executable(
     includes/core/PodcastFeedParser.hpp
     includes/core/SerieManager.hpp
     includes/core/StackController.hpp
+    includes/core/QrController.hpp
 
     includes/core/InternalAPIManager.hpp
     includes/routes/ChangePageRoutes.hpp
@@ -52,6 +66,7 @@ qt_add_executable(
     src/core/PodcastFeedParser.cpp
     src/core/SerieManager.cpp
     src/core/StackController.cpp
+    src/core/QrController.cpp
 
     src/core/InternalAPIManager.cpp
     src/routes/ChangePageRoutes.cpp
@@ -59,12 +74,6 @@ qt_add_executable(
     src/routes/MediaControl.cpp
     src/routes/MediaQueue.cpp
     src/routes/SoundControl.cpp
-
-    # API SERVER SUBMODULE
-
-    ../InternalAPI/includes/WebServer.hpp
-    ../InternalAPI/src/routes/DeviceManagement.cpp
-    ../InternalAPI/src/WebServer.cpp
 )
 
 qt_add_qml_module(
@@ -91,6 +100,7 @@ target_include_directories(LACPlayer PRIVATE
     includes
     includes/core
     includes/routes
+    3rdparty/qrcodegen
 
     # SERVER API SUBMODULE
 

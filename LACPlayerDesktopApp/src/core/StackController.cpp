@@ -3,7 +3,12 @@
 
 StackController::StackController(QObject *parent)
 : QObject(parent), _currentPageIndex(CategoryIndex::Home)
+{}
+
+StackController* StackController::instance()
 {
+    static StackController* inst = new StackController();
+    return inst;
 }
 
 StackController* StackController::create(QQmlEngine* qmlEngine, QJSEngine* jsEngine)

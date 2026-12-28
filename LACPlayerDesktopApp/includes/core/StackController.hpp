@@ -12,14 +12,8 @@ class StackController : public QObject {
     Q_PROPERTY(CategoryIndex currentPageIndex READ currentPageIndex WRITE setCurrentPageIndex NOTIFY currentPageIndexChanged)
 
 public:
-    static StackController* instance()
-    {
-        static StackController* inst = new StackController();
-        return inst;
-    }
-
+    static StackController* instance();
     static StackController* create(QQmlEngine *qmlEngine, QJSEngine *jsEngine);
-
     CategoryIndex currentPageIndex() const;
     void setCurrentPageIndex(CategoryIndex index);
     Q_INVOKABLE void goToPage(CategoryIndex targetIndex);
