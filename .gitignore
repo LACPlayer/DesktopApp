@@ -81,5 +81,8 @@ CMakeLists.txt.user*
 .rcc/
 .uic/
 /build*/
+build
 /.qtcreator/
 venv/
+
+.vscode

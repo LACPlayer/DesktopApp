@@ -59,7 +59,7 @@ Page {
                             verticalAlignment: Text.AlignVCenter
                         }
 
-                        onClicked: contentStack.currentIndex = index
+                        onClicked: StackController.goToPage(index)
                     }
                 }
 
@@ -74,7 +74,7 @@ Page {
                     Layout.preferredHeight: 42
                     hoverEnabled: true
 
-                    property bool isActive: contentStack.currentIndex === Enum.CategoryIndex.Settings
+                    property bool isActive: contentStack.currentIndex === Globals.CategoryIndex.Settings
 
                     HoverHandler {
                         cursorShape: Qt.PointingHandCursor
@@ -94,16 +94,47 @@ Page {
                         verticalAlignment: Text.AlignVCenter
                     }
 
-                    onClicked: contentStack.currentIndex = Enum.CategoryIndex.Settings
+                    onClicked: StackController.goToPage(Globals.CategoryIndex.Settings)
+                }
+
+                Button {
+                    id: profileBtn
+                    text: "Profile"
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 42
+                    hoverEnabled: true
+
+                    property bool isActive: contentStack.currentIndex === Globals.CategoryIndex.Profile
+
+                    HoverHandler {
+                        cursorShape: Qt.PointingHandCursor
+                    }
+
+                    background: Rectangle {
+                        radius: 8
+                        color: profileBtn.isActive ? "#353B4F" : (profileBtn.hovered ? "#272B3A" : "transparent")
+                    }
+
+                    contentItem: Text {
+                        text: profileBtn.text
+                        color: profileBtn.isActive ? "#FFFFFF" : "#C7C9D3"
+                        font.pixelSize: 15
+                        font.bold: profileBtn.isActive
+                        leftPadding: 12
+                        verticalAlignment: Text.AlignVCenter
+                    }
+
+                    onClicked: StackController.goToPage(Globals.CategoryIndex.Profile)
                 }
             }
         }
 
         StackLayout {
             id: contentStack
+            
             Layout.fillWidth: true
             Layout.fillHeight: true
-            currentIndex: Enum.CategoryIndex.Home
+            currentIndex: StackController.currentPageIndex
 
             LACScrollView {
                 id: homePageContentScrollView
@@ -113,10 +144,10 @@ Page {
                 rightPadding: 36
                 bottomPadding: 36
 
-                contentHeight: homePageContentContentColumn.implicitHeight
+                contentHeight: homePageContentColumn.implicitHeight
 
                 HomeContent {
-                    id: homePageContentContentColumn
+                    id: homePageContentColumn
 
                     width: homePageContentScrollView.availableWidth
                 }
@@ -236,6 +267,24 @@ Page {
                         text: "Settings Page"
                         color: "white"
                     }
+                }
+            }
+
+            //ProfileContent {}
+            LACScrollView {
+                id: profilePageScrollView
+
+                leftPadding: 36
+                topPadding: 32
+                rightPadding: 36
+                bottomPadding: 36
+
+                contentHeight: profilePageContentColumn.implicitHeight
+
+                ProfileContent {
+                    id: profilePageContentColumn
+
+                    width: profilePageScrollView.availableWidth
                 }
             }
         }
