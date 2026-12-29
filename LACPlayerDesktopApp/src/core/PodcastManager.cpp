@@ -669,7 +669,6 @@ int PodcastManager::downloadPodcast(int podcastId)
         if (downloadEpisode(id) && !alreadyScheduled && scheduledDownloads_.contains(id))
             ++added;
     }
-
     return added;
 }
 
@@ -694,54 +693,31 @@ auto PodcastManager::episodeForId(
     int episodeId
 ) const -> QVariantMap
 {
-    for (const QVariant& value : podcasts_)
+    for (const QVariant& podcast : podcasts_)
     {
-        const QVariantList episodes =
-            value.toMap().value("episodes").toList();
+        const QVariantList episodes = podcast.toMap().value("episodes").toList();
 
         for (const QVariant& episode : episodes)
         {
             QVariantMap media = episode.toMap();
 
             if (media.value("id").toInt() != episodeId)
-            {
                 continue;
-            }
 
-            const QFileInfo file(
-                media.value("localFilePath").toString()
-            );
-
-            const bool local =
-                media.value("isDownloaded").toBool()
-                && file.isFile()
-                && file.isReadable()
-                && file.size() > 0;
-
-            const QUrl source =
-                local
-                    ? QUrl::fromLocalFile(file.absoluteFilePath())
-                    : QUrl(media.value("audioUrl").toString());
+            const QFileInfo file(media.value("localFilePath").toString());
+            const bool local = media.value("isDownloaded").toBool()
+                && file.isFile() && file.isReadable() && file.size() > 0;
+            const QUrl source = local ? QUrl::fromLocalFile(file.absoluteFilePath())
+                                      : QUrl(media.value("audioUrl").toString());
 
             media.insert("isDownloaded", local);
             media.insert("source", source);
-
             media.insert(
                 "playable",
-                source.isValid()
-                    && !source.isEmpty()
-                    && (
-                        source.isLocalFile()
-                        || (
-                            !source.host().isEmpty()
-                            && (
-                                source.scheme() == "http"
-                                || source.scheme() == "https"
-                            )
-                        )
-                    )
+                source.isValid() && !source.isEmpty() && (source.isLocalFile()
+                    || (!source.host().isEmpty() && (source.scheme() == "http"
+                        || source.scheme() == "https")))
             );
-
             return media;
         }
     }
@@ -773,9 +749,6 @@ void PodcastManager::setDownloadState(
     emit downloadsChanged();
 }
 
-
-
-
 void PodcastManager::startNextDownload()
 {
     if (downloadingId_ >= 0)
@@ -799,79 +772,47 @@ void PodcastManager::startNextDownload()
         if (!queryOk || !query.next())
         {
             scheduledDownloads_.remove(id);
-
             setDownloadState(
                 id,
                 "error",
                 -1,
-                queryOk
-                    ? "Episode no longer exists."
-                    : query.lastError().text()
+                queryOk ? "Episode no longer exists." : query.lastError().text()
             );
-
             continue;
         }
 
-        const QFileInfo existing(
-            query.value("local_file_path").toString()
-        );
+        const QFileInfo existing(query.value("local_file_path").toString());
 
         if (query.value("is_downloaded").toBool()
-            && existing.isFile()
-            && existing.isReadable()
-            && existing.size() > 0)
+            && existing.isFile() && existing.isReadable() && existing.size() > 0)
         {
             scheduledDownloads_.remove(id);
             setDownloadState(id, "downloaded", 100);
             continue;
         }
 
-        const QString audioUrl =
-            query.value("audio_url").toString();
-
+        const QString audioUrl = query.value("audio_url").toString();
         const QUrl url(audioUrl);
 
-        if (!url.isValid()
-            || url.host().isEmpty()
+        if (!url.isValid() || url.host().isEmpty()
             || (url.scheme() != "http" && url.scheme() != "https"))
         {
             scheduledDownloads_.remove(id);
-
-            setDownloadState(
-                id,
-                "error",
-                -1,
-                "Invalid episode audio URL."
-            );
-
+            setDownloadState(id, "error", -1, "Invalid episode audio URL.");
             continue;
         }
 
-        const QString dataRoot =
-            QStandardPaths::writableLocation(
-                QStandardPaths::AppDataLocation
-            );
-
-        const QString directory =
-            dataRoot + "/podcasts/downloads";
+        const QString dataRoot = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+        const QString directory = dataRoot + "/podcasts/downloads";
 
         if (dataRoot.isEmpty() || !QDir().mkpath(directory))
         {
             scheduledDownloads_.remove(id);
-
-            setDownloadState(
-                id,
-                "error",
-                -1,
-                "Cannot create the download directory."
-            );
-
+            setDownloadState(id, "error", -1, "Cannot create the download directory.");
             continue;
         }
 
-        QString suffix =
-            QFileInfo(url.path()).suffix().toLower();
-
+        QString suffix = QFileInfo(url.path()).suffix().toLower();
         const QStringList extensions {
             "mp3",
             "m4a",
@@ -891,12 +832,7 @@ void PodcastManager::startNextDownload()
         const QString path = QDir(directory).filePath(
             QString("episode-%1-%2.%3")
                 .arg(id)
-                .arg(
-                    QUuid::createUuid().toString(
-                        QUuid::WithoutBraces
-                    ),
-                    suffix
-                )
+                .arg(QUuid::createUuid().toString(QUuid::WithoutBraces), suffix)
         );
 
         auto output = std::make_unique<QSaveFile>(path);
@@ -905,14 +841,7 @@ void PodcastManager::startNextDownload()
         if (!output->open(QIODevice::WriteOnly))
         {
             scheduledDownloads_.remove(id);
-
-            setDownloadState(
-                id,
-                "error",
-                -1,
-                output->errorString()
-            );
-
+            setDownloadState(id, "error", -1, output->errorString());
             continue;
         }
 
@@ -920,67 +849,34 @@ void PodcastManager::startNextDownload()
         downloadingUrl_ = audioUrl;
         downloadPath_ = path;
         downloadFile_ = std::move(output);
-
         downloadError_.clear();
         downloadCancelled_ = false;
         downloadedBytes_ = 0;
 
         QNetworkRequest request(url);
-
-        request.setHeader(
-            QNetworkRequest::UserAgentHeader,
-            "LACPlayer/1.0"
-        );
-
+        request.setHeader(QNetworkRequest::UserAgentHeader, "LACPlayer/1.0");
         request.setRawHeader("Accept-Encoding", "identity");
-
         request.setAttribute(
             QNetworkRequest::RedirectPolicyAttribute,
             QNetworkRequest::NoLessSafeRedirectPolicy
         );
-
         request.setTransferTimeout(30000);
 
         downloadReply_ = networkManager_.get(request);
         downloadReply_->setReadBufferSize(256 * 1024);
 
-        connect(
-            downloadReply_,
-            &QIODevice::readyRead,
-            this,
-            &PodcastManager::writeDownloadChunk
-        );
-
+        connect(downloadReply_, &QIODevice::readyRead, this, &PodcastManager::writeDownloadChunk);
         connect(
             downloadReply_,
             &QNetworkReply::downloadProgress,
             this,
             [this](qint64 received, qint64 total) {
                 const int progress = total > 0
-                    ? static_cast<int>(
-                        std::clamp(
-                            100.0 * received / total,
-                            0.0,
-                            99.0
-                        )
-                    )
-                    : -1;
-
-                setDownloadState(
-                    downloadingId_,
-                    "downloading",
-                    progress
-                );
+                    ? static_cast<int>(std::clamp(100.0 * received / total, 0.0, 99.0)) : -1;
+                setDownloadState(downloadingId_, "downloading", progress);
             }
         );
-
-        connect(
-            downloadReply_,
-            &QNetworkReply::finished,
-            this,
-            &PodcastManager::finishDownload
-        );
-
+        connect(downloadReply_, &QNetworkReply::finished, this, &PodcastManager::finishDownload);
         setDownloadState(id, "downloading");
         return;
     }
@@ -988,18 +884,13 @@ void PodcastManager::startNextDownload()
 
 void PodcastManager::writeDownloadChunk()
 {
-    if (!downloadReply_
-        || !downloadFile_
-        || !downloadError_.isEmpty()
-        || downloadCancelled_)
+    if (!downloadReply_ || !downloadFile_ || !downloadError_.isEmpty() || downloadCancelled_)
     {
         return;
     }
 
     const int statusCode =
-        downloadReply_->attribute(
-            QNetworkRequest::HttpStatusCodeAttribute
-        ).toInt();
+        downloadReply_->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
 
     if (statusCode != 200)
     {
@@ -1008,8 +899,7 @@ void PodcastManager::writeDownloadChunk()
 
     while (downloadReply_->bytesAvailable() > 0)
     {
-        const QByteArray bytes =
-            downloadReply_->read(64 * 1024);
+        const QByteArray bytes = downloadReply_->read(64 * 1024);
 
         if (bytes.isEmpty())
         {
@@ -1018,14 +908,10 @@ void PodcastManager::writeDownloadChunk()
 
         if (downloadFile_->write(bytes) != bytes.size())
         {
-            downloadError_ =
-                "Cannot write episode: "
-                + downloadFile_->errorString();
-
+            downloadError_ = "Cannot write episode: " + downloadFile_->errorString();
             downloadReply_->abort();
             return;
         }
-
         downloadedBytes_ += bytes.size();
     }
 }
@@ -1038,15 +924,7 @@ void PodcastManager::finishDownload()
     {
         return;
     }
-
-    // Avoid re-entering this slot if draining the final bytes
-    // encounters a disk error and aborts the reply.
-    disconnect(
-        reply,
-        &QNetworkReply::finished,
-        this,
-        &PodcastManager::finishDownload
-    );
+    disconnect(reply, &QNetworkReply::finished, this, &PodcastManager::finishDownload);
 
     writeDownloadChunk();
 
@@ -1057,12 +935,9 @@ void PodcastManager::finishDownload()
     if (!cancelled && error.isEmpty())
     {
         const int code =
-            reply->attribute(
-                QNetworkRequest::HttpStatusCodeAttribute
-            ).toInt();
+            reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
 
-        const QString mime =
-            reply->header(QNetworkRequest::ContentTypeHeader)
+        const QString mime = reply->header(QNetworkRequest::ContentTypeHeader)
                 .toString()
                 .section(';', 0, 0)
                 .trimmed()
@@ -1080,27 +955,20 @@ void PodcastManager::finishDownload()
         {
             error = "The downloaded episode is empty.";
         }
-        else if (mime.startsWith("text/")
-                 || mime.contains("json")
-                 || mime.contains("xml"))
+        else if (mime.startsWith("text/") || mime.contains("json") || mime.contains("xml"))
         {
             error = "The server returned a document instead of an audio file.";
         }
         else
         {
             bool hasLength = false;
+            const qint64 length = reply->header(QNetworkRequest::ContentLengthHeader)
+                .toLongLong(&hasLength);
+            const QByteArray encoding = reply->rawHeader("Content-Encoding")
+                .trimmed()
+                .toLower();
 
-            const qint64 length =
-                reply->header(QNetworkRequest::ContentLengthHeader)
-                    .toLongLong(&hasLength);
-
-            const QByteArray encoding =
-                reply->rawHeader("Content-Encoding")
-                    .trimmed()
-                    .toLower();
-
-            if (hasLength
-                && (encoding.isEmpty() || encoding == "identity")
+            if (hasLength && (encoding.isEmpty() || encoding == "identity")
                 && length != downloadedBytes_)
             {
                 error = "The episode download is incomplete.";
@@ -1124,7 +992,6 @@ void PodcastManager::finishDownload()
             "SET is_downloaded = 1, local_file_path = :path "
             "WHERE id = :id AND audio_url = :url"
         );
-
         update.bindValue(":path", downloadPath_);
         update.bindValue(":id", id);
         update.bindValue(":url", downloadingUrl_);
@@ -1135,9 +1002,7 @@ void PodcastManager::finishDownload()
         }
         else if (update.numRowsAffected() != 1)
         {
-            error =
-                "Episode removed or updated during download. "
-                "Please retry.";
+            error = "Episode removed or updated during download. Please retry.";
         }
 
         if (!error.isEmpty())
@@ -1175,4 +1040,3 @@ void PodcastManager::finishDownload()
         &PodcastManager::startNextDownload
     );
 }
-

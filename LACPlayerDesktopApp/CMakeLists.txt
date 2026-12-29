@@ -115,6 +115,7 @@ qt_add_resources(LACPlayer "lacplayer_icons"
     assets/icons/pause.png
     assets/icons/mic.png
     assets/icons/download.png
+    assets/icons/darkDownload.png
 )
 
 target_include_directories(LACPlayer PRIVATE

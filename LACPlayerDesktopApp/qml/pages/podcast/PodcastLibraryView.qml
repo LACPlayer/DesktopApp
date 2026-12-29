@@ -84,30 +84,13 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         spacing: 12
-
-        LACActionButton {
-            id: backButton
-
-            Layout.preferredWidth: 80
-            Layout.preferredHeight: 34
-            visible: library.selectedPodcast !== null && library.viewMode === "all"
-            text: "Back"
-
-            onClicked: library.backToGrid()
-
-            Keys.onDownPressed: library.focusList()
-            Keys.onUpPressed: library.focusCategory()
-        }
-
         Label {
             Layout.fillWidth: true
             Layout.minimumWidth: 0
 
             text: library.viewMode === "downloaded"
                 ? "Downloaded episodes"
-                : library.selectedPodcast
-                    ? library.selectedPodcast.title
-                    : "Your Library"
+                : library.selectedPodcast ? library.selectedPodcast.title : "Your Library"
 
             textFormat: Text.PlainText
             color: "#FFFFFF"
@@ -120,7 +103,6 @@ ColumnLayout {
             text: library.showingGrid
                 ? PodcastManager.podcasts.length + " podcasts"
                 : library.displayedEpisodes.length + " episodes"
-
             color: "#9FA8BD"
             font.pixelSize: 12
         }
@@ -151,17 +133,15 @@ ColumnLayout {
             Keys.onUpPressed: library.focusCategory()
         }
 
-        LACActionButton {
+        LACIconButton {
             id: downloadAllButton
 
-            Layout.preferredWidth: 150
-            Layout.preferredHeight: 38
-
-            visible: library.viewMode === "all" && library.selectedPodcast !== null
-            text: "↓ Download all"
+            iconSource: "qrc:/assets/icons/darkDownload.png"
+            hint: "Download podcast"
             Accessible.name: "Download all episodes of this podcast"
-
             enabled: library.downloadableCount > 0
+            primary: true
+            visible: library.viewMode === "all" && library.selectedPodcast !== null
 
             onClicked: PodcastManager.downloadPodcast(library.selectedPodcastId)
 

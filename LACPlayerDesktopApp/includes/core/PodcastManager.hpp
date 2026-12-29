@@ -101,7 +101,7 @@ private:
         int progress = -1,
         const QString& error = QString()
     );
-    
+
     static inline PodcastManager* s_instance = nullptr;
     QSqlDatabase database_;
     QNetworkAccessManager networkManager_;
