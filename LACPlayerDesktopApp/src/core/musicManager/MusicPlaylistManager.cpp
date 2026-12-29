@@ -31,9 +31,11 @@ auto MusicPlaylistManager::playlists(
     if (query.exec())
     {
         while (query.next())
+        {
             result.append(
                 {query.value(0).toInt(), query.value(1).toString(), query.value(2).toInt()}
             );
+        }
     }
 
     return result;
@@ -54,7 +56,9 @@ auto MusicPlaylistManager::playlistTrackIds(
     if (query.exec())
     {
         while (query.next())
+        {
             ids.append(query.value(0).toInt());
+        }
     }
 
     return ids;
@@ -69,7 +73,9 @@ auto MusicPlaylistManager::createPlaylist(
     if (trimmed.isEmpty())
     {
         if (errorMessage)
+        {
             *errorMessage = "Please enter a playlist name.";
+        }
         return 0;
     }
 
@@ -81,7 +87,9 @@ auto MusicPlaylistManager::createPlaylist(
     if (!query.exec())
     {
         if (errorMessage)
+        {
             *errorMessage = QString("A playlist named \"%1\" already exists.").arg(trimmed);
+        }
         return 0;
     }
 

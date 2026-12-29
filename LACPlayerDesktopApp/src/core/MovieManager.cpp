@@ -36,7 +36,7 @@ auto MovieManager::addMovieSource(
     if (!folderInfo.exists() || !folderInfo.isDir() || !folderInfo.isReadable())
     {
 
-        if (errorMessage)
+        if (errorMessage != nullptr)
         {
             *errorMessage = "The selected folder does not exist or is not accessible.";
         }
@@ -56,7 +56,7 @@ auto MovieManager::addMovieSource(
 
     if (!query.exec())
     {
-        if (errorMessage)
+        if (errorMessage != nullptr)
         {
             *errorMessage = query.lastError().text();
         }
@@ -79,7 +79,7 @@ auto MovieManager::scanAllSources(
         ORDER BY id
     )"))
     {
-        if (errorMessage)
+        if (errorMessage != nullptr)
         {
             *errorMessage = query.lastError().text();
         }
@@ -95,7 +95,7 @@ auto MovieManager::scanAllSources(
 
     if (sourcePaths.isEmpty())
     {
-        if (errorMessage)
+        if (errorMessage != nullptr)
         {
             *errorMessage = "No movie sources have been registered yet.";
         }
@@ -109,7 +109,7 @@ auto MovieManager::scanAllSources(
 
         if (!scanSource(folderPath, &scanError))
         {
-            if (errorMessage)
+            if (errorMessage != nullptr)
             {
                 *errorMessage =
                     QString("Failed to scan source:\n%1\n\n%2").arg(folderPath, scanError);
@@ -130,7 +130,7 @@ auto MovieManager::scanSource(
     if (!folderInfo.exists() || !folderInfo.isDir() || !folderInfo.isReadable())
     {
 
-        if (errorMessage)
+        if (errorMessage != nullptr)
         {
             *errorMessage = "The movie source is unavailable or not readable.";
         }
@@ -149,7 +149,7 @@ auto MovieManager::scanSource(
 
     if (!sourceQuery.exec())
     {
-        if (errorMessage)
+        if (errorMessage != nullptr)
         {
             *errorMessage = sourceQuery.lastError().text();
         }
@@ -159,7 +159,7 @@ auto MovieManager::scanSource(
 
     if (!sourceQuery.next())
     {
-        if (errorMessage)
+        if (errorMessage != nullptr)
         {
             *errorMessage = "Movie source not found in the database.";
         }
@@ -173,7 +173,7 @@ auto MovieManager::scanSource(
 
     if (!database_.transaction())
     {
-        if (errorMessage)
+        if (errorMessage != nullptr)
         {
             *errorMessage = database_.lastError().text();
         }
@@ -218,7 +218,7 @@ auto MovieManager::scanSource(
 
     if (!unavailableQuery.exec())
     {
-        if (errorMessage)
+        if (errorMessage != nullptr)
         {
             *errorMessage = unavailableQuery.lastError().text();
         }
@@ -229,7 +229,7 @@ auto MovieManager::scanSource(
 
     if (!database_.commit())
     {
-        if (errorMessage)
+        if (errorMessage != nullptr)
         {
             *errorMessage = database_.lastError().text();
         }
@@ -249,7 +249,7 @@ auto MovieManager::saveMovie(
 
     if (!info.exists() || !info.isFile())
     {
-        if (errorMessage)
+        if (errorMessage != nullptr)
         {
             *errorMessage = "A movie file became unavailable during scanning.";
         }
@@ -314,7 +314,7 @@ auto MovieManager::saveMovie(
 
     if (!query.exec())
     {
-        if (errorMessage)
+        if (errorMessage != nullptr)
         {
             *errorMessage = query.lastError().text();
         }
@@ -347,7 +347,7 @@ auto MovieManager::getAllMovies(
     )"))
     {
 
-        if (errorMessage)
+        if (errorMessage != nullptr)
         {
             *errorMessage = query.lastError().text();
         }

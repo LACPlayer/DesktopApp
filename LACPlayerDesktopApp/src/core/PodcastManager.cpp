@@ -17,7 +17,7 @@ auto PodcastManager::subscribePodcast(
 {
     if (!database_.transaction())
     {
-        if (errorMessage)
+        if (errorMessage != nullptr)
         {
             *errorMessage = database_.lastError().text();
         }
@@ -50,7 +50,7 @@ auto PodcastManager::subscribePodcast(
 
     if (!query.exec())
     {
-        if (errorMessage)
+        if (errorMessage != nullptr)
         {
             *errorMessage = query.lastError().text();
         }
@@ -68,7 +68,7 @@ auto PodcastManager::subscribePodcast(
 
     if (!database_.commit())
     {
-        if (errorMessage)
+        if (errorMessage != nullptr)
         {
             *errorMessage = database_.lastError().text();
         }
@@ -84,7 +84,7 @@ auto PodcastManager::updatePodcast(
 {
     if (!database_.transaction())
     {
-        if (errorMessage)
+        if (errorMessage != nullptr)
         {
             *errorMessage = database_.lastError().text();
         }
@@ -110,7 +110,7 @@ auto PodcastManager::updatePodcast(
 
     if (!query.exec())
     {
-        if (errorMessage)
+        if (errorMessage != nullptr)
         {
             *errorMessage = query.lastError().text();
         }
@@ -120,7 +120,7 @@ auto PodcastManager::updatePodcast(
 
     if (query.numRowsAffected() == 0)
     {
-        if (errorMessage)
+        if (errorMessage != nullptr)
         {
             *errorMessage = "Podcast not found.";
         }
@@ -134,7 +134,7 @@ auto PodcastManager::updatePodcast(
 
     if (!idQuery.exec() || !idQuery.next())
     {
-        if (errorMessage)
+        if (errorMessage != nullptr)
         {
             *errorMessage = idQuery.lastError().text();
         }
@@ -152,7 +152,7 @@ auto PodcastManager::updatePodcast(
 
     if (!database_.commit())
     {
-        if (errorMessage)
+        if (errorMessage != nullptr)
         {
             *errorMessage = database_.lastError().text();
         }
@@ -173,7 +173,7 @@ auto PodcastManager::unsubscribePodcast(
 
     if (!query.exec())
     {
-        if (errorMessage)
+        if (errorMessage != nullptr)
         {
             *errorMessage = query.lastError().text();
         }
@@ -230,7 +230,7 @@ auto PodcastManager::saveEpisodes(
 
         if (!query.exec())
         {
-            if (errorMessage)
+            if (errorMessage != nullptr)
             {
                 *errorMessage = query.lastError().text();
             }
@@ -253,7 +253,7 @@ auto PodcastManager::getPodcasts(
         ORDER BY date_subscribed DESC
     )"))
     {
-        if (errorMessage)
+        if (errorMessage != nullptr)
         {
             *errorMessage = query.lastError().text();
         }
@@ -283,7 +283,7 @@ auto PodcastManager::getPodcasts(
 
         if (!episodeQuery.exec())
         {
-            if (errorMessage)
+            if (errorMessage != nullptr)
             {
                 *errorMessage = episodeQuery.lastError().text();
             }

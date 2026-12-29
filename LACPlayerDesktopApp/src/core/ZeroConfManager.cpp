@@ -2,6 +2,8 @@
 
 #include <QDebug>
 #include <QStandardPaths>
+#include <QObject>
+#include <QProcess>
 
 ZeroConfManager::ZeroConfManager(
     QObject* parent
@@ -82,7 +84,7 @@ auto ZeroConfManager::start(
 
 void ZeroConfManager::stop()
 {
-    if (!process_ || process_->state() == QProcess::NotRunning)
+    if (process_ == nullptr || process_->state() == QProcess::NotRunning)
     {
         return;
     }
@@ -100,5 +102,5 @@ void ZeroConfManager::stop()
 
 auto ZeroConfManager::isRunning() const -> bool
 {
-    return process_ && process_->state() == QProcess::Running;
+    return process_ != nullptr && process_->state() == QProcess::Running;
 }

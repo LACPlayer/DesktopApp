@@ -89,7 +89,9 @@ auto MusicProfileManager::loadResume(
     query.bindValue(":user", userId);
 
     if (!query.exec() || !query.next())
+    {
         return false;
+    }
 
     trackId = query.value(0).toInt();
     positionMs = query.value(1).toLongLong();
