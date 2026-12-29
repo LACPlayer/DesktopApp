@@ -93,6 +93,8 @@ qt_add_qml_module(
         qml/pages/music/MusicLibraryView.qml
 
         qml/pages/podcast/PodcastPage.qml
+        qml/pages/podcast/PodcastLibraryView.qml
+        qml/pages/podcast/SubscribeDialog.qml
 )
 
 qt_add_resources(LACPlayer "lacplayer_icons"
@@ -112,6 +114,7 @@ qt_add_resources(LACPlayer "lacplayer_icons"
     assets/icons/music.png
     assets/icons/pause.png
     assets/icons/mic.png
+    assets/icons/download.png
 )
 
 target_include_directories(LACPlayer PRIVATE
