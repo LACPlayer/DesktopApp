@@ -41,6 +41,7 @@ jobs:
           host: 'linux'
           target: 'desktop'
           arch: 'linux_gcc_64'
+          modules: 'qthttpserver'
 
       - name: Install clang-tidy 22
         id: install-tidy
