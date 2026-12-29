@@ -7,19 +7,22 @@
 class ZeroConfManager : public QObject
 {
     Q_OBJECT
+
 public:
-    explicit ZeroConfManager(QObject *parent = nullptr);
+
+    explicit ZeroConfManager(QObject* parent = nullptr);
     ~ZeroConfManager() override;
 
-    bool start(quint16 port);
+    auto start(quint16 port) -> bool;
     void stop();
-    bool isRunning() const;
+    auto isRunning() const -> bool;
 
 signals:
-    void publicationFailed(const QString &message);
+    void publicationFailed(const QString& message);
 
 private:
-    QProcess *process_ = nullptr;
+
+    QProcess* process_ = nullptr;
 };
 
 #endif

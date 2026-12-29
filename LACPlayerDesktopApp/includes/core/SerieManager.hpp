@@ -1,9 +1,9 @@
 #ifndef SERIeMaNAGER_HPP
 #define SERIeMaNAGER_HPP
 
+#include <QList>
 #include <QSqlDatabase>
 #include <QString>
-#include <QList>
 
 struct Series
 {
@@ -16,22 +16,24 @@ struct Series
 class SerieManager
 {
 public:
-    explicit SerieManager(QSqlDatabase &database);
 
-    bool addSeriesSource(const QString &folderPath, QString *errorMessage = nullptr);
-    bool scanAllSources(QString *errorMessage = nullptr);
-    bool scanSource(const QString &folderPath, QString *errorMessage = nullptr);
+    explicit SerieManager(QSqlDatabase& database);
 
-    QList<Series> getAllSeries(QString *errorMessage = nullptr);
+    auto addSeriesSource(const QString& folderPath, QString* errorMessage = nullptr) -> bool;
+    auto scanAllSources(QString* errorMessage = nullptr) -> bool;
+    auto scanSource(const QString& folderPath, QString* errorMessage = nullptr) -> bool;
+
+    auto getAllSeries(QString* errorMessage = nullptr) -> QList<Series>;
 
 private:
-    bool scanEpisode(
+
+    auto scanEpisode(
         int seriesId,
-        const QString &filePath,
+        const QString& filePath,
         int seasonNumber,
         int episodeNumber,
-        QString *errorMessage
-    );
+        QString* errorMessage
+    ) -> bool;
 
     QSqlDatabase database_;
 };

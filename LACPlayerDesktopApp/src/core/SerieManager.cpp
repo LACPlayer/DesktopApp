@@ -4,25 +4,28 @@
 #include <QDirIterator>
 #include <QFileInfo>
 #include <QRegularExpression>
-#include <QSqlQuery>
-#include <QSqlError>
-#include <QVariant>
 #include <QSet>
+#include <QSqlError>
+#include <QSqlQuery>
+#include <QVariant>
 
-SerieManager::SerieManager(QSqlDatabase &database)
+SerieManager::SerieManager(
+    QSqlDatabase& database
+)
     : database_(database)
 {
 }
 
-bool SerieManager::addSeriesSource(
-    const QString &folderPath,
-    QString *errorMessage
-)
+auto SerieManager::addSeriesSource(
+    const QString& folderPath, QString* errorMessage
+) -> bool
 {
     const QDir directory(folderPath);
 
-    if (!directory.exists()) {
-        if (errorMessage) {
+    if (!directory.exists())
+    {
+        if (errorMessage)
+        {
             *errorMessage = "The selected folder does not exist.";
         }
         return false;
@@ -38,8 +41,10 @@ bool SerieManager::addSeriesSource(
 
     query.bindValue(":folder_path", directory.absolutePath());
 
-    if (!query.exec()) {
-        if (errorMessage) {
+    if (!query.exec())
+    {
+        if (errorMessage)
+        {
             *errorMessage = query.lastError().text();
         }
         return false;
@@ -48,12 +53,16 @@ bool SerieManager::addSeriesSource(
     return scanSource(directory.absolutePath(), errorMessage);
 }
 
-bool SerieManager::scanAllSources(QString *errorMessage)
+auto SerieManager::scanAllSources(
+    QString* errorMessage
+) -> bool
 {
     QSqlQuery query(database_);
 
-    if (!query.exec("SELECT folder_path FROM series_sources")) {
-        if (errorMessage) {
+    if (!query.exec("SELECT folder_path FROM series_sources"))
+    {
+        if (errorMessage)
+        {
             *errorMessage = query.lastError().text();
         }
         return false;
@@ -61,12 +70,15 @@ bool SerieManager::scanAllSources(QString *errorMessage)
 
     QStringList sourcePaths;
 
-    while (query.next()) {
+    while (query.next())
+    {
         sourcePaths.append(query.value(0).toString());
     }
 
-    for (const QString &sourcePath : sourcePaths) {
-        if (!scanSource(sourcePath, errorMessage)) {
+    for (const QString& sourcePath : sourcePaths)
+    {
+        if (!scanSource(sourcePath, errorMessage))
+        {
             return false;
         }
     }
@@ -74,15 +86,16 @@ bool SerieManager::scanAllSources(QString *errorMessage)
     return true;
 }
 
-bool SerieManager::scanSource(
-    const QString &folderPath,
-    QString *errorMessage
-)
+auto SerieManager::scanSource(
+    const QString& folderPath, QString* errorMessage
+) -> bool
 {
     const QDir sourceDirectory(folderPath);
 
-    if (!sourceDirectory.exists()) {
-        if (errorMessage) {
+    if (!sourceDirectory.exists())
+    {
+        if (errorMessage)
+        {
             *errorMessage = "The series source folder is not available: " + folderPath;
         }
         return false;
@@ -98,8 +111,10 @@ bool SerieManager::scanSource(
 
     sourceQuery.bindValue(":folder_path", sourceDirectory.absolutePath());
 
-    if (!sourceQuery.exec() || !sourceQuery.next()) {
-        if (errorMessage) {
+    if (!sourceQuery.exec() || !sourceQuery.next())
+    {
+        if (errorMessage)
+        {
             *errorMessage = sourceQuery.lastError().text();
         }
         return false;
@@ -108,41 +123,28 @@ bool SerieManager::scanSource(
     const int sourceId = sourceQuery.value(0).toInt();
 
     const QStringList videoExtensions = {
-        "mkv",
-        "mp4",
-        "avi",
-        "mov",
-        "wmv",
-        "flv",
-        "webm",
-        "m4v",
-        "mpg",
-        "mpeg",
-        "ts"
-    };
+        "mkv", "mp4", "avi", "mov", "wmv", "flv", "webm", "m4v", "mpg", "mpeg", "ts"};
 
-    const QRegularExpression episodePattern(
-        R"([Ss](\d{1,2})[Ee](\d{1,3}))"
-    );
+    const QRegularExpression episodePattern(R"([Ss](\d{1,2})[Ee](\d{1,3}))");
 
     QDirIterator iterator(
-        sourceDirectory.absolutePath(),
-        QDir::Files,
-        QDirIterator::Subdirectories
+        sourceDirectory.absolutePath(), QDir::Files, QDirIterator::Subdirectories
     );
 
-    while (iterator.hasNext()) {
+    while (iterator.hasNext())
+    {
         const QString filePath = iterator.next();
         const QFileInfo fileInfo(filePath);
 
-        if (!videoExtensions.contains(fileInfo.suffix().toLower())) {
+        if (!videoExtensions.contains(fileInfo.suffix().toLower()))
+        {
             continue;
         }
 
-        const QRegularExpressionMatch match =
-            episodePattern.match(fileInfo.completeBaseName());
+        const QRegularExpressionMatch match = episodePattern.match(fileInfo.completeBaseName());
 
-        if (!match.hasMatch()) {
+        if (!match.hasMatch())
+        {
             continue;
         }
 
@@ -150,18 +152,18 @@ bool SerieManager::scanSource(
         const int episodeNumber = match.captured(2).toInt();
 
         const QString relativePath = sourceDirectory.relativeFilePath(filePath);
-        const QStringList pathParts = relativePath.split(
-            QDir::separator(),
-            Qt::SkipEmptyParts
-        );
+        const QStringList pathParts = relativePath.split(QDir::separator(), Qt::SkipEmptyParts);
 
         QString seriesTitle;
         QString seriesFolderPath;
 
-        if (pathParts.size() > 1) {
+        if (pathParts.size() > 1)
+        {
             seriesTitle = pathParts.first();
             seriesFolderPath = sourceDirectory.filePath(seriesTitle);
-        } else {
+        }
+        else
+        {
             seriesTitle = sourceDirectory.dirName();
             seriesFolderPath = sourceDirectory.absolutePath();
         }
@@ -181,8 +183,10 @@ bool SerieManager::scanSource(
         seriesQuery.bindValue(":folder_path", seriesFolderPath);
         seriesQuery.bindValue(":title", seriesTitle);
 
-        if (!seriesQuery.exec()) {
-            if (errorMessage) {
+        if (!seriesQuery.exec())
+        {
+            if (errorMessage)
+            {
                 *errorMessage = seriesQuery.lastError().text();
             }
             return false;
@@ -198,8 +202,10 @@ bool SerieManager::scanSource(
 
         idQuery.bindValue(":folder_path", seriesFolderPath);
 
-        if (!idQuery.exec() || !idQuery.next()) {
-            if (errorMessage) {
+        if (!idQuery.exec() || !idQuery.next())
+        {
+            if (errorMessage)
+            {
                 *errorMessage = idQuery.lastError().text();
             }
             return false;
@@ -207,13 +213,8 @@ bool SerieManager::scanSource(
 
         const int seriesId = idQuery.value(0).toInt();
 
-        if (!scanEpisode(
-                seriesId,
-                filePath,
-                seasonNumber,
-                episodeNumber,
-                errorMessage
-            )) {
+        if (!scanEpisode(seriesId, filePath, seasonNumber, episodeNumber, errorMessage))
+        {
             return false;
         }
     }
@@ -221,21 +222,19 @@ bool SerieManager::scanSource(
     return true;
 }
 
-bool SerieManager::scanEpisode(
+auto SerieManager::scanEpisode(
     int seriesId,
-    const QString &filePath,
+    const QString& filePath,
     int seasonNumber,
     int episodeNumber,
-    QString *errorMessage
-)
+    QString* errorMessage
+) -> bool
 {
     const QFileInfo fileInfo(filePath);
 
     QString episodeTitle = fileInfo.completeBaseName();
 
-    const QRegularExpression episodePattern(
-        R"([._\s-]*[Ss]\d{1,2}[Ee]\d{1,3}.*$)"
-    );
+    const QRegularExpression episodePattern(R"([._\s-]*[Ss]\d{1,2}[Ee]\d{1,3}.*$)");
 
     episodeTitle.remove(episodePattern);
     episodeTitle.replace('.', ' ');
@@ -243,7 +242,8 @@ bool SerieManager::scanEpisode(
     episodeTitle.replace('-', ' ');
     episodeTitle = episodeTitle.trimmed();
 
-    if (episodeTitle.isEmpty()) {
+    if (episodeTitle.isEmpty())
+    {
         episodeTitle = fileInfo.completeBaseName();
     }
 
@@ -289,16 +289,15 @@ bool SerieManager::scanEpisode(
     query.bindValue(":file_name", fileInfo.fileName());
     query.bindValue(":file_extension", fileInfo.suffix().toLower());
     query.bindValue(":file_size", fileInfo.size());
-    query.bindValue(
-        ":last_modified",
-        fileInfo.lastModified().toString(Qt::ISODate)
-    );
+    query.bindValue(":last_modified", fileInfo.lastModified().toString(Qt::ISODate));
     query.bindValue(":title", episodeTitle);
     query.bindValue(":season_number", seasonNumber);
     query.bindValue(":episode_number", episodeNumber);
 
-    if (!query.exec()) {
-        if (errorMessage) {
+    if (!query.exec())
+    {
+        if (errorMessage)
+        {
             *errorMessage = query.lastError().text();
         }
         return false;
@@ -307,7 +306,9 @@ bool SerieManager::scanEpisode(
     return true;
 }
 
-QList<Series> SerieManager::getAllSeries(QString *errorMessage)
+auto SerieManager::getAllSeries(
+    QString* errorMessage
+) -> QList<Series>
 {
     QList<Series> seriesList;
 
@@ -325,14 +326,17 @@ QList<Series> SerieManager::getAllSeries(QString *errorMessage)
         ORDER BY s.title COLLATE NOCASE
     )");
 
-    if (!query.exec()) {
-        if (errorMessage) {
+    if (!query.exec())
+    {
+        if (errorMessage)
+        {
             *errorMessage = query.lastError().text();
         }
         return seriesList;
     }
 
-    while (query.next()) {
+    while (query.next())
+    {
         Series series;
 
         series.id = query.value("id").toInt();

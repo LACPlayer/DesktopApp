@@ -1,21 +1,23 @@
 #ifndef PAIRINGMANAGER_HPP
 #define PAIRINGMANAGER_HPP
 
-#include <QString>
 #include <QDateTime>
+#include <QString>
 
 class PairingManager
 {
 public:
+
     PairingManager();
 
-    QString generateCode();
-    bool validateCode(const QString &code);
-    bool isCodeActive() const;
-    int remainingSeconds() const;
+    auto generateCode() -> QString;
+    auto validateCode(const QString& code) -> bool;
+    auto isCodeActive() const -> bool;
+    auto remainingSeconds() const -> int;
     void invalidate();
 
 private:
+
     QString currentCode_;
     QDateTime expirationTime_;
 

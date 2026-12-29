@@ -26,7 +26,7 @@ ApplicationWindow {
     StackLayout {
         id: mainStack
         anchors.fill: parent
-        currentIndex: Globals.PageIndex.Home
+        currentIndex: Globals.PageIndex.Login
 
         RegisterPage {
             backgroundColor: mainWindow.color

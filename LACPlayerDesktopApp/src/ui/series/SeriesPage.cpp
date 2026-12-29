@@ -1,19 +1,22 @@
-#include "../../../includes/core/SerieManager.hpp"
 #include "../../../includes/ui/series/SeriesPage.hpp"
+
+#include "../../../includes/core/SerieManager.hpp"
 #include "../../../includes/ui/common/SideBar.hpp"
 
-#include <QPushButton>
+#include <QFrame>
 #include <QGridLayout>
-#include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QLabel>
-#include <QScrollArea>
-#include <QMessageBox>
-#include <QFrame>
 #include <QLayoutItem>
+#include <QMessageBox>
+#include <QPushButton>
+#include <QScrollArea>
 #include <QSizePolicy>
+#include <QVBoxLayout>
 
-SeriesPage::SeriesPage(QSqlDatabase &database, QWidget *parent)
+SeriesPage::SeriesPage(
+    QSqlDatabase& database, QWidget* parent
+)
     : QWidget(parent)
 {
     serieManager_ = new SerieManager(database);
@@ -24,7 +27,7 @@ SeriesPage::SeriesPage(QSqlDatabase &database, QWidget *parent)
 
 void SeriesPage::setupUI()
 {
-    auto *rootLayout = new QHBoxLayout(this);
+    auto* rootLayout = new QHBoxLayout(this);
     rootLayout->setContentsMargins(0, 0, 0, 0);
     rootLayout->setSpacing(0);
 
@@ -37,7 +40,7 @@ void SeriesPage::setupUI()
     sidebar_->setActiveSection("Series");
     rootLayout->addWidget(sidebar_);
 
-    auto *pageScrollArea = new QScrollArea(this);
+    auto* pageScrollArea = new QScrollArea(this);
 
     pageScrollArea->setWidgetResizable(true);
     pageScrollArea->setFrameShape(QFrame::NoFrame);
@@ -67,7 +70,7 @@ void SeriesPage::setupUI()
         }
     )");
 
-    auto *contentWidget = new QWidget();
+    auto* contentWidget = new QWidget();
     contentWidget->setObjectName("seriesContent");
 
     contentWidget->setStyleSheet(R"(
@@ -120,17 +123,17 @@ void SeriesPage::setupUI()
         }
     )");
 
-    auto *mainLayout = new QVBoxLayout(contentWidget);
+    auto* mainLayout = new QVBoxLayout(contentWidget);
     mainLayout->setContentsMargins(36, 32, 36, 36);
     mainLayout->setSpacing(24);
 
-    auto *headerLayout = new QHBoxLayout();
+    auto* headerLayout = new QHBoxLayout();
     headerLayout->setSpacing(12);
 
-    auto *titleBox = new QVBoxLayout();
+    auto* titleBox = new QVBoxLayout();
     titleBox->setSpacing(5);
 
-    auto *titleLabel = new QLabel("Series", contentWidget);
+    auto* titleLabel = new QLabel("Series", contentWidget);
     titleLabel->setObjectName("pageTitle");
 
     titleBox->addWidget(titleLabel);
@@ -147,7 +150,7 @@ void SeriesPage::setupUI()
 
     mainLayout->addLayout(headerLayout);
 
-    auto *sectionTitle = new QLabel("Your Library", contentWidget);
+    auto* sectionTitle = new QLabel("Your Library", contentWidget);
     sectionTitle->setObjectName("sectionTitle");
 
     mainLayout->addWidget(sectionTitle);
@@ -160,10 +163,7 @@ void SeriesPage::setupUI()
     seriesContainer_ = new QWidget(contentWidget);
     seriesContainer_->setStyleSheet("background-color: #1D202C;");
 
-    seriesContainer_->setSizePolicy(
-        QSizePolicy::Preferred,
-        QSizePolicy::Minimum
-    );
+    seriesContainer_->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Minimum);
 
     seriesGrid_ = new QGridLayout(seriesContainer_);
     seriesGrid_->setContentsMargins(0, 5, 0, 5);
@@ -186,12 +186,9 @@ void SeriesPage::scanSeries()
     scanSeriesButton_->setEnabled(false);
     scanSeriesButton_->setText("Scanning...");
 
-    if (!serieManager_->scanAllSources(&errorMessage)) {
-        QMessageBox::warning(
-            this,
-            "Scan Failed",
-            errorMessage
-        );
+    if (!serieManager_->scanAllSources(&errorMessage))
+    {
+        QMessageBox::warning(this, "Scan Failed", errorMessage);
 
         scanSeriesButton_->setEnabled(true);
         scanSeriesButton_->setText("Scan Series");
@@ -206,9 +203,7 @@ void SeriesPage::scanSeries()
     scanSeriesButton_->setText("Scan Series");
 
     QMessageBox::information(
-        this,
-        "Scan Completed",
-        "Your series library has been successfully updated."
+        this, "Scan Completed", "Your series library has been successfully updated."
     );
 }
 
@@ -219,8 +214,10 @@ void SeriesPage::refreshSeries()
 
 void SeriesPage::displaySeries()
 {
-    while (QLayoutItem *item = seriesGrid_->takeAt(0)) {
-        if (item->widget()) {
+    while (QLayoutItem* item = seriesGrid_->takeAt(0))
+    {
+        if (item->widget())
+        {
             item->widget()->deleteLater();
         }
 
@@ -231,21 +228,17 @@ void SeriesPage::displaySeries()
 
     const QList<Series> seriesList = serieManager_->getAllSeries(&errorMessage);
 
-    if (!errorMessage.isEmpty()) {
-        QMessageBox::warning(
-            this,
-            "Database Error",
-            errorMessage
-        );
+    if (!errorMessage.isEmpty())
+    {
+        QMessageBox::warning(this, "Database Error", errorMessage);
         return;
     }
 
-    seriesCountLabel_->setText(
-        QString("%1 series").arg(seriesList.size())
-    );
+    seriesCountLabel_->setText(QString("%1 series").arg(seriesList.size()));
 
-    if (seriesList.isEmpty()) {
-        auto *emptyLabel = new QLabel(
+    if (seriesList.isEmpty())
+    {
+        auto* emptyLabel = new QLabel(
             "Your series library is empty.\n"
             "Go to Settings to add your series folders.",
             seriesContainer_
@@ -268,18 +261,19 @@ void SeriesPage::displaySeries()
 
     const int columns = 4;
 
-    for (int i = 0; i < seriesList.size(); ++i) {
-        const Series &series = seriesList.at(i);
+    for (int i = 0; i < seriesList.size(); ++i)
+    {
+        const Series& series = seriesList.at(i);
 
-        auto *card = new QFrame(seriesContainer_);
+        auto* card = new QFrame(seriesContainer_);
         card->setObjectName("seriesCard");
         card->setFixedSize(190, 150);
 
-        auto *cardLayout = new QVBoxLayout(card);
+        auto* cardLayout = new QVBoxLayout(card);
         cardLayout->setContentsMargins(12, 12, 12, 12);
         cardLayout->setSpacing(8);
 
-        auto *iconLabel = new QLabel("📺", card);
+        auto* iconLabel = new QLabel("📺", card);
         iconLabel->setAlignment(Qt::AlignCenter);
         iconLabel->setStyleSheet(R"(
             QLabel {
@@ -288,7 +282,7 @@ void SeriesPage::displaySeries()
             }
         )");
 
-        auto *nameLabel = new QLabel(series.title, card);
+        auto* nameLabel = new QLabel(series.title, card);
         nameLabel->setAlignment(Qt::AlignCenter);
         nameLabel->setWordWrap(true);
         nameLabel->setStyleSheet(R"(
@@ -301,17 +295,14 @@ void SeriesPage::displaySeries()
         )");
 
         const QString seasonText = series.seasonCount > 1
-            ? QString("%1 Seasons").arg(series.seasonCount)
-            : QString("%1 Season").arg(series.seasonCount);
+                                       ? QString("%1 Seasons").arg(series.seasonCount)
+                                       : QString("%1 Season").arg(series.seasonCount);
 
         const QString episodeText = series.episodeCount > 1
-            ? QString("%1 Episodes").arg(series.episodeCount)
-            : QString("%1 Episode").arg(series.episodeCount);
+                                        ? QString("%1 Episodes").arg(series.episodeCount)
+                                        : QString("%1 Episode").arg(series.episodeCount);
 
-        auto *detailsLabel = new QLabel(
-            seasonText + " · " + episodeText,
-            card
-        );
+        auto* detailsLabel = new QLabel(seasonText + " · " + episodeText, card);
 
         detailsLabel->setAlignment(Qt::AlignCenter);
         detailsLabel->setStyleSheet(R"(
@@ -335,9 +326,12 @@ void SeriesPage::displaySeries()
     }
 }
 
-void SeriesPage::setActiveSection(const QString &section)
+void SeriesPage::setActiveSection(
+    const QString& section
+)
 {
-    if (sidebar_) {
+    if (sidebar_)
+    {
         sidebar_->setActiveSection(section);
     }
 }

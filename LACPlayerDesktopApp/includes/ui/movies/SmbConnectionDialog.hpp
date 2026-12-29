@@ -10,15 +10,17 @@ class SmbConnectionDialog : public QDialog
     Q_OBJECT
 
 public:
-    explicit SmbConnectionDialog(QWidget *parent = nullptr);
-    QString serverAddress() const;
-    QString shareName() const;
-    QString username() const;
+
+    explicit SmbConnectionDialog(QWidget* parent = nullptr);
+    auto serverAddress() const -> QString;
+    auto shareName() const -> QString;
+    auto username() const -> QString;
 
 private:
-    QLineEdit *serverAddressInput_;
-    QLineEdit *shareNameInput_;
-    QLineEdit *usernameInput_;
+
+    QLineEdit* serverAddressInput_;
+    QLineEdit* shareNameInput_;
+    QLineEdit* usernameInput_;
 
     void setupUI();
     void validateInput();

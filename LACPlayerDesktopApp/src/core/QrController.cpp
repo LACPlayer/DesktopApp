@@ -51,7 +51,6 @@ QString QrController::fetchQrContent()
             QJsonObject jsonObj = jsonDoc.object();
             
             QString token = jsonObj["invitToken"].toString();
-            qDebug() << "Token is:" << token;
 
             setQrData(token);
         }

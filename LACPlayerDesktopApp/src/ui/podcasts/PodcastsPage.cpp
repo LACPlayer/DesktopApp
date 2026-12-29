@@ -1,22 +1,25 @@
 #include "../../../includes/ui/podcasts/PodcastsPage.hpp"
+
 #include "../../../includes/ui/common/SideBar.hpp"
 #include "../../../includes/ui/podcasts/SubscribePodcastDialog.hpp"
 
-#include <QPushButton>
+#include <QCursor>
+#include <QFrame>
 #include <QGridLayout>
-#include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QLabel>
-#include <QScrollArea>
-#include <QMessageBox>
-#include <QFrame>
 #include <QLayoutItem>
-#include <QCursor>
+#include <QMessageBox>
+#include <QPushButton>
+#include <QScrollArea>
 #include <QSizePolicy>
+#include <QVBoxLayout>
 
-PodcastsPage::PodcastsPage(QSqlDatabase &database, QWidget *parent)
-    : QWidget(parent),
-      podcastManager_(database)
+PodcastsPage::PodcastsPage(
+    QSqlDatabase& database, QWidget* parent
+)
+    : QWidget(parent)
+    , podcastManager_(database)
 {
     setupUI();
     loadPodcasts();
@@ -24,7 +27,7 @@ PodcastsPage::PodcastsPage(QSqlDatabase &database, QWidget *parent)
 
 void PodcastsPage::setupUI()
 {
-    auto *rootLayout = new QHBoxLayout(this);
+    auto* rootLayout = new QHBoxLayout(this);
     rootLayout->setContentsMargins(0, 0, 0, 0);
     rootLayout->setSpacing(0);
 
@@ -38,7 +41,7 @@ void PodcastsPage::setupUI()
 
     rootLayout->addWidget(sidebar_);
 
-    auto *pageScrollArea = new QScrollArea(this);
+    auto* pageScrollArea = new QScrollArea(this);
 
     pageScrollArea->setWidgetResizable(true);
     pageScrollArea->setFrameShape(QFrame::NoFrame);
@@ -67,7 +70,7 @@ void PodcastsPage::setupUI()
         }
     )");
 
-    auto *contentWidget = new QWidget();
+    auto* contentWidget = new QWidget();
     contentWidget->setObjectName("podcastsContent");
     contentWidget->setStyleSheet(R"(
         QWidget#podcastsContent {
@@ -124,25 +127,22 @@ void PodcastsPage::setupUI()
         }
     )");
 
-    auto *mainLayout = new QVBoxLayout(contentWidget);
+    auto* mainLayout = new QVBoxLayout(contentWidget);
     mainLayout->setContentsMargins(36, 32, 36, 36);
     mainLayout->setSpacing(24);
 
-    auto *headerLayout = new QHBoxLayout();
+    auto* headerLayout = new QHBoxLayout();
     headerLayout->setSpacing(12);
 
-    auto *titleBox = new QVBoxLayout();
+    auto* titleBox = new QVBoxLayout();
     titleBox->setSpacing(5);
 
-    auto *titleLabel = new QLabel("Podcasts", contentWidget);
+    auto* titleLabel = new QLabel("Podcasts", contentWidget);
     titleLabel->setObjectName("pageTitle");
 
     titleBox->addWidget(titleLabel);
 
-    subscribeButton_ = new QPushButton(
-        "Subscribe to Podcast",
-        contentWidget
-    );
+    subscribeButton_ = new QPushButton("Subscribe to Podcast", contentWidget);
     subscribeButton_->setCursor(Qt::PointingHandCursor);
     subscribeButton_->setFixedSize(190, 38);
 
@@ -154,7 +154,7 @@ void PodcastsPage::setupUI()
 
     mainLayout->addLayout(headerLayout);
 
-    auto *sectionTitle = new QLabel("Your Library", contentWidget);
+    auto* sectionTitle = new QLabel("Your Library", contentWidget);
 
     sectionTitle->setObjectName("sectionTitle");
 
@@ -164,14 +164,9 @@ void PodcastsPage::setupUI()
     mainLayout->addWidget(podcastCountLabel_);
 
     podcastContainer_ = new QWidget(contentWidget);
-    podcastContainer_->setStyleSheet(
-        "background-color: #1D202C;"
-    );
+    podcastContainer_->setStyleSheet("background-color: #1D202C;");
 
-    podcastContainer_->setSizePolicy(
-        QSizePolicy::Preferred,
-        QSizePolicy::Minimum
-    );
+    podcastContainer_->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Minimum);
 
     podcastGrid_ = new QGridLayout(podcastContainer_);
     podcastGrid_->setContentsMargins(0, 5, 0, 5);
@@ -190,26 +185,22 @@ void PodcastsPage::subscribeToPodcast()
 {
     SubscribePodcastDialog dialog(this);
 
-    if (dialog.exec() != QDialog::Accepted) {
+    if (dialog.exec() != QDialog::Accepted)
+    {
         return;
     }
 
     const PodcastFeed feed = dialog.podcastFeed();
     QString errorMessage;
 
-    if (!podcastManager_.subscribePodcast(feed, &errorMessage)) {
-        QMessageBox::warning(
-            this,
-            "Subscription failed",
-            errorMessage
-        );
+    if (!podcastManager_.subscribePodcast(feed, &errorMessage))
+    {
+        QMessageBox::warning(this, "Subscription failed", errorMessage);
         return;
     }
 
     QMessageBox::information(
-        this,
-        "Subscription successful",
-        "You are now subscribed to " + feed.title + "."
+        this, "Subscription successful", "You are now subscribed to " + feed.title + "."
     );
 
     loadPodcasts();
@@ -222,8 +213,10 @@ void PodcastsPage::loadPodcasts()
 
 void PodcastsPage::displayPodcasts()
 {
-    while (QLayoutItem *item = podcastGrid_->takeAt(0)) {
-        if (item->widget()) {
+    while (QLayoutItem* item = podcastGrid_->takeAt(0))
+    {
+        if (item->widget())
+        {
             item->widget()->deleteLater();
         }
         delete item;
@@ -233,21 +226,17 @@ void PodcastsPage::displayPodcasts()
 
     const QList<PodcastFeed> podcasts = podcastManager_.getPodcasts(&errorMessage);
 
-    if (!errorMessage.isEmpty()) {
-        QMessageBox::warning(
-            this,
-            "Database error",
-            errorMessage
-        );
+    if (!errorMessage.isEmpty())
+    {
+        QMessageBox::warning(this, "Database error", errorMessage);
         return;
     }
 
-    podcastCountLabel_->setText(
-        QString("%1 podcasts").arg(podcasts.size())
-    );
+    podcastCountLabel_->setText(QString("%1 podcasts").arg(podcasts.size()));
 
-    if (podcasts.isEmpty()) {
-        auto *emptyLabel = new QLabel(
+    if (podcasts.isEmpty())
+    {
+        auto* emptyLabel = new QLabel(
             "Your podcast library is empty.\n"
             "Subscribe to a podcast to get started.",
             podcastContainer_
@@ -269,18 +258,19 @@ void PodcastsPage::displayPodcasts()
 
     const int columns = 4;
 
-    for (int i = 0; i < podcasts.size(); ++i) {
-        const PodcastFeed &podcast = podcasts.at(i);
+    for (int i = 0; i < podcasts.size(); ++i)
+    {
+        const PodcastFeed& podcast = podcasts.at(i);
 
-        auto *card = new QFrame(podcastContainer_);
+        auto* card = new QFrame(podcastContainer_);
         card->setObjectName("podcastCard");
         card->setFixedSize(190, 150);
 
-        auto *cardLayout = new QVBoxLayout(card);
+        auto* cardLayout = new QVBoxLayout(card);
         cardLayout->setContentsMargins(12, 12, 12, 12);
         cardLayout->setSpacing(8);
 
-        auto *iconLabel = new QLabel("🎙", card);
+        auto* iconLabel = new QLabel("🎙", card);
         iconLabel->setAlignment(Qt::AlignCenter);
         iconLabel->setStyleSheet(R"(
             QLabel {
@@ -289,7 +279,7 @@ void PodcastsPage::displayPodcasts()
             }
         )");
 
-        auto *nameLabel = new QLabel(podcast.title, card);
+        auto* nameLabel = new QLabel(podcast.title, card);
         nameLabel->setAlignment(Qt::AlignCenter);
         nameLabel->setWordWrap(true);
         nameLabel->setStyleSheet(R"(
@@ -301,10 +291,8 @@ void PodcastsPage::displayPodcasts()
             }
         )");
 
-        auto *authorLabel = new QLabel(
-            podcast.author.isEmpty() ? "Unknown author" : podcast.author,
-            card
-        );
+        auto* authorLabel =
+            new QLabel(podcast.author.isEmpty() ? "Unknown author" : podcast.author, card);
         authorLabel->setAlignment(Qt::AlignCenter);
         authorLabel->setStyleSheet(R"(
             QLabel {
@@ -314,10 +302,7 @@ void PodcastsPage::displayPodcasts()
             }
         )");
 
-        auto *episodesLabel = new QLabel(
-            QString("%1 episodes").arg(podcast.episodes.size()),
-            card
-        );
+        auto* episodesLabel = new QLabel(QString("%1 episodes").arg(podcast.episodes.size()), card);
         episodesLabel->setAlignment(Qt::AlignCenter);
         episodesLabel->setStyleSheet(R"(
             QLabel {
@@ -341,9 +326,12 @@ void PodcastsPage::displayPodcasts()
     }
 }
 
-void PodcastsPage::setActiveSection(const QString &section)
+void PodcastsPage::setActiveSection(
+    const QString& section
+)
 {
-    if (sidebar_) {
+    if (sidebar_)
+    {
         sidebar_->setActiveSection(section);
     }
 }

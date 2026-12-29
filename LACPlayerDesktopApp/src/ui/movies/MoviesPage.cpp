@@ -1,20 +1,22 @@
 #include "../../../includes/ui/movies/MoviesPage.hpp"
 
-#include "../../../includes/ui/common/SideBar.hpp"
 #include "../../../includes/core/MovieManager.hpp"
+#include "../../../includes/ui/common/SideBar.hpp"
 
-#include <QPushButton>
+#include <QFrame>
 #include <QGridLayout>
-#include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QLabel>
-#include <QScrollArea>
-#include <QMessageBox>
-#include <QFrame>
 #include <QLayoutItem>
+#include <QMessageBox>
+#include <QPushButton>
+#include <QScrollArea>
 #include <QSizePolicy>
+#include <QVBoxLayout>
 
-MoviesPage::MoviesPage(QSqlDatabase &database, QWidget *parent)
+MoviesPage::MoviesPage(
+    QSqlDatabase& database, QWidget* parent
+)
     : QWidget(parent)
 {
     movieManager_ = new MovieManager(database);
@@ -25,7 +27,7 @@ MoviesPage::MoviesPage(QSqlDatabase &database, QWidget *parent)
 
 void MoviesPage::setupUI()
 {
-    auto *rootLayout = new QHBoxLayout(this);
+    auto* rootLayout = new QHBoxLayout(this);
     rootLayout->setContentsMargins(0, 0, 0, 0);
     rootLayout->setSpacing(0);
 
@@ -38,7 +40,7 @@ void MoviesPage::setupUI()
     sidebar_->setActiveSection("Movies");
     rootLayout->addWidget(sidebar_);
 
-    auto *pageScrollArea = new QScrollArea(this);
+    auto* pageScrollArea = new QScrollArea(this);
 
     pageScrollArea->setWidgetResizable(true);
     pageScrollArea->setFrameShape(QFrame::NoFrame);
@@ -67,7 +69,7 @@ void MoviesPage::setupUI()
         }
     )");
 
-    auto *contentWidget = new QWidget();
+    auto* contentWidget = new QWidget();
     contentWidget->setObjectName("moviesContent");
 
     contentWidget->setStyleSheet(R"(
@@ -120,17 +122,17 @@ void MoviesPage::setupUI()
         }
     )");
 
-    auto *mainLayout = new QVBoxLayout(contentWidget);
+    auto* mainLayout = new QVBoxLayout(contentWidget);
     mainLayout->setContentsMargins(36, 32, 36, 36);
     mainLayout->setSpacing(24);
 
-    auto *headerLayout = new QHBoxLayout();
+    auto* headerLayout = new QHBoxLayout();
     headerLayout->setSpacing(12);
 
-    auto *titleBox = new QVBoxLayout();
+    auto* titleBox = new QVBoxLayout();
     titleBox->setSpacing(5);
 
-    auto *titleLabel = new QLabel("Movies", contentWidget);
+    auto* titleLabel = new QLabel("Movies", contentWidget);
     titleLabel->setObjectName("pageTitle");
 
     titleBox->addWidget(titleLabel);
@@ -147,7 +149,7 @@ void MoviesPage::setupUI()
 
     mainLayout->addLayout(headerLayout);
 
-    auto *sectionTitle = new QLabel("Your Library", contentWidget);
+    auto* sectionTitle = new QLabel("Your Library", contentWidget);
     sectionTitle->setObjectName("sectionTitle");
     mainLayout->addWidget(sectionTitle);
 
@@ -157,10 +159,7 @@ void MoviesPage::setupUI()
 
     movieContainer_ = new QWidget(contentWidget);
     movieContainer_->setStyleSheet("background-color: #1D202C;");
-    movieContainer_->setSizePolicy(
-        QSizePolicy::Preferred,
-        QSizePolicy::Minimum
-    );
+    movieContainer_->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Minimum);
 
     movieGrid_ = new QGridLayout(movieContainer_);
     movieGrid_->setContentsMargins(0, 5, 0, 5);
@@ -183,12 +182,9 @@ void MoviesPage::scanMovies()
     scanMoviesButton_->setEnabled(false);
     scanMoviesButton_->setText("Scanning...");
 
-    if (!movieManager_->scanAllSources(&errorMessage)) {
-        QMessageBox::warning(
-            this,
-            "Scan Failed",
-            errorMessage
-        );
+    if (!movieManager_->scanAllSources(&errorMessage))
+    {
+        QMessageBox::warning(this, "Scan Failed", errorMessage);
 
         scanMoviesButton_->setEnabled(true);
         scanMoviesButton_->setText("Scan Movies");
@@ -203,9 +199,7 @@ void MoviesPage::scanMovies()
     scanMoviesButton_->setText("Scan Movies");
 
     QMessageBox::information(
-        this,
-        "Scan Completed",
-        "Your movie library has been successfully updated."
+        this, "Scan Completed", "Your movie library has been successfully updated."
     );
 }
 
@@ -216,8 +210,10 @@ void MoviesPage::refreshMovies()
 
 void MoviesPage::displayMovies()
 {
-    while (QLayoutItem *item = movieGrid_->takeAt(0)) {
-        if (item->widget()) {
+    while (QLayoutItem* item = movieGrid_->takeAt(0))
+    {
+        if (item->widget())
+        {
             item->widget()->deleteLater();
         }
 
@@ -228,21 +224,17 @@ void MoviesPage::displayMovies()
 
     const QList<Movie> movies = movieManager_->getAllMovies(&errorMessage);
 
-    if (!errorMessage.isEmpty()) {
-        QMessageBox::warning(
-            this,
-            "Database Error",
-            errorMessage
-        );
+    if (!errorMessage.isEmpty())
+    {
+        QMessageBox::warning(this, "Database Error", errorMessage);
         return;
     }
 
-    movieCountLabel_->setText(
-        QString("%1 movies").arg(movies.size())
-    );
+    movieCountLabel_->setText(QString("%1 movies").arg(movies.size()));
 
-    if (movies.isEmpty()) {
-        auto *emptyLabel = new QLabel(
+    if (movies.isEmpty())
+    {
+        auto* emptyLabel = new QLabel(
             "Your movie library is empty.\n"
             "Go to Settings to add your movie folders.",
             movieContainer_
@@ -265,18 +257,19 @@ void MoviesPage::displayMovies()
 
     const int columns = 4;
 
-    for (int i = 0; i < movies.size(); ++i) {
-        const Movie &movie = movies.at(i);
+    for (int i = 0; i < movies.size(); ++i)
+    {
+        const Movie& movie = movies.at(i);
 
-        auto *card = new QFrame(movieContainer_);
+        auto* card = new QFrame(movieContainer_);
         card->setObjectName("movieCard");
         card->setFixedSize(190, 150);
 
-        auto *cardLayout = new QVBoxLayout(card);
+        auto* cardLayout = new QVBoxLayout(card);
         cardLayout->setContentsMargins(12, 12, 12, 12);
         cardLayout->setSpacing(8);
 
-        auto *iconLabel = new QLabel("🎬", card);
+        auto* iconLabel = new QLabel("🎬", card);
         iconLabel->setAlignment(Qt::AlignCenter);
         iconLabel->setStyleSheet(R"(
             QLabel {
@@ -285,7 +278,7 @@ void MoviesPage::displayMovies()
             }
         )");
 
-        auto *nameLabel = new QLabel(movie.title, card);
+        auto* nameLabel = new QLabel(movie.title, card);
         nameLabel->setAlignment(Qt::AlignCenter);
         nameLabel->setWordWrap(true);
         nameLabel->setStyleSheet(R"(
@@ -297,10 +290,7 @@ void MoviesPage::displayMovies()
             }
         )");
 
-        auto *extensionLabel = new QLabel(
-            movie.fileExtension.toUpper(),
-            card
-        );
+        auto* extensionLabel = new QLabel(movie.fileExtension.toUpper(), card);
 
         extensionLabel->setAlignment(Qt::AlignCenter);
         extensionLabel->setStyleSheet(R"(
@@ -324,9 +314,12 @@ void MoviesPage::displayMovies()
     }
 }
 
-void MoviesPage::setActiveSection(const QString &section)
+void MoviesPage::setActiveSection(
+    const QString& section
+)
 {
-    if (sidebar_) {
+    if (sidebar_)
+    {
         sidebar_->setActiveSection(section);
     }
 }
