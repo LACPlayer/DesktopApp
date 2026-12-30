@@ -542,7 +542,7 @@ void PlayerManager::resetPlayer(
 }
 
 auto PlayerManager::initializePersistence(
-    const QSqlDatabase& database, QString* errorMessage
+    const QSqlDatabase& database, QString& errorMessage
 ) -> bool
 {
     if (persistenceReady_)
@@ -550,8 +550,7 @@ auto PlayerManager::initializePersistence(
 
     if (!database.isValid() || !database.isOpen())
     {
-        if (errorMessage)
-            *errorMessage = "Playback persistence requires an open database.";
+        errorMessage = "Playback persistence requires an open database.";
         return false;
     }
 
@@ -567,8 +566,7 @@ auto PlayerManager::initializePersistence(
         QSqlQuery query(persistenceDb_);
         if (!query.exec(QString::fromUtf8(sql)))
         {
-            if (errorMessage)
-                *errorMessage = query.lastError().text();
+            errorMessage = query.lastError().text();
             return false;
         }
     }
