@@ -4,9 +4,10 @@
 #include <QXmlStreamReader>
 
 auto PodcastFeedParser::parse(
-    const QByteArray& xmlData, PodcastFeed& feed, QString* errorMessage
+    const QByteArray& xmlData, PodcastFeed& feed, QString& errorMessage
 ) -> bool
 {
+    errorMessage.clear();
     QXmlStreamReader xml(xmlData);
 
     feed.episodes.clear();
@@ -99,19 +100,13 @@ auto PodcastFeedParser::parse(
 
     if (xml.hasError())
     {
-        if (errorMessage != nullptr)
-        {
-            *errorMessage = xml.errorString();
-        }
+        errorMessage = xml.errorString();
         return false;
     }
 
     if (feed.title.trimmed().isEmpty())
     {
-        if (errorMessage != nullptr)
-        {
-            *errorMessage = "The RSS feed does not contain a podcast title.";
-        }
+        errorMessage = "The RSS feed does not contain a podcast title.";
         return false;
     }
     return true;

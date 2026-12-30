@@ -4,6 +4,7 @@
 #include "core/PlayerManager.hpp"
 #include "core/QueueManager.hpp"
 #include "core/musicManager/MusicManager.hpp"
+#include "core/PodcastManager.hpp"
 #include "WebServer.hpp"
 #include "InternalAPIManager.hpp"
 #include "QrController.hpp"
@@ -53,7 +54,7 @@ auto main(
 
     PlayerManager playerManager(nullptr);
     PlayerManager::setInstance(&playerManager);
-    if (!playerManager.initializePersistence(database.database(), &errorMessage))
+    if (!playerManager.initializePersistence(database.database(), errorMessage))
     {
         QMessageBox::critical(nullptr, "Playback Database Error", errorMessage);
         return 1;
@@ -64,6 +65,9 @@ auto main(
 
     QueueManager queueManager(playerManager);
     QueueManager::setInstance(&queueManager);
+
+    PodcastManager podcastManager(database.database());
+    PodcastManager::setInstance(&podcastManager);
 
     QQmlApplicationEngine engine;
 

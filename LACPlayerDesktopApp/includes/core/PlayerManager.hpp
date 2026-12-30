@@ -133,7 +133,7 @@ public:
     {
         return videoMode_;
     }
-    auto initializePersistence(const QSqlDatabase& database, QString* errorMessage = nullptr) -> bool;
+    auto initializePersistence(const QSqlDatabase& database, QString& errorMessage) -> bool;
     auto setUserId(int userId) -> bool;
 
     Q_INVOKABLE void

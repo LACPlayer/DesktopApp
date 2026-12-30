@@ -13,6 +13,8 @@ Make sure the following dependencies are installed:
 - SQLite
 - libsodium
 - GIO
+- TagLib
+- Libmpv
 
 ### Install dependencies
 

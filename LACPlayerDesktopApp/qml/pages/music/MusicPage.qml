@@ -11,10 +11,8 @@ Rectangle {
     color: "#1D202C"
 
     readonly property var tracks: MusicManager.tracks
-    readonly property int currentTrackIndex:
-        MusicManager.trackIndexForSource(PlayerManager.source)
-    readonly property int currentOrderIndex:
-        root.playbackOrder.indexOf(root.currentTrackIndex)
+    readonly property int currentTrackIndex: MusicManager.trackIndexForSource(PlayerManager.source)
+    readonly property int currentOrderIndex: root.playbackOrder.indexOf(root.currentTrackIndex)
 
     property bool pageReady: false
     property bool shuffleEnabled: false
@@ -198,29 +196,19 @@ Rectangle {
         repeatMode: QueueManager.repeatMode
 
         canGoPrevious:
-            PlayerManager.ready && !PlayerManager.loading
-            && QueueManager.hasCollection
+            PlayerManager.ready && !PlayerManager.loading && QueueManager.hasCollection
 
-        canGoNext:
-            PlayerManager.ready && !PlayerManager.loading
-            && (QueueManager.queueNumber > 0 || QueueManager.currentIndex + 1
-            < QueueManager.nextUpList.length 
-            || (QueueManager.repeatMode === 1 && QueueManager.nextUpList.length > 0))
+        canGoNext: PlayerManager.ready && !PlayerManager.loading
+            && (QueueManager.queueNumber > 0 
+                || QueueManager.currentIndex + 1 < QueueManager.nextUpList.length 
+                || (QueueManager.repeatMode === 1 && QueueManager.nextUpList.length > 0))
 
-        canChangeOrder:
-            PlayerManager.ready && !PlayerManager.loading
-            && QueueManager.hasCollection
+        canChangeOrder: PlayerManager.ready && !PlayerManager.loading && QueueManager.hasCollection
 
         onPreviousRequested: QueueManager.previous()
         onNextRequested: QueueManager.next()
-
-        onShuffleRequested: {
-            QueueManager.shuffle = !QueueManager.shuffle
-        }
-
-        onRepeatRequested: {
-            QueueManager.repeatMode = (QueueManager.repeatMode + 1) % 3
-        }
+        onShuffleRequested: QueueManager.shuffle = !QueueManager.shuffle
+        onRepeatRequested: QueueManager.repeatMode = (QueueManager.repeatMode + 1) % 3
 
         canAddToQueue: root.currentTrackIndex >= 0
         onAddToQueueRequested: {
@@ -231,8 +219,7 @@ Rectangle {
         }
 
         canAddToPlaylist:
-            PlayerManager.hasMedia && MusicManager.userId > 0
-            && root.currentTrackIndex >= 0
+            PlayerManager.hasMedia && MusicManager.userId > 0 && root.currentTrackIndex >= 0
         onAddToPlaylistRequested: {
             const index = root.currentTrackIndex
 
