@@ -38,7 +38,9 @@ QueueManager::QueueManager(
 QueueManager::~QueueManager()
 {
     if (s_instance == this)
+    {
         s_instance = nullptr;
+    }
 }
 
 auto QueueManager::create(
@@ -95,7 +97,9 @@ auto QueueManager::playTrack(
 ) -> bool
 {
     if (track.isEmpty() || !player_.ready() || player_.loading())
+    {
         return false;
+    }
 
     const quint64 previousSession = player_.playbackSession();
 
@@ -121,7 +125,9 @@ auto QueueManager::playTrack(
 void QueueManager::syncToPlayer()
 {
     if (opening_ || !active_)
+    {
         return;
+    }
 
     if (player_.playbackSession() != currentTrackSession_ || player_.videoMode() ||
         !player_.hasMedia())
@@ -148,7 +154,9 @@ void QueueManager::finish()
     if (repeat_ == 2 && collectionTrack_)
     {
         if (playTrack(currentTrack_, true))
+        {
             emit changed();
+        }
         return;
     }
     next();
@@ -172,7 +180,9 @@ auto QueueManager::enqueue(
     QVariantMap track;
 
     if (!normalize(media, track))
+    {
         return false;
+    }
 
     queueList_.append(track);
 
@@ -185,7 +195,9 @@ auto QueueManager::enqueueAndPlay(
 ) -> bool
 {
     if (media.isEmpty() || !player_.ready() || player_.loading())
+    {
         return false;
+    }
 
     QVariantList collectionList;
     collectionList.reserve(media.size());
@@ -195,7 +207,9 @@ auto QueueManager::enqueueAndPlay(
         QVariantMap track;
 
         if (!normalize(media.at(i).toMap(), track))
+        {
             return false;
+        }
 
         track.insert("queueOrder", static_cast<qlonglong>(i));
         collectionList.append(track);
@@ -204,14 +218,18 @@ auto QueueManager::enqueueAndPlay(
     const QVariantMap firstTrack = collectionList.takeFirst().toMap();
 
     if (!playTrack(firstTrack, true))
+    {
         return false;
+    }
 
     firstTrack_ = firstTrack;
     nextUpList_ = collectionList;
     currentTrackIndex_ = -1;
 
     if (shuffle_)
+    {
         shuffleTail(0);
+    }
 
     emit changed();
     return true;
@@ -224,10 +242,14 @@ auto QueueManager::playNow(
     QVariantMap track;
 
     if (!normalize(media, track))
+    {
         return false;
+    }
 
     if (!playTrack(track, false))
+    {
         return false;
+    }
 
     emit changed();
     return true;
@@ -236,7 +258,9 @@ auto QueueManager::playNow(
 void QueueManager::next()
 {
     if (!player_.ready() || player_.loading())
+    {
         return;
+    }
 
     if (!queueList_.isEmpty())
     {
@@ -251,14 +275,18 @@ void QueueManager::next()
     }
 
     if (nextUpList_.isEmpty())
+    {
         return;
+    }
 
     int nextIndex = currentTrackIndex_ + 1;
 
     if (nextIndex >= nextUpList_.size())
     {
         if (repeat_ != 1)
+        {
             return;
+        }
         nextIndex = 0;
     }
 
@@ -272,7 +300,9 @@ void QueueManager::next()
 void QueueManager::previous()
 {
     if (!playTrack(firstTrack_, true))
+    {
         return;
+    }
     currentTrackIndex_ = -1;
 
     emit changed();
@@ -281,7 +311,9 @@ void QueueManager::previous()
 void QueueManager::togglePlayback()
 {
     if (!player_.ready() || player_.loading())
+    {
         return;
+    }
 
     if (!player_.hasMedia())
     {
@@ -297,7 +329,9 @@ void QueueManager::togglePlayback()
     opening_ = false;
 
     if (wasActive)
+    {
         currentTrackSession_ = player_.playbackSession();
+    }
 
     syncToPlayer();
     emit changed();
@@ -328,12 +362,16 @@ auto QueueManager::playQueueAt(
 ) -> bool
 {
     if (index < 0 || index >= queueList_.size())
+    {
         return false;
+    }
 
     const QVariantMap track = queueList_.at(index).toMap();
 
     if (!playTrack(track, false))
+    {
         return false;
+    }
 
     queueList_.erase(queueList_.begin(), queueList_.begin() + index + 1);
 
@@ -346,12 +384,16 @@ auto QueueManager::playNextUpAt(
 ) -> bool
 {
     if (index < 0 || index >= nextUpList_.size())
+    {
         return false;
+    }
 
     const QVariantMap track = nextUpList_.at(index).toMap();
 
     if (!playTrack(track, true))
+    {
         return false;
+    }
 
     currentTrackIndex_ = index;
 
@@ -364,7 +406,9 @@ void QueueManager::setShuffle(
 )
 {
     if (shuffle_ == enabled)
+    {
         return;
+    }
     shuffle_ = enabled;
 
     const int first = currentTrackIndex_ + 1;
@@ -393,7 +437,9 @@ void QueueManager::setRepeatMode(
 )
 {
     if (mode < 0 || mode > 2 || repeat_ == mode)
+    {
         return;
+    }
     repeat_ = mode;
     emit changed();
 }

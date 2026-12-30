@@ -28,7 +28,7 @@ namespace MusicUtils
 {
 
 const QStringList audioExtensions = {
-    "mp3", "flac", "m4a", "mp4", "wav", "ogg", "oga", "opus", "aac", "wma", "aiff", "aif"};
+    "mp3", "flac", "m4a", "mp4", "wav", "ogg", "oga", "opus", "aac", "wma", "aiff", "aif",};
 
 const QStringList folderCoverNames = {
     "cover.jpg", "cover.png", "folder.jpg", "folder.png", "front.jpg", "front.png", "album.jpg"};
@@ -99,10 +99,14 @@ auto embeddedCover(
     if (auto* mpeg = dynamic_cast<TagLib::MPEG::File*>(file))
     {
         if (!mpeg->ID3v2Tag())
+        {
             return {};
+        }
         const auto frames = mpeg->ID3v2Tag()->frameList("APIC");
         if (frames.isEmpty())
+        {
             return {};
+        }
         auto* picture = dynamic_cast<TagLib::ID3v2::AttachedPictureFrame*>(frames.front());
         return picture ? toByteArray(picture->picture()) : QByteArray();
     }
@@ -116,7 +120,9 @@ auto embeddedCover(
     if (auto* mp4 = dynamic_cast<TagLib::MP4::File*>(file))
     {
         if (!mp4->tag() || !mp4->tag()->contains("covr"))
+        {
             return {};
+        }
         const auto covers = mp4->tag()->item("covr").toCoverArtList();
         return covers.isEmpty() ? QByteArray() : toByteArray(covers.front().data());
     }
@@ -136,18 +142,24 @@ auto extractLyrics(
 {
     const auto firstProperty = [&properties](const char* key) -> QString {
         if (!properties.contains(key))
+        {
             return {};
+        }
         const TagLib::StringList values = properties[key];
         return values.isEmpty() ? QString() : toQString(values.front());
     };
 
     QString lyrics = firstProperty("LYRICS");
     if (!lyrics.isEmpty())
+    {
         return lyrics;
+    }
 
     lyrics = firstProperty("UNSYNCEDLYRICS");
     if (!lyrics.isEmpty())
+    {
         return lyrics;
+    }
 
     if (auto* mpeg = dynamic_cast<TagLib::MPEG::File*>(file))
     {
@@ -172,7 +184,9 @@ auto extractLyrics(
         {
             const QString text = toQString(mp4->tag()->item("\xA9lyr").toStringList().toString());
             if (!text.isEmpty())
+            {
                 return text;
+            }
         }
     }
 
@@ -187,7 +201,9 @@ auto folderCover(
     const QStringList candidates = folder.entryList(folderCoverNames, QDir::Files);
 
     if (candidates.isEmpty())
+    {
         return {};
+    }
 
     QFile file(folder.filePath(candidates.first()));
     return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
@@ -201,7 +217,9 @@ auto readTrack(
     TagLib::FileRef fileRef(tagPath.get());
 
     if (fileRef.isNull())
+    {
         return false;
+    }
 
     MusicTrack& track = out.track;
     track.filePath = path;
@@ -219,7 +237,9 @@ auto readTrack(
     const TagLib::PropertyMap properties = fileRef.file()->properties();
     const auto firstValue = [&properties](const char* key) -> QString {
         if (!properties.contains(key))
+        {
             return QString();
+        }
         const TagLib::StringList values = properties[key];
         return values.isEmpty() ? QString() : toQString(values.front());
     };
@@ -228,10 +248,14 @@ auto readTrack(
     out.lyrics = MusicUtils::extractLyrics(fileRef.file(), properties);
 
     if (TagLib::AudioProperties* audio = fileRef.audioProperties())
+    {
         track.durationMs = audio->lengthInMilliseconds();
+    }
 
     if (track.title.isEmpty())
+    {
         track.title = QFileInfo(path).completeBaseName();
+    }
 
     out.cover = embeddedCover(fileRef.file());
     return true;
@@ -242,9 +266,13 @@ auto run(
 ) -> bool
 {
     if (query.exec())
+    {
         return true;
+    }
     if (errorMessage)
+    {
         *errorMessage = query.lastError().text();
+    }
     return false;
 }
 
@@ -253,7 +281,9 @@ void setError(
 )
 {
     if (errorMessage)
+    {
         *errorMessage = text;
+    }
 }
 
 auto nullIfEmpty(

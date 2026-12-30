@@ -95,7 +95,12 @@ Page {
                         return
                     }
 
-                    mainWindow.goToPage(Enum.PageIndex.Home)
+                    Globals.username = usernameField.text
+
+                    usernameField.clear()
+                    passwordField.clear()
+
+                    mainWindow.goToPage(Globals.PageIndex.Home)
                 }
             }
 
@@ -103,11 +108,7 @@ Page {
                 id: createAccountBtn
                 text: "Don't have an account? Create one"
                 Layout.alignment: Qt.AlignHCenter
-
-                background: Rectangle {
-                    color: "transparent"
-                    border.width: 0
-                }
+                background: null
 
                 HoverHandler {
                     cursorShape: Qt.PointingHandCursor
@@ -123,7 +124,7 @@ Page {
                 onClicked: {
                     usernameField.clear()
                     passwordField.clear()
-                    mainWindow.goToPage(Enum.PageIndex.Register)
+                    mainWindow.goToPage(Globals.PageIndex.Register)
                 }
             }
         }

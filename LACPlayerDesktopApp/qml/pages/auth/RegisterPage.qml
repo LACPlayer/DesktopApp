@@ -15,12 +15,12 @@ Page {
 
     MessageDialog {
         id: infoDialog
-        title: ""
-        text: ""
+        title: "Account created successfully!"
+        text: "You can now sign in."
         buttons: MessageDialog.Ok
 
         onAccepted: {
-            mainWindow.goToPage(Enum.PageIndex.Login)
+            mainWindow.goToPage(Globals.PageIndex.Login)
         }
     }
 
@@ -144,8 +144,6 @@ Page {
                         return;
                     }
 
-                    infoDialog.title = "Account created successfully!"
-                    infoDialog.text = "You can now sign in."
                     infoDialog.open()
                 }
             }
@@ -154,11 +152,7 @@ Page {
                 id: loginInBtn
                 text: "Already have an account? Sign In"
                 Layout.alignment: Qt.AlignHCenter
-
-                background: Rectangle {
-                    color: "transparent"
-                    border.width: 0
-                }
+                background: null
 
                 HoverHandler {
                     cursorShape: Qt.PointingHandCursor
@@ -178,7 +172,7 @@ Page {
                     usernameField.clear()
                     passwordField.clear()
                     confirmPasswordField.clear()
-                    mainWindow.goToPage(Enum.PageIndex.Login)
+                    mainWindow.goToPage(Globals.PageIndex.Login)
                 }
             }
         }

@@ -27,7 +27,9 @@ auto milliseconds(
 ) -> qint64
 {
     if (!std::isfinite(seconds) || seconds <= 0)
+    {
         return 0;
+    }
     const double limit = static_cast<double>(std::numeric_limits<qint64>::max() / 1000);
     return static_cast<qint64>(qMin(seconds, limit) * 1000.0);
 }
@@ -40,7 +42,7 @@ PlayerManager::PlayerManager(
     : QObject(parent)
 {
     mpv_ = mpv_create();
-    if (!mpv_)
+    if (mpv_ == nullptr)
     {
         error_ = "Unable to create the libmpv player.";
         return;
@@ -58,13 +60,17 @@ PlayerManager::PlayerManager(
     option("save-position-on-quit", "no");
 
     if (!audioOutput.isEmpty())
+    {
         option("ao", audioOutput.toUtf8().constData());
+    }
 
     const int initialized = error_.isEmpty() ? mpv_initialize(mpv_) : MPV_ERROR_OPTION_ERROR;
     if (initialized < 0)
     {
         if (error_.isEmpty())
+        {
             error_ = "Unable to initialize libmpv: " + mpvError(initialized);
+        }
         mpv_terminate_destroy(mpv_);
         mpv_ = nullptr;
         return;
@@ -104,11 +110,16 @@ PlayerManager::~PlayerManager()
     volumeSaveTimer_.stop();
 
     if (s_instance == this)
+    {
         s_instance = nullptr;
+    }
 
     timer_.stop();
-    if (mpv_)
+
+    if (mpv_ != nullptr)
+    {
         mpv_terminate_destroy(mpv_);
+    }
 }
 
 auto PlayerManager::create(
@@ -173,20 +184,28 @@ void PlayerManager::addToQueue(
 
 void PlayerManager::pump()
 {
-    if (!mpv_ || currentCommand_ || waitingForStop_ || commands_.isEmpty())
+    if (mpv_ == nullptr || currentCommand_ || waitingForStop_ || commands_.isEmpty())
+    {
         return;
+    }
     Command command = commands_.dequeue();
     command.id = ++nextId_;
     currentCommand_ = command;
     if (command.type == Type::Load)
+    {
         acceptingFileEvents_ = true;
+    }
 
     QVector<QByteArray> encoded;
     for (const QString& arg : command.args)
+    {
         encoded.append(arg.toUtf8());
+    }
     QVector<const char*> args;
     for (const auto& arg : encoded)
+    {
         args.append(arg.constData());
+    }
     args.append(nullptr);
     const int result = mpv_command_async(mpv_, command.id, args.data());
     if (result < 0)
@@ -202,7 +221,9 @@ void PlayerManager::commandError(
 )
 {
     if (command.sessionId != sessionId_)
+    {
         return;
+    }
     if (command.type == Type::ResumeSeek)
     {
         resumeBlocked_ = true;
@@ -210,15 +231,21 @@ void PlayerManager::commandError(
     }
     const QString message = "Playback command resetPlayered: " + mpvError(error);
     if (command.type == Type::Load || command.type == Type::StopBarrier)
+    {
         resetPlayer(message);
+    }
     else
+    {
         reportError(message);
+    }
 }
 
 void PlayerManager::verifyStopped()
 {
-    if (!waitingForStop_ || stopRequestId_ || !mpv_)
+    if (!waitingForStop_ || stopRequestId_ || mpv_ == nullptr)
+    {
         return;
+    }
     stopRequestId_ = ++nextId_;
     stopSessionId_ = sessionId_;
     const int result = mpv_get_property_async(mpv_, stopRequestId_, "idle-active", MPV_FORMAT_FLAG);
@@ -232,11 +259,13 @@ void PlayerManager::verifyStopped()
 
 void PlayerManager::pollEvents()
 {
-    for (int count = 0; mpv_ && count < 256; ++count)
+    for (int count = 0; mpv_ != nullptr && count < 256; ++count)
     {
         const mpv_event* event = mpv_wait_event(mpv_, 0);
-        if (!event || event->event_id == MPV_EVENT_NONE)
+        if (event == nullptr || event->event_id == MPV_EVENT_NONE)
+        {
             break;
+        }
         handleEvent(*event);
     }
     verifyStopped();
@@ -250,15 +279,21 @@ void PlayerManager::handlePropertyChange(
     const QByteArray name(property.name);
 
     if (name == "volume")
+    {
         return;
+    }
 
     if (!acceptingFileEvents_)
+    {
         return;
+    }
 
     if (name == "time-pos" && property.format == MPV_FORMAT_DOUBLE)
     {
         if (!loaded_ || completed_)
+        {
             return;
+        }
 
         const qint64 observed = milliseconds(*static_cast<double*>(property.data));
 
@@ -266,7 +301,9 @@ void PlayerManager::handlePropertyChange(
         {
             const qint64 tolerance = qMin<qint64>(250, qMax<qint64>(1, *pendingResume_ / 4));
             if (observed < *pendingResume_ - tolerance)
+            {
                 return;
+            }
             pendingResume_.reset();
         }
         position_ = observed;
@@ -282,7 +319,9 @@ void PlayerManager::handlePropertyChange(
     {
         paused_ = *static_cast<int*>(property.data) != 0;
         if (loaded_ && paused_)
+        {
             savePlaybackState();
+        }
         emit stateChanged();
     }
     else if (name == "seekable" && property.format == MPV_FORMAT_FLAG)
@@ -300,25 +339,35 @@ void PlayerManager::handleEvent(
     {
     case MPV_EVENT_COMMAND_REPLY: {
         if (!currentCommand_ || event.reply_userdata != currentCommand_->id)
+        {
             return;
+        }
         const Command command = *currentCommand_;
         currentCommand_.reset();
         if (event.error < 0)
+        {
             commandError(command, event.error);
+        }
         else if (command.sessionId == sessionId_ && command.type == Type::StopBarrier)
+        {
             waitingForStop_ = true;
+        }
         break;
     }
 
     case MPV_EVENT_GET_PROPERTY_REPLY: {
         if (event.reply_userdata != stopRequestId_)
+        {
             return;
+        }
         stopRequestId_ = 0;
         if (stopSessionId_ != sessionId_ || !waitingForStop_)
+        {
             return;
+        }
 
         const auto* property = static_cast<const mpv_event_property*>(event.data);
-        if (event.error < 0 || !property || !property->data || property->format != MPV_FORMAT_FLAG)
+        if (event.error < 0 || property == nullptr || property->data == nullptr || property->format != MPV_FORMAT_FLAG)
         {
             waitingForStop_ = false;
             resetPlayer("Unable to confirm that playback stopped.");
@@ -332,7 +381,9 @@ void PlayerManager::handleEvent(
 
     case MPV_EVENT_FILE_LOADED: {
         if (!acceptingFileEvents_)
+        {
             return;
+        }
         loaded_ = true;
         loading_ = false;
         paused_ = pauseRequested_;
@@ -375,8 +426,10 @@ void PlayerManager::handleEvent(
 
     case MPV_EVENT_END_FILE: {
         const auto* endFile = static_cast<const mpv_event_end_file*>(event.data);
-        if (!acceptingFileEvents_ || !endFile)
+        if (!acceptingFileEvents_ || endFile == nullptr)
+        {
             return;
+        }
 
         if (endFile->reason == MPV_END_FILE_REASON_EOF && loaded_)
         {
@@ -390,9 +443,13 @@ void PlayerManager::handleEvent(
         resetPlayback();
 
         if (endFile->reason == MPV_END_FILE_REASON_ERROR)
+        {
             resetPlayer("Unable to play this media: " + mpvError(endFile->error));
+        }
         else if (endFile->reason == MPV_END_FILE_REASON_EOF)
+        {
             emit playbackFinished();
+        }
         else if (endFile->reason == MPV_END_FILE_REASON_REDIRECT)
         {
             stop();
@@ -403,8 +460,10 @@ void PlayerManager::handleEvent(
 
     case MPV_EVENT_PROPERTY_CHANGE: {
         const auto* property = static_cast<const mpv_event_property*>(event.data);
-        if (property && property->data)
+        if (property != nullptr && property->data != nullptr)
+        {
             handlePropertyChange(*property);
+        }
         break;
     }
 
@@ -426,7 +485,9 @@ void PlayerManager::handleEvent(
 void PlayerManager::play()
 {
     if (!ready() || !hasMedia())
+    {
         return;
+    }
     if (!loaded_ && !loading_)
     {
         open(source_, metadata_, videoMode_);
@@ -439,7 +500,9 @@ void PlayerManager::play()
 void PlayerManager::pause()
 {
     if (!ready() || (!loaded_ && !loading_))
+    {
         return;
+    }
     savePlaybackState();
     pauseRequested_ = true;
     addToQueue(Type::Pause, {"set", "pause", "yes"});
@@ -448,9 +511,13 @@ void PlayerManager::pause()
 void PlayerManager::togglePlayback()
 {
     if ((loaded_ || loading_) && !pauseRequested_)
+    {
         pause();
+    }
     else
+    {
         play();
+    }
 }
 
 void PlayerManager::seek(
@@ -458,13 +525,17 @@ void PlayerManager::seek(
 )
 {
     if (!seekable())
+    {
         return;
+    }
     pendingResume_.reset();
     resumeBlocked_ = false;
     positionValid_ = false;
     value = qMax<qint64>(0, value);
     if (duration_ > 0)
+    {
         value = qMin(value, duration_);
+    }
     addToQueue(Type::Seek, {"seek", QString::number(value / 1000.0, 'f', 3), "absolute+exact"});
 }
 
@@ -473,16 +544,22 @@ void PlayerManager::setVolume(
 )
 {
     if (!std::isfinite(value))
+    {
         return;
+    }
     volume_ = qBound(0.0, value, 1.0);
     emit volumeChanged();
 
     volumeDirty_ = true;
 
     if (persistenceReady_)
+    {
         volumeSaveTimer_.start();
+    }
     if (!ready())
+    {
         return;
+    }
     addToQueue(Type::Volume, {"set", "volume", QString::number(volume_ * 100.0, 'f', 3)});
 }
 
@@ -499,7 +576,9 @@ void PlayerManager::stop()
     pauseRequested_ = true;
     resetPlayback();
     if (ready())
+    {
         addToQueue(Type::StopBarrier, {"stop"});
+    }
 }
 
 void PlayerManager::clear()
@@ -514,7 +593,9 @@ void PlayerManager::clear()
 void PlayerManager::dismissError()
 {
     if (error_.isEmpty())
+    {
         return;
+    }
     error_.clear();
     emit errorChanged();
 }
@@ -546,7 +627,9 @@ auto PlayerManager::initializePersistence(
 ) -> bool
 {
     if (persistenceReady_)
+    {
         return true;
+    }
 
     if (!database.isValid() || !database.isOpen())
     {
@@ -561,7 +644,7 @@ auto PlayerManager::initializePersistence(
           "FROM playback_preferences LIMIT 0",
           "SELECT user_id, media_key, source, metadata_json, media_type, "
           "video_mode, position_ms, duration_ms, completed, updated_at "
-          "FROM playback_progress LIMIT 0"})
+          "FROM playback_progress LIMIT 0",})
     {
         QSqlQuery query(persistenceDb_);
         if (!query.exec(QString::fromUtf8(sql)))
@@ -590,7 +673,9 @@ auto PlayerManager::setUserId(
     const int nextUser = qMax(0, userId);
 
     if (nextUser == userId_)
+    {
         return true;
+    }
     clear();
 
     volumeSaveTimer_.stop();
@@ -636,7 +721,9 @@ auto PlayerManager::setUserId(
         restoredVolume = query.value(0).toDouble();
 
         if (!std::isfinite(restoredVolume))
+        {
             restoredVolume = 0.7;
+        }
 
         userId_ = nextUser;
     }
@@ -655,7 +742,9 @@ auto PlayerManager::mediaType(
     const QString type = metadata.value("type").toString();
 
     if (!type.isEmpty())
+    {
         return type;
+    }
 
     return videoMode ? QStringLiteral("video") : QStringLiteral("audio");
 }
@@ -679,7 +768,9 @@ auto PlayerManager::savedPosition(
 ) -> qint64
 {
     if (!persistenceReady_ || userId_ <= 0)
+    {
         return 0;
+    }
 
     QSqlQuery query(persistenceDb_);
 
@@ -700,7 +791,9 @@ auto PlayerManager::savedPosition(
     }
 
     if (!query.next() || query.value(1).toBool())
+    {
         return 0;
+    }
 
     return qMax<qint64>(0, query.value(0).toLongLong());
 }
@@ -708,7 +801,9 @@ auto PlayerManager::savedPosition(
 void PlayerManager::saveVolumePreference()
 {
     if (!persistenceReady_ || userId_ <= 0 || !volumeDirty_)
+    {
         return;
+    }
 
     QSqlQuery query(persistenceDb_);
 
@@ -735,10 +830,14 @@ void PlayerManager::savePlaybackState()
     saveVolumePreference();
 
     if (!persistenceReady_ || userId_ <= 0 || !hasMedia())
+    {
         return;
+    }
 
     if (completed_ && !loaded_)
+    {
         return;
+    }
 
     if (!completed_ &&
         (!loaded_ || loading_ || !positionValid_ || pendingResume_ || resumeBlocked_ || !seekable_))
@@ -883,7 +982,9 @@ auto PlayerManager::restoreSession() -> bool
     }
 
     if (!query.next())
+    {
         return false;
+    }
 
     const QUrl source(query.value(0).toString());
     const QJsonDocument document = QJsonDocument::fromJson(query.value(1).toByteArray());
@@ -906,7 +1007,9 @@ auto PlayerManager::restoreSession() -> bool
     const bool accepted = sessionId_ != previousSession;
 
     if (accepted)
+    {
         emit sessionRestored();
+    }
     return accepted;
 }
 
@@ -915,7 +1018,9 @@ void PlayerManager::reportPersistenceError(
 )
 {
     if (persistenceError_ == message)
+    {
         return;
+    }
 
     persistenceError_ = message;
 
@@ -986,7 +1091,9 @@ void PlayerManager::openMedia(
     videoMode_ = videoMode;
 
     if (metadata_.value("title").toString().isEmpty())
-        metadata_.insert("title", resolvedSource.fileName());
+    {
+        metadata_.insert("title", source.fileName());
+    }
 
     loading_ = true;
     completed_ = false;

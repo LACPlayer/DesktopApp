@@ -18,7 +18,7 @@ ScrollView {
     contentWidth: availableWidth
     //contentHeight: contentColumn.implicitHeight
 
-    ScrollBar.vertical: ScrollBar {
+    /*ScrollBar.vertical: ScrollBar {
         parent: scrollView
         x: scrollView.mirrored ? 0 : scrollView.width - width
         y: 0
@@ -38,5 +38,5 @@ ScrollView {
         }
 
         minimumSize: 24 / Math.max(scrollView.height, 1)
-    }
+    }*/
 }

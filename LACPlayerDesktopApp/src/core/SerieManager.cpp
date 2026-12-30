@@ -24,7 +24,7 @@ auto SerieManager::addSeriesSource(
 
     if (!directory.exists())
     {
-        if (errorMessage)
+        if (errorMessage != nullptr)
         {
             *errorMessage = "The selected folder does not exist.";
         }
@@ -43,7 +43,7 @@ auto SerieManager::addSeriesSource(
 
     if (!query.exec())
     {
-        if (errorMessage)
+        if (errorMessage != nullptr)
         {
             *errorMessage = query.lastError().text();
         }
@@ -61,7 +61,7 @@ auto SerieManager::scanAllSources(
 
     if (!query.exec("SELECT folder_path FROM series_sources"))
     {
-        if (errorMessage)
+        if (errorMessage != nullptr)
         {
             *errorMessage = query.lastError().text();
         }
@@ -94,7 +94,7 @@ auto SerieManager::scanSource(
 
     if (!sourceDirectory.exists())
     {
-        if (errorMessage)
+        if (errorMessage != nullptr)
         {
             *errorMessage = "The series source folder is not available: " + folderPath;
         }
@@ -113,7 +113,7 @@ auto SerieManager::scanSource(
 
     if (!sourceQuery.exec() || !sourceQuery.next())
     {
-        if (errorMessage)
+        if (errorMessage != nullptr)
         {
             *errorMessage = sourceQuery.lastError().text();
         }
@@ -185,7 +185,7 @@ auto SerieManager::scanSource(
 
         if (!seriesQuery.exec())
         {
-            if (errorMessage)
+            if (errorMessage != nullptr)
             {
                 *errorMessage = seriesQuery.lastError().text();
             }
@@ -204,7 +204,7 @@ auto SerieManager::scanSource(
 
         if (!idQuery.exec() || !idQuery.next())
         {
-            if (errorMessage)
+            if (errorMessage != nullptr)
             {
                 *errorMessage = idQuery.lastError().text();
             }
@@ -296,7 +296,7 @@ auto SerieManager::scanEpisode(
 
     if (!query.exec())
     {
-        if (errorMessage)
+        if (errorMessage != nullptr)
         {
             *errorMessage = query.lastError().text();
         }
@@ -328,7 +328,7 @@ auto SerieManager::getAllSeries(
 
     if (!query.exec())
     {
-        if (errorMessage)
+        if (errorMessage != nullptr)
         {
             *errorMessage = query.lastError().text();
         }
