@@ -77,12 +77,14 @@ QImage QrController::requestImage(const QString &id, QSize *size, const QSize &r
     Q_UNUSED(id)
 
     if (_qrData.isEmpty())
+    {
         return QImage();
+    }
 
     const qrcodegen::QrCode qr = qrcodegen::QrCode::encodeText(_qrData.toUtf8().constData(), qrcodegen::QrCode::Ecc::MEDIUM);
     int qrSize = qr.getSize();
     int border = 2;
-    int totalSize = qrSize + border * 2;
+    int totalSize = qrSize + (border * 2);
 
     QImage image(totalSize, totalSize, QImage::Format_RGB32);
     image.fill(Qt::white);
@@ -97,8 +99,10 @@ QImage QrController::requestImage(const QString &id, QSize *size, const QSize &r
 
     int finalW = requestedSize.width() > 0 ? requestedSize.width() : 250;
     int finalH = requestedSize.height() > 0 ? requestedSize.height() : 250;
-    if (size)
+    if (size != nullptr)
+    {
         *size = QSize(finalW, finalH);
+    }
 
     return image.scaled(finalW, finalH, Qt::KeepAspectRatio, Qt::FastTransformation);
 }

@@ -43,7 +43,6 @@ qt_add_executable(
     includes/core/AuthManager.hpp
     includes/core/MovieManager.hpp
     includes/core/NetworkSourceManager.hpp
-    includes/core/PairingManager.hpp
     includes/core/ZeroConfManager.hpp
     includes/core/PodcastManager.hpp
     includes/core/PodcastFeedParser.hpp
@@ -70,7 +69,6 @@ qt_add_executable(
     src/core/MovieManager.cpp
     src/core/NetworkSourceManager.cpp
     src/core/ZeroConfManager.cpp
-    src/core/PairingManager.cpp
     src/core/PodcastManager.cpp
     src/core/PodcastFeedParser.cpp
     src/core/SerieManager.cpp

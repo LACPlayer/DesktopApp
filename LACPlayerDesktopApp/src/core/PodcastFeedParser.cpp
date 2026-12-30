@@ -99,7 +99,7 @@ auto PodcastFeedParser::parse(
 
     if (xml.hasError())
     {
-        if (errorMessage)
+        if (errorMessage != nullptr)
         {
             *errorMessage = xml.errorString();
         }
@@ -108,7 +108,7 @@ auto PodcastFeedParser::parse(
 
     if (feed.title.trimmed().isEmpty())
     {
-        if (errorMessage)
+        if (errorMessage != nullptr)
         {
             *errorMessage = "The RSS feed does not contain a podcast title.";
         }

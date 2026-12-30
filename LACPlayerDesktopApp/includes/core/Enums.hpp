@@ -1,13 +1,15 @@
 #ifndef ENUMS_HPP
 #define ENUMS_HPP
 
-enum class PageIndex {
+#include <cstdint>
+
+enum class PageIndex : std::uint8_t {
     Register,
     Login,
-    Home
+    Home,
 };
 
-enum class CategoryIndex {
+enum class CategoryIndex : std::uint8_t {
     Home,
     Movies,
     Series,
@@ -15,7 +17,7 @@ enum class CategoryIndex {
     Podcasts,
     Extensions,
     Settings,
-    Profile
+    Profile,
 };
 
 #endif

@@ -1,5 +1,7 @@
 #include <QTcpServer>
 #include <QHttpServer>
+#include <QHostAddress>
+#include <qtypes.h>
 
 #include "WebServer.hpp"
 #include "ChangePageRoutes.hpp"

@@ -20,7 +20,7 @@ auto execSql(
         return true;
     }
 
-    if (errorMessage)
+    if (errorMessage != nullptr)
     {
         *errorMessage = query.lastError().text();
     }
@@ -40,8 +40,10 @@ auto ensureColumn(
 
     if (!query.exec(QString("PRAGMA table_info(%1)").arg(table)))
     {
-        if (errorMessage)
+        if (errorMessage != nullptr)
+        {
             *errorMessage = query.lastError().text();
+        }
         return false;
     }
 
@@ -53,7 +55,7 @@ auto ensureColumn(
         }
     }
 
-    if (created)
+    if (created != nullptr)
     {
         *created = true;
     }
@@ -248,8 +250,10 @@ auto DatabaseManager::initialize(
 {
     if (!database_.open())
     {
-        if (errorMessage)
+        if (errorMessage != nullptr)
+        {
             *errorMessage = database_.lastError().text();
+        }
         return false;
     }
 
@@ -257,13 +261,17 @@ auto DatabaseManager::initialize(
          {"PRAGMA foreign_keys = ON", "PRAGMA journal_mode = WAL", "PRAGMA busy_timeout = 5000"})
     {
         if (!execSql(database_, pragma, errorMessage))
+        {
             return false;
+        }
     }
 
     for (const QString& statement : lacPlayerTables)
     {
         if (!execSql(database_, statement, errorMessage))
+        {
             return false;
+        }
     }
 
     const bool migrated =
@@ -275,11 +283,7 @@ auto DatabaseManager::initialize(
         ensureColumn(database_, "music_tracks", "cover_path", "TEXT", errorMessage) &&
         ensureColumn(database_, "playback_preferences", "last_media_key", "TEXT", errorMessage);
 
-    if (!migrated)
-    {
-        return false;
-    }
-    return true;
+    return migrated;
 }
 
 auto DatabaseManager::database() -> QSqlDatabase&

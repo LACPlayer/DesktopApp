@@ -7,6 +7,7 @@
 #include "WebServer.hpp"
 #include "InternalAPIManager.hpp"
 #include "QrController.hpp"
+#include "ZeroConfManager.hpp"
 
 #include <QApplication>
 #include <QQuickWindow>
@@ -33,7 +34,6 @@ auto main(
     QCoreApplication::setApplicationName("LACPlayer");
 
     DatabaseManager database;
-
     QString errorMessage;
 
     if (!database.initialize(&errorMessage))
@@ -44,6 +44,9 @@ auto main(
 
         return 1;
     }
+
+    ZeroConfManager zeroConfManager;
+    zeroConfManager.start(9100);
 
     AuthManager authManager(database);
     AuthManager::setInstance(&authManager);

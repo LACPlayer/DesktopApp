@@ -8,6 +8,7 @@
 #include <QInputDialog>
 #include <QLineEdit>
 #include <QElapsedTimer>
+#include <QObject>
 
 #include <unistd.h>
 // clang-format on
@@ -88,7 +89,7 @@ void onAskPassword(
         "SMB Authentication - Username",
         "Enter your SMB username:",
         QLineEdit::Normal,
-        defaultUser ? QString::fromUtf8(defaultUser) : QString(),
+        defaultUser != nullptr ? QString::fromUtf8(defaultUser) : QString(),
         &usernameAccepted
     );
 
@@ -118,7 +119,7 @@ void onAskPassword(
     g_mount_operation_set_username(operation, username.toUtf8().constData());
     g_mount_operation_set_password(operation, password.toUtf8().constData());
 
-    if (defaultDomain)
+    if (defaultDomain != nullptr)
     {
         g_mount_operation_set_domain(operation, defaultDomain);
     }
@@ -175,7 +176,7 @@ auto NetworkSourceManager::connectSMB(
 
     if (serverAddress.isEmpty() || shareName.isEmpty())
     {
-        if (errorMessage)
+        if (errorMessage != nullptr)
         {
             *errorMessage = "Server address and share name are required.";
         }
@@ -184,7 +185,7 @@ auto NetworkSourceManager::connectSMB(
 
     if (serverAddress.contains('/') || shareName.contains('/'))
     {
-        if (errorMessage)
+        if (errorMessage != nullptr)
         {
             *errorMessage = "Invalid server address or share name.";
         }
@@ -197,18 +198,18 @@ auto NetworkSourceManager::connectSMB(
     {
         if (isNetworkAvailable(localMountPath))
         {
-            if (mountPath)
+            if (mountPath != nullptr)
             {
                 *mountPath = localMountPath;
             }
-            if (errorMessage)
+            if (errorMessage != nullptr)
             {
                 errorMessage->clear();
             }
             return true;
         }
 
-        if (errorMessage)
+        if (errorMessage != nullptr)
         {
             *errorMessage = "The SMB share is already mounted but is not accessible. "
                             "Disconnect it before reconnecting.";
@@ -251,13 +252,13 @@ auto NetworkSourceManager::connectSMB(
 
     if (!result.success)
     {
-        if (errorMessage)
+        if (errorMessage != nullptr)
         {
             *errorMessage = result.error ? QString::fromUtf8(result.error->message)
                                          : "Unable to mount the SMB share.";
         }
 
-        if (result.error)
+        if (result.error != nullptr)
         {
             g_error_free(result.error);
         }
@@ -280,7 +281,7 @@ auto NetworkSourceManager::connectSMB(
 
     if (localMountPath.isEmpty())
     {
-        if (errorMessage)
+        if (errorMessage != nullptr)
         {
             *errorMessage = "The SMB share was mounted, but its local path "
                             "could not be found.";
@@ -290,19 +291,19 @@ auto NetworkSourceManager::connectSMB(
 
     if (!isNetworkAvailable(localMountPath))
     {
-        if (errorMessage)
+        if (errorMessage != nullptr)
         {
             *errorMessage = "The SMB share was mounted but is not accessible.";
         }
         return false;
     }
 
-    if (mountPath)
+    if (mountPath != nullptr)
     {
         *mountPath = localMountPath;
     }
 
-    if (errorMessage)
+    if (errorMessage != nullptr)
     {
         errorMessage->clear();
     }
@@ -330,7 +331,7 @@ auto NetworkSourceManager::disconnectSMB(
 
     if (mountPath.trimmed().isEmpty())
     {
-        if (errorMessage)
+        if (errorMessage != nullptr)
         {
             *errorMessage = "Invalid network path.";
         }
@@ -343,14 +344,14 @@ auto NetworkSourceManager::disconnectSMB(
 
     g_object_unref(file);
 
-    if (!mount)
+    if (mount == nullptr)
     {
-        if (errorMessage)
+        if (errorMessage != nullptr)
         {
             *errorMessage =
                 error ? QString::fromUtf8(error->message) : "Unable to find the SMB mount.";
         }
-        if (error)
+        if (error != nullptr)
         {
             g_error_free(error);
         }
@@ -370,13 +371,13 @@ auto NetworkSourceManager::disconnectSMB(
 
     if (!result.success)
     {
-        if (errorMessage)
+        if (errorMessage != nullptr)
         {
             *errorMessage = result.error ? QString::fromUtf8(result.error->message)
                                          : "Unable to disconnect the SMB share.";
         }
 
-        if (result.error)
+        if (result.error != nullptr)
         {
             g_error_free(result.error);
         }
