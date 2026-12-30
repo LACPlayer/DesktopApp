@@ -54,7 +54,7 @@ auto main(
 
     PlayerManager playerManager(nullptr);
     PlayerManager::setInstance(&playerManager);
-    if (!playerManager.initializePersistence(database.database(), &errorMessage))
+    if (!playerManager.initializePersistence(database.database(), errorMessage))
     {
         QMessageBox::critical(nullptr, "Playback Database Error", errorMessage);
         return 1;
