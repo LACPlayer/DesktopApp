@@ -49,13 +49,19 @@ ColumnLayout {
         LACActionButton {
             id: allTab
 
-            Layout.preferredWidth: 100
+            Layout.preferredWidth: 88
             Layout.preferredHeight: 34
             text: "All"
             checked: library.viewMode === "all"
+            radius: 17
+            backgroundColor: allTab.down ? "#616777"
+                : allTab.checked ? "#757E93"
+                : allTab.hovered || allTab.visualFocus ? "#414656"
+                : "#2B2D42"
 
             onClicked: library.changeView("all")
 
+            Keys.onLeftPressed: downloadedTab.forceActiveFocus()
             Keys.onRightPressed: downloadedTab.forceActiveFocus()
             Keys.onDownPressed: library.focusList()
             Keys.onUpPressed: library.topRequested()
@@ -64,14 +70,20 @@ ColumnLayout {
         LACActionButton {
             id: downloadedTab
 
-            Layout.preferredWidth: 130
+            Layout.preferredWidth: 120
             Layout.preferredHeight: 34
             text: "Downloaded"
             checked: library.viewMode === "downloaded"
+            radius: 17
+            backgroundColor: downloadedTab.down ? "#616777"
+                : downloadedTab.checked ? "#757E93"
+                : downloadedTab.hovered || downloadedTab.visualFocus ? "#414656"
+                : "#2B2D42"
 
             onClicked: library.changeView("downloaded")
 
             Keys.onLeftPressed: allTab.forceActiveFocus()
+            Keys.onRightPressed: allTab.forceActiveFocus()
             Keys.onDownPressed: library.focusList()
             Keys.onUpPressed: library.topRequested()
         }
@@ -262,6 +274,10 @@ ColumnLayout {
                     playButton.forceActiveFocus()
                 else
                     library.focusCategory()
+            }
+
+            onRemoveDownloadRequested: episodeId => {
+                PodcastManager.removeDownload(episodeId)
             }
         }
 

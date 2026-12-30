@@ -20,6 +20,7 @@ ListView {
     signal topRequested()
     signal backRequested()
     signal addToQueueRequested(var track)
+    signal removeDownloadRequested(int trackId)
 
     model: []
     clip: true
@@ -236,19 +237,21 @@ ListView {
                 Layout.preferredWidth: 32
                 Layout.preferredHeight: 32
                 visible: list.actionsVisible && list.downloadVisible
-                enabled: list.actionsEnabled && !row.downloaded
-                    && !row.transferring && row.modelData.downloadable === true
-                iconSource: "qrc:/assets/icons/download.png"
-                checked: row.downloaded
-
-                hint: row.downloaded
-                    ? "Episode downloaded" : row.transferring ? row.transferText
-                    : row.transferState === "error" ? "Retry download" : "Download episode"
+                enabled: list.actionsEnabled && !row.transferring
+                    && (row.downloaded || row.modelData.downloadable === true)
+                iconSource: row.downloaded ? "qrc:/assets/icons/trash.png"
+                    : "qrc:/assets/icons/download.png"
+                    
+                hint: row.downloaded ? "Delete downloaded episode"
+                    : row.transferring ? row.transferText
+                    : row.transferState === "error" ? "Retry download"
+                    : "Download episode"
 
                 Accessible.name: hint
                 ToolTip.visible: hovered || visualFocus
-                ToolTip.text:
-                    row.transferState === "error" ? "Retry download: " + row.transfer.error : hint
+                ToolTip.text: !row.downloaded && row.transferState === "error"
+                    ? "Retry download: " + row.transfer.error : hint
+
                 KeyNavigation.left: add
                 KeyNavigation.right: addToQueueButton
 
@@ -257,8 +260,13 @@ ListView {
                         list.currentIndex = row.index
                 }
 
-                onClicked: list.downloadRequested(row.modelData.id)
-            }
+                onClicked: {
+                    if (row.downloaded)
+                        list.removeDownloadRequested(row.modelData.id)
+                    else
+                        list.downloadRequested(row.modelData.id)
+                }
+           }
 
             LACIconButton {
                 id: addToQueueButton

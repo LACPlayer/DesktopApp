@@ -93,11 +93,11 @@ public:
     Q_INVOKABLE void resetPreview();
     Q_INVOKABLE void checkFeed(const QString& url);
     Q_INVOKABLE bool subscribePreview();
-
     Q_INVOKABLE bool downloadEpisode(int episodeId);
     Q_INVOKABLE int downloadPodcast(int podcastId);
     Q_INVOKABLE void cancelDownloads();
     Q_INVOKABLE QVariantMap episodeForId(int episodeId) const;
+    Q_INVOKABLE bool removeDownload(int episodeId);
 
     auto subscribePodcast(const PodcastFeed& feed, QString& errorMessage) -> bool;
     auto updatePodcast(const PodcastFeed& feed, QString& errorMessage) -> bool;

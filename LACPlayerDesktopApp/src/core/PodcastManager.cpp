@@ -981,3 +981,69 @@ void PodcastManager::finishDownload()
 
     QTimer::singleShot(0, this, &PodcastManager::startNextDownload);
 }
+
+auto PodcastManager::removeDownload(
+    int episodeId
+) -> bool
+{
+    if (scheduledDownloads_.contains(episodeId))
+    {
+        emit errorOccurred("Wait for the download to finish or cancel it first.");
+        return false;
+    }
+
+    QSqlQuery query(database_);
+    query.prepare(
+        "SELECT local_file_path "
+        "FROM podcast_episodes "
+        "WHERE id = :id"
+    );
+    query.bindValue(":id", episodeId);
+
+    if (!query.exec())
+    {
+        emit errorOccurred(query.lastError().text());
+        return false;
+    }
+
+    if (!query.next())
+    {
+        emit errorOccurred("Episode not found.");
+        return false;
+    }
+
+    const QString path = query.value("local_file_path").toString();
+    query.finish();
+
+    if (!path.isEmpty())
+    {
+        const QFileInfo info(path);
+
+        if (info.exists() || info.isSymLink())
+        {
+            QFile file(path);
+            if (!file.remove())
+            {
+                emit errorOccurred("Cannot delete downloaded episode: " + file.errorString());
+                return false;
+            }
+        }
+    }
+
+    QSqlQuery update(database_);
+    update.prepare(
+        "UPDATE podcast_episodes "
+        "SET is_downloaded = 0, local_file_path = NULL "
+        "WHERE id = :id"
+    );
+    update.bindValue(":id", episodeId);
+
+    if (!update.exec())
+    {
+        emit errorOccurred("Cannot update the download information: " + update.lastError().text());
+        refreshPodcasts();
+        return false;
+    }
+    setDownloadState(episodeId, "idle");
+    return refreshPodcasts();
+}
