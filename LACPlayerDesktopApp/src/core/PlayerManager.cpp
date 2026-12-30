@@ -935,38 +935,60 @@ void PlayerManager::openMedia(
         return;
     }
 
-    if (source.isLocalFile())
-    {
-        const QFileInfo file(source.toLocalFile());
+    QUrl resolvedSource = source;
+    QVariantMap resolvedMetadata = metadata;
 
-        if (!file.isFile() || !file.isReadable())
+     if (resolvedSource.isLocalFile())
+    {
+        const QFileInfo file(resolvedSource.toLocalFile());
+        const bool available = file.isFile() && file.isReadable();
+
+        if (!available && mediaType(resolvedMetadata, videoMode) == "podcast")
         {
-            reportError("This media file is unavailable or unreadable:\n" + source.toLocalFile());
+            const QUrl remoteSource = resolvedMetadata.value("audioUrl").toUrl();
+            const bool validRemoteSource = remoteSource.isValid() && !remoteSource.host().isEmpty()
+                && (remoteSource.scheme() == "http" || remoteSource.scheme() == "https");
+
+            if (!validRemoteSource)
+            {
+                reportError("The downloaded episode is unavailable ");
+                return;
+            }
+            resolvedSource = remoteSource;
+            resolvedMetadata.insert("isDownloaded", false);
+            resolvedMetadata.insert("localFilePath", QString());
+        }
+        else if (!available)
+        {
+            reportError("Media file is unavailable:\n" + resolvedSource.toLocalFile());
             return;
         }
     }
-    else if (
-        !source.isValid() || source.host().isEmpty() ||
-        (source.scheme() != "http" && source.scheme() != "https"))
+
+    if (!resolvedSource.isLocalFile() && (!resolvedSource.isValid()
+        || resolvedSource.host().isEmpty() || (resolvedSource.scheme() != "http"
+        && resolvedSource.scheme() != "https")))
     {
         reportError("Expected a local media file or an HTTP(S) URL.");
         return;
     }
 
+    resolvedMetadata.insert("source", resolvedSource);
     savePlaybackState();
 
-    const qint64 resumeAt = resume ? savedPosition(mediaKey(source, metadata, videoMode)) : 0;
-
+    const qint64 resumeAt = resume
+        ? savedPosition(mediaKey(resolvedSource, resolvedMetadata, videoMode)) : 0;
+    
     ++sessionId_;
     commands_.clear();
     acceptingFileEvents_ = false;
     waitingForStop_ = false;
-    source_ = source;
-    metadata_ = metadata;
+    source_ = resolvedSource;
+    metadata_ = resolvedMetadata;
     videoMode_ = videoMode;
 
     if (metadata_.value("title").toString().isEmpty())
-        metadata_.insert("title", source.fileName());
+        metadata_.insert("title", resolvedSource.fileName());
 
     loading_ = true;
     completed_ = false;
@@ -981,8 +1003,8 @@ void PlayerManager::openMedia(
     addToQueue(Type::StopBarrier, {"stop"});
     addToQueue(Type::Option, {"set", "vid", videoMode ? "auto" : "no"});
 
-    const QString input =
-        source.isLocalFile() ? source.toLocalFile() : source.toString(QUrl::FullyEncoded);
+    const QString input = resolvedSource.isLocalFile()
+        ? resolvedSource.toLocalFile() : resolvedSource.toString(QUrl::FullyEncoded);
 
     addToQueue(Type::Volume, {"set", "volume", QString::number(volume_ * 100.0, 'f', 3)});
     addToQueue(Type::Pause, {"set", "pause", (startPaused || pendingResume_) ? "yes" : "no"});

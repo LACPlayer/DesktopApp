@@ -110,7 +110,7 @@ auto QueueManager::playTrack(
     }
 
     ++generation_;
-    currentTrack_ = track;
+    currentTrack_ = player_.metadata();
     currentTrackSession_ = player_.playbackSession();
     collectionTrack_ = fromCollection;
     active_ = true;
