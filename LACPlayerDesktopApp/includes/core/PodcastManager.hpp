@@ -4,19 +4,19 @@
 #include "PodcastFeedParser.hpp"
 
 #include <QList>
-#include <QSqlDatabase>
-#include <QString>
 #include <QNetworkAccessManager>
 #include <QObject>
+#include <QPointer>
 #include <QQmlEngine>
+#include <QQueue>
+#include <QSaveFile>
+#include <QSet>
+#include <QSqlDatabase>
+#include <QString>
 #include <QVariantList>
 #include <QVariantMap>
 #include <QtQml/qqmlregistration.h>
-#include <QQueue>
-#include <QSaveFile>
 #include <memory>
-#include <QPointer>
-#include <QSet>
 
 class PodcastManager : public QObject
 {
@@ -24,16 +24,31 @@ class PodcastManager : public QObject
     QML_ELEMENT
     QML_SINGLETON
 
-    Q_PROPERTY(QVariantList podcasts READ podcasts NOTIFY podcastsChanged)
-    Q_PROPERTY(QVariantMap preview READ preview NOTIFY previewChanged)
-    Q_PROPERTY(bool busy READ busy NOTIFY stateChanged)
-    Q_PROPERTY(QString status READ status NOTIFY stateChanged)
-    Q_PROPERTY(bool canSubscribe READ canSubscribe NOTIFY previewChanged)
-    Q_PROPERTY(QVariantList downloadedEpisodes READ downloadedEpisodes NOTIFY podcastsChanged)
-    Q_PROPERTY(QVariantMap downloadStates READ downloadStates NOTIFY downloadsChanged)
-    Q_PROPERTY(int pendingDownloads READ pendingDownloads NOTIFY downloadsChanged)
+    Q_PROPERTY(
+        QVariantList podcasts READ podcasts NOTIFY podcastsChanged
+    )
+    Q_PROPERTY(
+        QVariantMap preview READ preview NOTIFY previewChanged
+    )
+    Q_PROPERTY(
+        bool busy READ busy NOTIFY stateChanged
+    )
+    Q_PROPERTY(
+        QString status READ status NOTIFY stateChanged
+    )
+    Q_PROPERTY(
+        bool canSubscribe READ canSubscribe NOTIFY previewChanged
+    )
+    Q_PROPERTY(
+        QVariantList downloadedEpisodes READ downloadedEpisodes NOTIFY podcastsChanged
+    )
+    Q_PROPERTY(
+        QVariantMap downloadStates READ downloadStates NOTIFY downloadsChanged
+    )
+    Q_PROPERTY(
+        int pendingDownloads READ pendingDownloads NOTIFY downloadsChanged
+    )
 
-    
 public:
 
     explicit PodcastManager(QSqlDatabase& database, QObject* parent = nullptr);
@@ -41,10 +56,22 @@ public:
     static auto create(QQmlEngine* qmlEngine, QJSEngine* jsEngine) -> PodcastManager*;
     static void setInstance(PodcastManager* instance);
 
-    auto podcasts() const -> QVariantList { return podcasts_; }
-    auto preview() const -> QVariantMap { return preview_; }
-    auto busy() const -> bool { return busy_; }
-    auto status() const -> QString { return status_; }
+    auto podcasts() const -> QVariantList
+    {
+        return podcasts_;
+    }
+    auto preview() const -> QVariantMap
+    {
+        return preview_;
+    }
+    auto busy() const -> bool
+    {
+        return busy_;
+    }
+    auto status() const -> QString
+    {
+        return status_;
+    }
     auto canSubscribe() const -> bool
     {
         return !pendingFeed_.feedUrl.isEmpty();
@@ -72,10 +99,10 @@ public:
     Q_INVOKABLE void cancelDownloads();
     Q_INVOKABLE QVariantMap episodeForId(int episodeId) const;
 
-    auto subscribePodcast(const PodcastFeed& feed, QString* errorMessage = nullptr) -> bool;
-    auto updatePodcast(const PodcastFeed& feed, QString* errorMessage = nullptr) -> bool;
-    auto unsubscribePodcast(int podcastId, QString* errorMessage = nullptr) -> bool;
-    auto getPodcasts(QString* errorMessage = nullptr) -> QList<PodcastFeed>;
+    auto subscribePodcast(const PodcastFeed& feed, QString& errorMessage) -> bool;
+    auto updatePodcast(const PodcastFeed& feed, QString& errorMessage) -> bool;
+    auto unsubscribePodcast(int podcastId, QString& errorMessage) -> bool;
+    auto getPodcasts(QString& errorMessage) -> QList<PodcastFeed>;
 
 signals:
     void podcastsChanged();
@@ -87,19 +114,15 @@ signals:
 
 private:
 
-    auto saveEpisodes(
-        int podcastId, const QList<PodcastEpisode>& episodes, QString* errorMessage = nullptr
-    ) -> bool;
+    auto saveEpisodes(int podcastId, const QList<PodcastEpisode>& episodes, QString& errorMessage)
+        -> bool;
     static auto feedToVariant(const PodcastFeed& feed) -> QVariantMap;
 
     void startNextDownload();
     void writeDownloadChunk();
     void finishDownload();
     void setDownloadState(
-        int episodeId,
-        const QString& state,
-        int progress = -1,
-        const QString& error = QString()
+        int episodeId, const QString& state, int progress = -1, const QString& error = QString()
     );
 
     static inline PodcastManager* s_instance = nullptr;

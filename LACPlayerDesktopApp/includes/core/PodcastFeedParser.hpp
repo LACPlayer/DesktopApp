@@ -1,10 +1,9 @@
 #ifndef PODCASTFEEDPARSER_HPP
 #define PODCASTFEEDPARSER_HPP
 
+#include <QByteArray>
 #include <QList>
 #include <QString>
-#include <QList>
-#include <QByteArray>
 
 struct PodcastEpisode
 {
@@ -36,7 +35,7 @@ class PodcastFeedParser
 {
 public:
 
-    auto parse(const QByteArray& xmlData, PodcastFeed& feed, QString* errorMessage = nullptr) -> bool;
+    auto parse(const QByteArray& xmlData, PodcastFeed& feed, QString& errorMessage) -> bool;
 };
 
 #endif

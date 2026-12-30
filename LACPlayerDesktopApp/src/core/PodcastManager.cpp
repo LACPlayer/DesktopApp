@@ -1,30 +1,29 @@
 #include "core/PodcastManager.hpp"
 
-#include <QSqlError>
-#include <QSqlQuery>
-#include <QVariant>
+#include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QJSEngine>
 #include <QNetworkReply>
 #include <QNetworkRequest>
-#include <QUrl>
 #include <QRegularExpression>
-#include <QTextDocumentFragment>
-#include <QDir>
-#include <QFile>
+#include <QSqlError>
+#include <QSqlQuery>
 #include <QStandardPaths>
 #include <QStringList>
+#include <QTextDocumentFragment>
 #include <QTimer>
+#include <QUrl>
 #include <QUuid>
+#include <QVariant>
 #include <algorithm>
 #include <utility>
 
 PodcastManager::PodcastManager(
-    QSqlDatabase& database,
-    QObject* parent
+    QSqlDatabase& database, QObject* parent
 )
-    : QObject(parent),
-      database_(database)
+    : QObject(parent)
+    , database_(database)
 {
 }
 
@@ -43,14 +42,15 @@ PodcastManager::~PodcastManager()
         s_instance = nullptr;
 }
 
-void PodcastManager::setInstance(PodcastManager* instance)
+void PodcastManager::setInstance(
+    PodcastManager* instance
+)
 {
     s_instance = instance;
 }
 
 auto PodcastManager::create(
-    QQmlEngine* qmlEngine,
-    QJSEngine* jsEngine
+    QQmlEngine* qmlEngine, QJSEngine* jsEngine
 ) -> PodcastManager*
 {
     Q_UNUSED(qmlEngine);
@@ -62,15 +62,12 @@ auto PodcastManager::create(
 }
 
 auto PodcastManager::subscribePodcast(
-    const PodcastFeed& feed, QString* errorMessage
+    const PodcastFeed& feed, QString& errorMessage
 ) -> bool
 {
     if (!database_.transaction())
     {
-        if (errorMessage)
-        {
-            *errorMessage = database_.lastError().text();
-        }
+        errorMessage = database_.lastError().text();
         return false;
     }
 
@@ -100,10 +97,7 @@ auto PodcastManager::subscribePodcast(
 
     if (!query.exec())
     {
-        if (errorMessage)
-        {
-            *errorMessage = query.lastError().text();
-        }
+        errorMessage = query.lastError().text();
         database_.rollback();
         return false;
     }
@@ -118,10 +112,7 @@ auto PodcastManager::subscribePodcast(
 
     if (!database_.commit())
     {
-        if (errorMessage)
-        {
-            *errorMessage = database_.lastError().text();
-        }
+        errorMessage = database_.lastError().text();
         database_.rollback();
         return false;
     }
@@ -129,15 +120,12 @@ auto PodcastManager::subscribePodcast(
 }
 
 auto PodcastManager::updatePodcast(
-    const PodcastFeed& feed, QString* errorMessage
+    const PodcastFeed& feed, QString& errorMessage
 ) -> bool
 {
     if (!database_.transaction())
     {
-        if (errorMessage)
-        {
-            *errorMessage = database_.lastError().text();
-        }
+        errorMessage = database_.lastError().text();
         return false;
     }
 
@@ -160,20 +148,14 @@ auto PodcastManager::updatePodcast(
 
     if (!query.exec())
     {
-        if (errorMessage)
-        {
-            *errorMessage = query.lastError().text();
-        }
+        errorMessage = query.lastError().text();
         database_.rollback();
         return false;
     }
 
     if (query.numRowsAffected() == 0)
     {
-        if (errorMessage)
-        {
-            *errorMessage = "Podcast not found.";
-        }
+        errorMessage = "Podcast not found.";
         database_.rollback();
         return false;
     }
@@ -184,10 +166,7 @@ auto PodcastManager::updatePodcast(
 
     if (!idQuery.exec() || !idQuery.next())
     {
-        if (errorMessage)
-        {
-            *errorMessage = idQuery.lastError().text();
-        }
+        errorMessage = idQuery.lastError().text();
         database_.rollback();
         return false;
     }
@@ -202,10 +181,7 @@ auto PodcastManager::updatePodcast(
 
     if (!database_.commit())
     {
-        if (errorMessage)
-        {
-            *errorMessage = database_.lastError().text();
-        }
+        errorMessage = database_.lastError().text();
         database_.rollback();
         return false;
     }
@@ -213,7 +189,7 @@ auto PodcastManager::updatePodcast(
 }
 
 auto PodcastManager::unsubscribePodcast(
-    int podcastId, QString* errorMessage
+    int podcastId, QString& errorMessage
 ) -> bool
 {
     QSqlQuery query(database_);
@@ -223,17 +199,14 @@ auto PodcastManager::unsubscribePodcast(
 
     if (!query.exec())
     {
-        if (errorMessage)
-        {
-            *errorMessage = query.lastError().text();
-        }
+        errorMessage = query.lastError().text();
         return false;
     }
     return true;
 }
 
 auto PodcastManager::saveEpisodes(
-    int podcastId, const QList<PodcastEpisode>& episodes, QString* errorMessage
+    int podcastId, const QList<PodcastEpisode>& episodes, QString& errorMessage
 ) -> bool
 {
     QSqlQuery query(database_);
@@ -280,10 +253,7 @@ auto PodcastManager::saveEpisodes(
 
         if (!query.exec())
         {
-            if (errorMessage)
-            {
-                *errorMessage = query.lastError().text();
-            }
+            errorMessage = query.lastError().text();
             return false;
         }
     }
@@ -291,7 +261,7 @@ auto PodcastManager::saveEpisodes(
 }
 
 auto PodcastManager::getPodcasts(
-    QString* errorMessage
+    QString& errorMessage
 ) -> QList<PodcastFeed>
 {
     QList<PodcastFeed> podcasts;
@@ -303,10 +273,7 @@ auto PodcastManager::getPodcasts(
         ORDER BY date_subscribed DESC
     )"))
     {
-        if (errorMessage)
-        {
-            *errorMessage = query.lastError().text();
-        }
+        errorMessage = query.lastError().text();
         return podcasts;
     }
 
@@ -334,10 +301,7 @@ auto PodcastManager::getPodcasts(
 
         if (!episodeQuery.exec())
         {
-            if (errorMessage)
-            {
-                *errorMessage = episodeQuery.lastError().text();
-            }
+            errorMessage = episodeQuery.lastError().text();
             return {};
         }
 
@@ -362,7 +326,9 @@ auto PodcastManager::getPodcasts(
     return podcasts;
 }
 
-auto PodcastManager::feedToVariant(const PodcastFeed& feed) -> QVariantMap
+auto PodcastManager::feedToVariant(
+    const PodcastFeed& feed
+) -> QVariantMap
 {
     QString description = feed.description;
 
@@ -376,53 +342,50 @@ auto PodcastManager::feedToVariant(const PodcastFeed& feed) -> QVariantMap
     if (footerMatch.hasMatch())
         description.truncate(footerMatch.capturedStart());
     description = QTextDocumentFragment::fromHtml(description).toPlainText().trimmed();
-                    
+
     QVariantList episodes;
 
     for (const PodcastEpisode& episode : feed.episodes)
     {
         QUrl source(episode.audioUrl);
         const QFileInfo localFile(episode.localFilePath);
-        const bool downloaded = 
-            episode.isDownloaded && localFile.isFile()
-            && localFile.isReadable() && localFile.size() > 0;
+        const bool downloaded = episode.isDownloaded && localFile.isFile() &&
+                                localFile.isReadable() && localFile.size() > 0;
 
         if (downloaded)
             source = QUrl::fromLocalFile(localFile.absoluteFilePath());
 
         const bool remoteSource =
-            (source.scheme() == "https" || source.scheme() == "http")
-            && !source.host().isEmpty();
+            (source.scheme() == "https" || source.scheme() == "http") && !source.host().isEmpty();
 
         const bool playable =
-            source.isValid() && !source.isEmpty()
-            && (source.isLocalFile() || remoteSource);
+            source.isValid() && !source.isEmpty() && (source.isLocalFile() || remoteSource);
 
         const QUrl remoteUrl(episode.audioUrl);
-        const bool downloadable =
-            remoteUrl.isValid() && !remoteUrl.host().isEmpty()
-            && (remoteUrl.scheme() == "http" || remoteUrl.scheme() == "https");
+        const bool downloadable = remoteUrl.isValid() && !remoteUrl.host().isEmpty() &&
+                                  (remoteUrl.scheme() == "http" || remoteUrl.scheme() == "https");
 
-        episodes.append(QVariantMap {
-            {"id", episode.id},
-            {"podcastId", feed.id},
-            {"guid", episode.guid},
-            {"feedUrl", feed.feedUrl},
-            {"type", "podcast"},
-            {"source", source},
-            {"title", episode.title},
-            {"artist", feed.author},
-            {"album", feed.title},
-            {"description", episode.description},
-            {"coverImageUrl", episode.imageUrl.isEmpty() ? feed.imageUrl : episode.imageUrl},
-            {"duration", episode.duration},
-            {"publicationDate", episode.publicationDate},
-            {"playable", playable},
-            {"audioUrl", episode.audioUrl},
-            {"isDownloaded", downloaded},
-            {"localFilePath", downloaded ? localFile.absoluteFilePath() : QString()},
-            {"downloadable", downloadable}
-        });
+        episodes.append(
+            QVariantMap{
+                {"id", episode.id},
+                {"podcastId", feed.id},
+                {"guid", episode.guid},
+                {"feedUrl", feed.feedUrl},
+                {"type", "podcast"},
+                {"source", source},
+                {"title", episode.title},
+                {"artist", feed.author},
+                {"album", feed.title},
+                {"description", episode.description},
+                {"coverImageUrl", episode.imageUrl.isEmpty() ? feed.imageUrl : episode.imageUrl},
+                {"duration", episode.duration},
+                {"publicationDate", episode.publicationDate},
+                {"playable", playable},
+                {"audioUrl", episode.audioUrl},
+                {"isDownloaded", downloaded},
+                {"localFilePath", downloaded ? localFile.absoluteFilePath() : QString()},
+                {"downloadable", downloadable}}
+        );
     }
 
     return {
@@ -433,14 +396,13 @@ auto PodcastManager::feedToVariant(const PodcastFeed& feed) -> QVariantMap
         {"description", description},
         {"coverImageUrl", feed.imageUrl},
         {"episodeCount", episodes.size()},
-        {"episodes", episodes}
-    };
+        {"episodes", episodes}};
 }
 
 bool PodcastManager::refreshPodcasts()
 {
     QString errorMessage;
-    const QList<PodcastFeed> feeds = getPodcasts(&errorMessage);
+    const QList<PodcastFeed> feeds = getPodcasts(errorMessage);
 
     if (!errorMessage.isEmpty())
     {
@@ -479,7 +441,7 @@ void PodcastManager::resetPreview()
     if (busy_)
         return;
 
-    pendingFeed_ = PodcastFeed {};
+    pendingFeed_ = PodcastFeed{};
     preview_.clear();
     status_.clear();
 
@@ -487,7 +449,9 @@ void PodcastManager::resetPreview()
     emit stateChanged();
 }
 
-void PodcastManager::checkFeed(const QString& input)
+void PodcastManager::checkFeed(
+    const QString& input
+)
 {
     if (busy_)
         return;
@@ -496,8 +460,8 @@ void PodcastManager::checkFeed(const QString& input)
 
     const QUrl url(input.trimmed());
 
-    if (!url.isValid() || url.host().isEmpty()
-        || (url.scheme() != "http" && url.scheme() != "https"))
+    if (!url.isValid() || url.host().isEmpty() ||
+        (url.scheme() != "http" && url.scheme() != "https"))
     {
         status_ = "Please enter a valid HTTP or HTTPS RSS URL.";
         emit stateChanged();
@@ -514,55 +478,53 @@ void PodcastManager::checkFeed(const QString& input)
 
     QNetworkReply* reply = networkManager_.get(request);
 
-    connect(reply, &QNetworkReply::finished, this,
-        [this, reply, url]() {
-            busy_ = false;
+    connect(reply, &QNetworkReply::finished, this, [this, reply, url]() {
+        busy_ = false;
 
-            if (reply->error() != QNetworkReply::NoError)
-            {
-                status_ = "Download failed: " + reply->errorString();
-                reply->deleteLater();
-                emit stateChanged();
-                return;
-            }
-
-            const QByteArray data = reply->readAll();
-            const QUrl baseUrl = reply->url();
-
+        if (reply->error() != QNetworkReply::NoError)
+        {
+            status_ = "Download failed: " + reply->errorString();
             reply->deleteLater();
-
-            PodcastFeed feed;
-            QString errorMessage;
-
-            if (!parser_.parse(data, feed, &errorMessage))
-            {
-                status_ = "Unable to read RSS feed: " + errorMessage;
-                emit stateChanged();
-                return;
-            }
-
-            feed.feedUrl = url.toString();
-
-            if (!feed.imageUrl.isEmpty())
-                feed.imageUrl = baseUrl.resolved(QUrl(feed.imageUrl)).toString();
-
-            for (PodcastEpisode& episode : feed.episodes)
-            {
-                if (!episode.audioUrl.isEmpty())
-                    episode.audioUrl = baseUrl.resolved(QUrl(episode.audioUrl)).toString();
-
-                if (!episode.imageUrl.isEmpty())
-                    episode.imageUrl = baseUrl.resolved(QUrl(episode.imageUrl)).toString();
-            }
-
-            pendingFeed_ = feed;
-            preview_ = feedToVariant(feed);
-            status_ = "RSS feed successfully loaded.";
-
-            emit previewChanged();
             emit stateChanged();
+            return;
         }
-    );
+
+        const QByteArray data = reply->readAll();
+        const QUrl baseUrl = reply->url();
+
+        reply->deleteLater();
+
+        PodcastFeed feed;
+        QString errorMessage;
+
+        if (!parser_.parse(data, feed, errorMessage))
+        {
+            status_ = "Unable to read RSS feed: " + errorMessage;
+            emit stateChanged();
+            return;
+        }
+
+        feed.feedUrl = url.toString();
+
+        if (!feed.imageUrl.isEmpty())
+            feed.imageUrl = baseUrl.resolved(QUrl(feed.imageUrl)).toString();
+
+        for (PodcastEpisode& episode : feed.episodes)
+        {
+            if (!episode.audioUrl.isEmpty())
+                episode.audioUrl = baseUrl.resolved(QUrl(episode.audioUrl)).toString();
+
+            if (!episode.imageUrl.isEmpty())
+                episode.imageUrl = baseUrl.resolved(QUrl(episode.imageUrl)).toString();
+        }
+
+        pendingFeed_ = feed;
+        preview_ = feedToVariant(feed);
+        status_ = "RSS feed successfully loaded.";
+
+        emit previewChanged();
+        emit stateChanged();
+    });
 }
 
 bool PodcastManager::subscribePreview()
@@ -572,7 +534,7 @@ bool PodcastManager::subscribePreview()
 
     QString errorMessage;
 
-    if (!subscribePodcast(pendingFeed_, &errorMessage))
+    if (!subscribePodcast(pendingFeed_, errorMessage))
     {
         status_ = "Subscription failed: " + errorMessage;
         emit stateChanged();
@@ -586,7 +548,9 @@ bool PodcastManager::subscribePreview()
     return true;
 }
 
-bool PodcastManager::downloadEpisode(int episodeId)
+bool PodcastManager::downloadEpisode(
+    int episodeId
+)
 {
     if (scheduledDownloads_.contains(episodeId))
         return true;
@@ -612,8 +576,8 @@ bool PodcastManager::downloadEpisode(int episodeId)
 
     const QFileInfo file(query.value("local_file_path").toString());
 
-    if (query.value("is_downloaded").toBool()
-        && file.isFile() && file.isReadable() && file.size() > 0)
+    if (query.value("is_downloaded").toBool() && file.isFile() && file.isReadable() &&
+        file.size() > 0)
     {
         setDownloadState(episodeId, "downloaded", 100);
         return true;
@@ -621,8 +585,8 @@ bool PodcastManager::downloadEpisode(int episodeId)
 
     const QUrl url(query.value("audio_url").toString());
 
-    if (!url.isValid() || url.host().isEmpty()
-        || (url.scheme() != "http" && url.scheme() != "https"))
+    if (!url.isValid() || url.host().isEmpty() ||
+        (url.scheme() != "http" && url.scheme() != "https"))
     {
         setDownloadState(episodeId, "error", -1, "Invalid episode audio URL.");
         return false;
@@ -637,7 +601,9 @@ bool PodcastManager::downloadEpisode(int episodeId)
     return true;
 }
 
-int PodcastManager::downloadPodcast(int podcastId)
+int PodcastManager::downloadPodcast(
+    int podcastId
+)
 {
     QSqlQuery query(database_);
     query.prepare(
@@ -705,8 +671,8 @@ auto PodcastManager::episodeForId(
                 continue;
 
             const QFileInfo file(media.value("localFilePath").toString());
-            const bool local = media.value("isDownloaded").toBool()
-                && file.isFile() && file.isReadable() && file.size() > 0;
+            const bool local = media.value("isDownloaded").toBool() && file.isFile() &&
+                               file.isReadable() && file.size() > 0;
             const QUrl source = local ? QUrl::fromLocalFile(file.absoluteFilePath())
                                       : QUrl(media.value("audioUrl").toString());
 
@@ -714,9 +680,10 @@ auto PodcastManager::episodeForId(
             media.insert("source", source);
             media.insert(
                 "playable",
-                source.isValid() && !source.isEmpty() && (source.isLocalFile()
-                    || (!source.host().isEmpty() && (source.scheme() == "http"
-                        || source.scheme() == "https")))
+                source.isValid() && !source.isEmpty() &&
+                    (source.isLocalFile() ||
+                     (!source.host().isEmpty() &&
+                      (source.scheme() == "http" || source.scheme() == "https")))
             );
             return media;
         }
@@ -726,19 +693,12 @@ auto PodcastManager::episodeForId(
 }
 
 void PodcastManager::setDownloadState(
-    int episodeId,
-    const QString& state,
-    int progress,
-    const QString& error
+    int episodeId, const QString& state, int progress, const QString& error
 )
 {
     const QString key = QString::number(episodeId);
 
-    const QVariantMap value {
-        {"state", state},
-        {"progress", progress},
-        {"error", error}
-    };
+    const QVariantMap value{{"state", state}, {"progress", progress}, {"error", error}};
 
     if (downloadStates_.value(key).toMap() == value)
     {
@@ -773,18 +733,15 @@ void PodcastManager::startNextDownload()
         {
             scheduledDownloads_.remove(id);
             setDownloadState(
-                id,
-                "error",
-                -1,
-                queryOk ? "Episode no longer exists." : query.lastError().text()
+                id, "error", -1, queryOk ? "Episode no longer exists." : query.lastError().text()
             );
             continue;
         }
 
         const QFileInfo existing(query.value("local_file_path").toString());
 
-        if (query.value("is_downloaded").toBool()
-            && existing.isFile() && existing.isReadable() && existing.size() > 0)
+        if (query.value("is_downloaded").toBool() && existing.isFile() && existing.isReadable() &&
+            existing.size() > 0)
         {
             scheduledDownloads_.remove(id);
             setDownloadState(id, "downloaded", 100);
@@ -794,8 +751,8 @@ void PodcastManager::startNextDownload()
         const QString audioUrl = query.value("audio_url").toString();
         const QUrl url(audioUrl);
 
-        if (!url.isValid() || url.host().isEmpty()
-            || (url.scheme() != "http" && url.scheme() != "https"))
+        if (!url.isValid() || url.host().isEmpty() ||
+            (url.scheme() != "http" && url.scheme() != "https"))
         {
             scheduledDownloads_.remove(id);
             setDownloadState(id, "error", -1, "Invalid episode audio URL.");
@@ -813,16 +770,7 @@ void PodcastManager::startNextDownload()
         }
 
         QString suffix = QFileInfo(url.path()).suffix().toLower();
-        const QStringList extensions {
-            "mp3",
-            "m4a",
-            "mp4",
-            "aac",
-            "ogg",
-            "opus",
-            "flac",
-            "wav"
-        };
+        const QStringList extensions{"mp3", "m4a", "mp4", "aac", "ogg", "opus", "flac", "wav"};
 
         if (!extensions.contains(suffix))
         {
@@ -857,8 +805,7 @@ void PodcastManager::startNextDownload()
         request.setHeader(QNetworkRequest::UserAgentHeader, "LACPlayer/1.0");
         request.setRawHeader("Accept-Encoding", "identity");
         request.setAttribute(
-            QNetworkRequest::RedirectPolicyAttribute,
-            QNetworkRequest::NoLessSafeRedirectPolicy
+            QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy
         );
         request.setTransferTimeout(30000);
 
@@ -871,8 +818,9 @@ void PodcastManager::startNextDownload()
             &QNetworkReply::downloadProgress,
             this,
             [this](qint64 received, qint64 total) {
-                const int progress = total > 0
-                    ? static_cast<int>(std::clamp(100.0 * received / total, 0.0, 99.0)) : -1;
+                const int progress =
+                    total > 0 ? static_cast<int>(std::clamp(100.0 * received / total, 0.0, 99.0))
+                              : -1;
                 setDownloadState(downloadingId_, "downloading", progress);
             }
         );
@@ -934,14 +882,13 @@ void PodcastManager::finishDownload()
 
     if (!cancelled && error.isEmpty())
     {
-        const int code =
-            reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        const int code = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
 
         const QString mime = reply->header(QNetworkRequest::ContentTypeHeader)
-                .toString()
-                .section(';', 0, 0)
-                .trimmed()
-                .toLower();
+                                 .toString()
+                                 .section(';', 0, 0)
+                                 .trimmed()
+                                 .toLower();
 
         if (reply->error() != QNetworkReply::NoError)
         {
@@ -962,14 +909,12 @@ void PodcastManager::finishDownload()
         else
         {
             bool hasLength = false;
-            const qint64 length = reply->header(QNetworkRequest::ContentLengthHeader)
-                .toLongLong(&hasLength);
-            const QByteArray encoding = reply->rawHeader("Content-Encoding")
-                .trimmed()
-                .toLower();
+            const qint64 length =
+                reply->header(QNetworkRequest::ContentLengthHeader).toLongLong(&hasLength);
+            const QByteArray encoding = reply->rawHeader("Content-Encoding").trimmed().toLower();
 
-            if (hasLength && (encoding.isEmpty() || encoding == "identity")
-                && length != downloadedBytes_)
+            if (hasLength && (encoding.isEmpty() || encoding == "identity") &&
+                length != downloadedBytes_)
             {
                 error = "The episode download is incomplete.";
             }
@@ -1034,9 +979,5 @@ void PodcastManager::finishDownload()
         setDownloadState(id, "downloaded", 100);
     }
 
-    QTimer::singleShot(
-        0,
-        this,
-        &PodcastManager::startNextDownload
-    );
+    QTimer::singleShot(0, this, &PodcastManager::startNextDownload);
 }
