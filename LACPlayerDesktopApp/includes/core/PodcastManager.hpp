@@ -98,6 +98,7 @@ public:
     Q_INVOKABLE void cancelDownloads();
     Q_INVOKABLE QVariantMap episodeForId(int episodeId) const;
     Q_INVOKABLE bool removeDownload(int episodeId);
+    Q_INVOKABLE bool unsubscribe(int podcastId);
 
     auto subscribePodcast(const PodcastFeed& feed, QString& errorMessage) -> bool;
     auto updatePodcast(const PodcastFeed& feed, QString& errorMessage) -> bool;

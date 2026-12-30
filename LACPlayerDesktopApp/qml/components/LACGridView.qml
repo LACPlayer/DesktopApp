@@ -6,6 +6,7 @@ GridView {
     id: grid
 
     signal podcastRequested(var podcast)
+    signal unsubscribeRequested(int podcastId)
 
     model: []
     clip: true
@@ -20,6 +21,10 @@ GridView {
 
     Keys.onReturnPressed: activateCurrent()
     Keys.onEnterPressed: activateCurrent()
+    Keys.onMenuPressed: {
+        if (currentItem)
+            currentItem.openMenu()
+    }
 
     delegate: Button {
         id: card
@@ -108,9 +113,84 @@ GridView {
             }
         }
 
+        LACIconButton {
+            id: moreButton
+
+            anchors.top: parent.top
+            anchors.right: parent.right
+            anchors.margins: 6
+            width: 32
+            height: 32
+            z: 1
+
+            iconSource: "qrc:/assets/icons/more.png"
+            hint: "More options"
+            Accessible.name: "More options for " + card.modelData.title
+
+            onActiveFocusChanged: {
+                if (activeFocus)
+                    grid.currentIndex = card.index
+            }
+
+            onClicked: card.openMenu()
+
+            Keys.onEscapePressed: grid.forceActiveFocus()
+            Keys.onLeftPressed: grid.forceActiveFocus()
+        }
+
+        Menu {
+            id: podcastMenu
+
+            parent: card
+            x: Math.max(0, card.width - width - 6)
+            y: moreButton.y + moreButton.height
+            width: 180
+            padding: 4
+
+            background: Rectangle {
+                color: "#2B2D42"
+                radius: 8
+                border.width: 1
+                border.color: "#353B4F"
+            }
+
+            MenuItem {
+                id: unsubscribeItem
+
+                text: "Unsubscribe"
+                Accessible.name: "Unsubscribe from " + card.modelData.title
+                contentItem: Text {
+                    text: unsubscribeItem.text
+                    color: "#FFFFFF"
+                    font.family: "Arial"
+                    font.pixelSize: 13
+                    verticalAlignment: Text.AlignVCenter
+                }
+
+                background: Rectangle {
+                    radius: 6
+                    color: unsubscribeItem.highlighted ? "#414656" : "transparent"
+                }
+
+                onTriggered: {
+                    const podcastId = card.modelData.id
+                    podcastMenu.close()
+                    Qt.callLater(function() {
+                        grid.unsubscribeRequested(podcastId)
+                    })
+                }
+            }
+        }
+
         onClicked: {
             grid.currentIndex = index
             grid.podcastRequested(modelData)
+        }
+
+        function openMenu()
+        {
+            grid.currentIndex = card.index
+            podcastMenu.open()
         }
     }
 
@@ -118,7 +198,8 @@ GridView {
         policy: ScrollBar.AsNeeded
     }
 
-    function activateCurrent() {
+    function activateCurrent()
+    {
         if (currentIndex >= 0 && currentIndex < count)
             podcastRequested(model[currentIndex])
     }

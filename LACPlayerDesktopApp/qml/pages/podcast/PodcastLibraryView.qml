@@ -213,6 +213,11 @@ ColumnLayout {
                 Qt.callLater(library.focusList)
             }
 
+            onUnsubscribeRequested: podcastId => {
+                if (PodcastManager.unsubscribe(podcastId))
+                    Qt.callLater(library.focusList)
+            }
+
             Keys.onEscapePressed: library.focusCategory()
             Keys.onUpPressed: event => {
                 const columns = Math.max(1, Math.floor(width / cellWidth))

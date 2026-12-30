@@ -986,12 +986,6 @@ auto PodcastManager::removeDownload(
     int episodeId
 ) -> bool
 {
-    if (scheduledDownloads_.contains(episodeId))
-    {
-        emit errorOccurred("Wait for the download to finish or cancel it first.");
-        return false;
-    }
-
     QSqlQuery query(database_);
     query.prepare(
         "SELECT local_file_path "
@@ -1045,5 +1039,20 @@ auto PodcastManager::removeDownload(
         return false;
     }
     setDownloadState(episodeId, "idle");
+    return refreshPodcasts();
+}
+
+auto PodcastManager::unsubscribe(
+    int podcastId
+) -> bool
+{
+    QString errorMessage;
+
+    if (!unsubscribePodcast(podcastId, errorMessage))
+    {
+        emit errorOccurred(errorMessage.isEmpty()
+                ? "Unable to unsubscribe from this podcast.": errorMessage);
+        return false;
+    }
     return refreshPodcasts();
 }
